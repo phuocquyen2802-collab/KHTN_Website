@@ -487,7 +487,9 @@ h1, h2, h3, h4, h5, h6 {
 .container {
   max-width: 1160px;
   margin: 0 auto;
-  padding: 28px 32px 48px;
+  /* Chừa khoảng trống cuối trang để nút tin nhắn nổi ở góc dưới không che
+     nội dung cuối cùng khi cuộn hết trang */
+  padding: 28px 32px 96px;
 }
 
 /* ==========================================================================
@@ -4534,7 +4536,7 @@ tr.exam-subrow > td {
   }
 
   .container {
-    padding: 20px 16px 40px;
+    padding: 20px 16px 88px;
   }
 
   .container > .page-header:first-child {
@@ -9194,13 +9196,8 @@ tr.qb-row-new > td {
     bottom: calc(14px + env(safe-area-inset-bottom)) !important;
   }
 
-  .chat-launcher {
-    height: 52px !important;
-    padding: 0 15px !important;
-  }
-
-  .chat-launcher-label,
-  .chat-launcher-online {
+  /* Màn hình cảm ứng: không có rê chuột nên không hiện nhãn */
+  .chat-launcher-label {
     display: none;
   }
 
@@ -9995,4 +9992,117 @@ tr.qb-row-new > td {
 
 .empty-state-buddy svg {
   display: block;
+}
+
+/* ==========================================================================
+   Nút mở tin nhắn (ChatWidget.jsx): nút tròn nhỏ ở góc phải dưới, kiểu nút
+   "viên kẹo" như các nút khác. Chấm xanh = có người đang online, số đỏ = tin
+   chưa đọc. Nhãn chỉ hiện khi rê chuột / focus bằng bàn phím.
+   ========================================================================== */
+
+.chat-launcher {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--primary-press), 0 12px 24px -10px rgba(39, 42, 91, 0.55);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+
+.chat-launcher:hover {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--primary-press), 0 14px 26px -10px rgba(39, 42, 91, 0.55);
+}
+
+.chat-launcher:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--primary-press), 0 8px 18px -10px rgba(39, 42, 91, 0.55);
+}
+
+.chat-launcher:focus-visible {
+  outline: 3px solid var(--primary-border);
+  outline-offset: 3px;
+}
+
+.chat-launcher-dot {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2px solid var(--surface);
+}
+
+.chat-launcher-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  background: var(--danger);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
+}
+
+.chat-launcher-label {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--contrast-bg);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translate(6px, -50%);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.chat-launcher:hover .chat-launcher-label,
+.chat-launcher:focus-visible .chat-launcher-label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.chat-launcher-online {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-launcher,
+  .chat-launcher-label {
+    transition: none;
+  }
+
+  .chat-launcher:hover,
+  .chat-launcher:active {
+    transform: none;
+  }
 }

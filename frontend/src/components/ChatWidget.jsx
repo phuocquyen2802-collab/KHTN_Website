@@ -1328,74 +1328,24 @@ export default function ChatWidget() {
           </div>
         </div>
       ) : (
-        /* Floating Button khi thu gọn */
+        /* Nút tròn nhỏ khi thu gọn - chiếm ít chỗ để không che nội dung trang;
+           rê chuột / focus bằng bàn phím thì hiện nhãn bên cạnh (xem .chat-launcher). */
         <button
           type="button"
           className="chat-launcher"
           aria-label={user.role === 'teacher' ? 'Mở tin nhắn với học sinh' : 'Mở tin nhắn'}
           onClick={() => setIsPanelExpanded(true)}
-          style={{
-            height: 48,
-            padding: '0 16px',
-            borderRadius: 24,
-            background: 'var(--contrast-bg)',
-            color: '#ffffff',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            boxShadow: '0 8px 24px rgba(27, 35, 64, 0.35)',
-            fontWeight: 700,
-            fontSize: 13.5,
-          }}
         >
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontSize: 18 }}>💬</span>
-            {onlineCount > 0 && (
-              <span
-                style={{
-                  position: 'absolute',
-                  top: -2,
-                  right: -2,
-                  width: 9,
-                  height: 9,
-                  borderRadius: '50%',
-                  background: '#22c55e',
-                  border: '2px solid var(--primary)',
-                  boxShadow: '0 0 6px #22c55e',
-                }}
-              />
-            )}
-          </div>
-          <span className="chat-launcher-label">{user.role === 'teacher' ? 'Học sinh' : 'Tin nhắn'}</span>
-          {onlineCount > 0 && (
-            <span
-              className="chat-launcher-online"
-              style={{
-                background: 'rgba(255,255,255,0.25)',
-                padding: '2px 7px',
-                borderRadius: 10,
-                fontSize: 11.5,
-              }}
-            >
-              🟢 {onlineCount}
-            </span>
-          )}
-          {totalUnread > 0 && (
-            <span
-              style={{
-                background: '#ef4444',
-                color: '#fff',
-                fontSize: 11,
-                fontWeight: 800,
-                padding: '2px 6px',
-                borderRadius: 10,
-              }}
-            >
-              {totalUnread}
-            </span>
-          )}
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+            <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" strokeWidth="2.6" />
+          </svg>
+          {onlineCount > 0 && <span className="chat-launcher-dot" aria-hidden="true" />}
+          {totalUnread > 0 && <span className="chat-launcher-badge">{totalUnread}</span>}
+          <span className="chat-launcher-label" aria-hidden="true">
+            {user.role === 'teacher' ? 'Học sinh' : 'Tin nhắn'}
+            {onlineCount > 0 && <span className="chat-launcher-online">🟢 {onlineCount}</span>}
+          </span>
         </button>
       )}
 

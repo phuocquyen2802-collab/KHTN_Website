@@ -197,8 +197,31 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 44 (đã triển khai): Website chạy trên server tại
   http://103.160.2.157:8090, cùng server với web Toán (cổng 8080) và nhóm
   website `training` (cổng 80/443)
+- [x] Bước 45 (nút tin nhắn): Thu nút "Tin nhắn" nổi ở góc dưới thành nút
+  tròn nhỏ để không che nội dung trang (đáp án ở trang kết quả bài làm)
 
 ## Lịch sử cập nhật
+
+### 2026-11-29 - Thu gọn nút tin nhắn nổi (Bước 45)
+- Đã làm gì: Nút mở tin nhắn ở góc phải dưới (`ChatWidget.jsx`) trước là 1
+  viên thuốc dài (biểu tượng + chữ "Tin nhắn" + số người online + số tin chưa
+  đọc), đè lên nội dung, ví dụ các đáp án ở trang kết quả bài làm. Đổi thành
+  nút tròn 54px kiểu nút kẹo (màu chính, có gờ dưới), biểu tượng bong bóng
+  thoại; chấm xanh ở góc = có người đang online, số đỏ ở góc = tin chưa đọc;
+  chữ "Tin nhắn"/"Học sinh" (kèm số người online) chỉ hiện ra bên cạnh khi
+  rê chuột hoặc focus bằng bàn phím (ẩn trên màn hình cảm ứng). Kiểu dáng
+  chuyển từ style inline sang lớp CSS `.chat-launcher*` trong `index.css`.
+  Tăng khoảng trống cuối trang (`.container` padding dưới 48px -> 96px, điện
+  thoại 40px -> 88px) để khi cuộn hết trang, nội dung cuối không bị nút che.
+- Vì sao làm như vậy: Người dùng chụp màn hình trang kết quả bài làm cho thấy
+  nút tin nhắn lấn chiếm, che mất đáp án.
+- Kiểm tra: chụp trang kết quả bài làm ở màn rộng 1515px, 1280px và điện thoại
+  390px (nút nằm gọn ở góc, không che đáp án; rê chuột hiện nhãn); bấm nút vẫn
+  mở khung tin nhắn; build frontend đạt.
+- File nào bị ảnh hưởng: `frontend/src/components/ChatWidget.jsx`,
+  `frontend/src/index.css`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server bằng `cd ~/scienceiq && git pull &&
+  docker compose up -d --build`.
 
 ### 2026-11-29 - Triển khai lên server 103.160.2.157 (Bước 44)
 - Đã làm gì: Người dùng chạy trên server (user `baoadmin`): kiểm tra
