@@ -194,8 +194,31 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 43 (triển khai chung server): Đổi tên dự án/container/ổ dữ liệu
   Docker sang `scienceiq` và cổng mặc định 8090 để chạy được cùng server với
   2 website khác (trong đó có web Toán cũ dùng tên `mathinsight`)
+- [x] Bước 44 (đã triển khai): Website chạy trên server tại
+  http://103.160.2.157:8090, cùng server với web Toán (cổng 8080) và nhóm
+  website `training` (cổng 80/443)
 
 ## Lịch sử cập nhật
+
+### 2026-11-29 - Triển khai lên server 103.160.2.157 (Bước 44)
+- Đã làm gì: Người dùng chạy trên server (user `baoadmin`): kiểm tra
+  container/cổng đang dùng (web Toán `mathinsight-ai` ở cổng 8080, nhóm
+  `training-*` với proxy giữ cổng 80/443, cổng 8090 còn trống); `git clone`
+  repo vào `~/scienceiq`; tạo `backend/.env` với `JWT_SECRET` sinh ngẫu nhiên,
+  `APP_URL=http://103.160.2.157:8090`, `GEMINI_API_KEY` (key riêng cho web
+  này, đã thử gọi Gemini thành công), tắt `RESEND_API_KEY` mẫu (chưa bật gửi
+  email); `docker compose up -d --build`; mở cổng `ufw allow 8090/tcp`.
+- Kiểm tra: container `scienceiq-ai` chạy ở `0.0.0.0:8090->5000`,
+  `/api/health` trả `{"ok":true}`; truy cập từ ngoài server được (trang chủ
+  HTTP 200, đúng tiêu đề Science IQ); web Toán ở cổng 8080 và các container
+  `training-*` vẫn chạy bình thường.
+- Lưu ý: chưa có tên miền (proxy cổng 80/443 là của dự án `training`, nhiều
+  khả năng Caddy chạy trong Docker - khi gắn tên miền phải trỏ tới máy chủ
+  thay vì `localhost`); chưa chép font MathType vào `docker/fonts/`; chưa bật
+  gửi email khôi phục mật khẩu.
+- File nào bị ảnh hưởng: `docs/STEP_BY_STEP.md` (chỉ ghi nhật ký).
+- Việc cần làm tiếp theo: cập nhật web sau này bằng `cd ~/scienceiq && git
+  pull && docker compose up -d --build`.
 
 ### 2026-11-29 - Chuẩn bị triển khai chung server với website khác (Bước 43)
 - Đã làm gì: Sửa `docker-compose.yml`: tên dự án `mathinsight` -> `scienceiq`,
