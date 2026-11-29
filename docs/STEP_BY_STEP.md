@@ -191,8 +191,39 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 42 (giao diện dễ thương cho THCS): Làm lại giao diện theo ý tưởng
   "sổ thí nghiệm dán sticker" - chữ tròn Baloo 2, nút kiểu viên kẹo, bo góc
   lớn, và 6 linh vật khoa học trở thành "bạn đồng hành" của từng học sinh
+- [x] Bước 43 (triển khai chung server): Đổi tên dự án/container/ổ dữ liệu
+  Docker sang `scienceiq` và cổng mặc định 8090 để chạy được cùng server với
+  2 website khác (trong đó có web Toán cũ dùng tên `mathinsight`)
 
 ## Lịch sử cập nhật
+
+### 2026-11-29 - Chuẩn bị triển khai chung server với website khác (Bước 43)
+- Đã làm gì: Sửa `docker-compose.yml`: tên dự án `mathinsight` -> `scienceiq`,
+  image `scienceiq-ai:latest`, container `scienceiq-ai`, ổ dữ liệu
+  `mathinsight-data` -> `scienceiq-data`, cổng mặc định 80 -> 8090 (đổi được
+  bằng biến `APP_PORT`, ghi vào file `.env` ở thư mục gốc - file này đã nằm
+  trong `.gitignore`). Sửa `docs/DEPLOY_DOCKER.md`: thêm mục 0 "Chạy chung
+  server với website khác" (lệnh kiểm tra container/ổ dữ liệu/cổng đang dùng,
+  cảnh báo các lệnh xoá dữ liệu của mọi website như `docker system prune
+  --volumes`); sửa lệnh `git clone` đang trỏ nhầm repo web Toán cũ
+  (`Ms.Hue_Website`) sang repo này, thư mục `~/mathinsight` -> `~/scienceiq`;
+  mở cổng 8090 trên `ufw`; cấu hình Caddy/nginx trỏ tới cổng 8090 và chỉ
+  THÊM khối mới, không sửa cấu hình của website khác.
+- Vì sao làm như vậy: Người dùng muốn build thêm website này lên server
+  `103.160.2.157` đã có sẵn 2 website. Cấu hình cũ vẫn dùng đúng tên Docker
+  của web Toán (`mathinsight`): nếu web Toán đang chạy trên server, Docker sẽ
+  coi là cùng 1 dự án - ghi đè container web Toán bằng web này và dùng chung
+  ổ dữ liệu của nó (lẫn tài khoản, đề thi). Cổng 80 cũng nhiều khả năng đã bị
+  website khác dùng. Website này chưa từng được cài lên server nên đổi tên ổ
+  dữ liệu không làm mất dữ liệu nào.
+- Kiểm tra: file compose hợp lệ (đọc bằng js-yaml). Chưa vào được server để
+  xem 2 website kia dùng cổng/tên gì (SSH yêu cầu mật khẩu) - người dùng chạy
+  các lệnh kiểm tra ở mục 0 của `docs/DEPLOY_DOCKER.md` trước khi build.
+- File nào bị ảnh hưởng: `docker-compose.yml`, `docs/DEPLOY_DOCKER.md`,
+  `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: trên server chạy các lệnh kiểm tra, `git clone`
+  repo vào `~/scienceiq`, tạo `backend/.env` (JWT_SECRET mới), `docker compose
+  up -d --build`, mở cổng 8090; nếu dùng tên miền thì thêm khối Caddy/nginx.
 
 ### 2026-11-26 - Giao diện dễ thương hơn cho học sinh THCS (Bước 42)
 - Đã làm gì:

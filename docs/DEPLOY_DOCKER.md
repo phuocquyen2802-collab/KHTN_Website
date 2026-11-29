@@ -1,8 +1,31 @@
 # Triển khai Science IQ lên server Ubuntu bằng Docker
 
-Toàn bộ website (giao diện + API + LibreOffice) chạy trong **1 container**,
-mở ra ngoài **1 cổng** (mặc định cổng 80). Dữ liệu được lưu trong một ổ dữ
-liệu Docker tên `mathinsight-data`, không mất khi build lại hay khởi động lại.
+Toàn bộ website (giao diện + API + LibreOffice) chạy trong **1 container**
+tên `scienceiq-ai`, mở ra ngoài **1 cổng** (mặc định cổng **8090**). Dữ liệu
+được lưu trong một ổ dữ liệu Docker tên `scienceiq-data`, không mất khi build
+lại hay khởi động lại.
+
+## 0. Chạy chung server với website khác
+
+Một server chạy được nhiều website Docker, miễn là mỗi website có **tên dự
+án, tên container, tên ổ dữ liệu và cổng riêng**. Science IQ dùng tên
+`scienceiq` / `scienceiq-ai` / `scienceiq-data` và cổng 8090 - khác web Toán
+cũ (`mathinsight` / `mathinsight-ai` / `mathinsight-data`, cổng 80 hoặc 8080).
+
+Trước khi cài, kiểm tra trên server:
+
+```bash
+docker ps --format '{{.Names}}  {{.Ports}}'   # container đang chạy và cổng của chúng
+docker volume ls                                # ổ dữ liệu đang có
+ss -tln | grep ':8090 '                         # không in ra gì = cổng 8090 còn trống
+```
+
+- Cổng 8090 đã bị dùng: chọn cổng khác, ví dụ 8091 (xem mục 3).
+- Đã có container `scienceiq-ai`: website này đã được cài rồi, chỉ cần cập
+  nhật theo mục 4.
+- **Không** chạy `docker compose down -v`, `docker volume prune` hay
+  `docker system prune --volumes` - các lệnh này có thể xoá dữ liệu của
+  **mọi** website trên server.
 
 ## 1. Cài Docker (làm 1 lần)
 
@@ -16,14 +39,14 @@ sudo usermod -aG docker $USER   # để không phải gõ sudo trước lệnh d
 Nếu server bật tường lửa `ufw`, mở cổng web:
 
 ```bash
-sudo ufw allow 80/tcp
+sudo ufw allow 8090/tcp
 ```
 
 ## 2. Lấy mã nguồn và cấu hình
 
 ```bash
-git clone https://github.com/phuocquyen2802-collab/Ms.Hue_Website.git mathinsight
-cd mathinsight
+git clone https://github.com/phuocquyen2802-collab/KHTN_Website.git scienceiq
+cd scienceiq
 cp backend/.env.example backend/.env
 nano backend/.env
 ```
@@ -46,12 +69,20 @@ mục `docker\fonts` của dự án trên máy Windows, rồi gửi cả thư m�
 (chạy trên PowerShell của máy Windows):
 
 ```powershell
-scp -r D:\duong-dan-du-an\docker\fonts <user>@<IP-server>:~/mathinsight/docker/
+scp -r D:\duong-dan-du-an\docker\fonts <user>@<IP-server>:~/scienceiq/docker/
 ```
 
 ## 3. Build và chạy
 
 ```bash
+docker compose up -d --build
+```
+
+Cổng 8090 đã bị dùng thì chọn cổng khác và ghi vào file `.env` ở thư mục gốc
+dự án (cạnh `docker-compose.yml`) để lần sau không phải gõ lại:
+
+```bash
+echo "APP_PORT=8091" > .env
 docker compose up -d --build
 ```
 
@@ -62,7 +93,7 @@ docker compose ps          # cột STATUS hiện "healthy" là chạy tốt
 docker compose logs -f     # xem log, Ctrl + C để thoát
 ```
 
-Mở trình duyệt: `http://<IP-server>`.
+Mở trình duyệt: `http://<IP-server>:8090` (hoặc cổng bạn đã chọn).
 
 **Việc đầu tiên sau khi chạy:** đăng nhập tài khoản giáo viên `nguyenkimchi`
 (mật khẩu do giáo viên giữ riêng), vào **Cài đặt** và **đổi mật khẩu** nếu cần -
@@ -75,7 +106,7 @@ nguyên, không bị ghi đè.
 ## 4. Cập nhật khi sửa code
 
 ```bash
-cd ~/mathinsight
+cd ~/scienceiq
 git pull
 docker compose up -d --build
 ```
@@ -105,23 +136,21 @@ docker compose restart
 Khi đã có tên miền trỏ về IP server, cách đơn giản nhất là dùng Caddy (tự
 cấp chứng chỉ HTTPS):
 
-1. Chạy website ở cổng khác để nhường cổng 80/443 cho Caddy:
-   ```bash
-   APP_PORT=8080 docker compose up -d
-   ```
-   (hoặc ghi `APP_PORT=8080` vào file `.env` ở thư mục gốc dự án để lần sau
-   không phải gõ lại).
-2. Cài Caddy theo hướng dẫn tại https://caddyserver.com/docs/install, rồi
-   sửa `/etc/caddy/Caddyfile`:
+1. Website đã chạy ở cổng 8090 (mục 3), cổng 80/443 để dành cho Caddy.
+2. Cài Caddy theo hướng dẫn tại https://caddyserver.com/docs/install (server
+   đã có Caddy cho các website khác thì bỏ qua bước cài), rồi **thêm** 1 khối
+   vào `/etc/caddy/Caddyfile` (giữ nguyên các khối của website khác):
    ```
    ten-mien-cua-ban.vn {
-       reverse_proxy localhost:8080
+       reverse_proxy localhost:8090
    }
    ```
 3. `sudo systemctl reload caddy`, mở cổng `sudo ufw allow 443/tcp`.
 
 Nếu server đã có sẵn **nginx**, thêm `client_max_body_size 50m;` vào khối
-`server` để tải được file Word/ảnh lớn, và `proxy_pass http://127.0.0.1:8080;`.
+`server` để tải được file Word/ảnh lớn, và `proxy_pass http://127.0.0.1:8090;`.
+Tạo file cấu hình mới cho tên miền này (ví dụ `/etc/nginx/sites-available/scienceiq`),
+không sửa file của các website khác, rồi `sudo nginx -t && sudo systemctl reload nginx`.
 
 ## 6b. Gửi email khôi phục mật khẩu (tuỳ chọn)
 
@@ -168,7 +197,7 @@ giáo viên"; giáo viên vẫn đặt lại mật khẩu cho học sinh ở m�
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `Bind for 0.0.0.0:80 failed: port is already allocated` | Cổng 80 đã có dịch vụ khác: chạy `APP_PORT=8080 docker compose up -d` rồi vào `http://<IP>:8080` |
+| `Bind for 0.0.0.0:8090 failed: port is already allocated` | Cổng 8090 đã có dịch vụ khác: `echo "APP_PORT=8091" > .env` rồi `docker compose up -d`, vào `http://<IP>:8091` |
 | Container dừng ngay, log báo `chưa đặt JWT_SECRET` | Sửa `backend/.env` (mục 2) rồi `docker compose up -d` |
 | `env file .../backend/.env not found` | Chưa tạo file: `cp backend/.env.example backend/.env` |
 | Tính năng AI báo lỗi | Kiểm tra `GEMINI_API_KEY` trong `backend/.env`, rồi `docker compose up -d` để nạp lại |

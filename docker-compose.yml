@@ -1,10 +1,14 @@
-name: mathinsight
+# Science IQ (Khoa học tự nhiên 8).
+# Tên dự án / container / ổ dữ liệu bên dưới PHẢI KHÁC các website khác chạy
+# trên cùng server (web Toán cũ dùng tên "mathinsight"). Nếu trùng, Docker sẽ
+# coi là cùng 1 dự án: ghi đè container của web kia và dùng chung dữ liệu.
+name: scienceiq
 
 services:
   app:
     build: .
-    image: mathinsight-ai:latest
-    container_name: mathinsight-ai
+    image: scienceiq-ai:latest
+    container_name: scienceiq-ai
     restart: unless-stopped
     # JWT_SECRET, GEMINI_API_KEY... đọc từ backend/.env (tạo từ backend/.env.example)
     env_file:
@@ -13,9 +17,10 @@ services:
       PORT: "5000"
       TZ: Asia/Ho_Chi_Minh
     ports:
-      # Mặc định mở cổng 80 của server (truy cập http://<IP-server>).
-      # Cổng 80 đã có dịch vụ khác dùng thì chạy: APP_PORT=8080 docker compose up -d
-      - "${APP_PORT:-80}:5000"
+      # Cổng mở ra ngoài, mặc định 8090 (truy cập http://<IP-server>:8090) để
+      # không đụng các website khác hay dùng cổng 80/8080. Cổng 8090 đã có
+      # dịch vụ khác dùng thì chạy: APP_PORT=8091 docker compose up -d --build
+      - "${APP_PORT:-8090}:5000"
     volumes:
       # Toàn bộ dữ liệu (tài khoản, đề thi, bài nộp, file tải lên) nằm ở đây,
       # giữ nguyên khi build lại hay khởi động lại container.
@@ -23,4 +28,4 @@ services:
 
 volumes:
   app-data:
-    name: mathinsight-data
+    name: scienceiq-data
