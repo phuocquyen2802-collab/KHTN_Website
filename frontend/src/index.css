@@ -6595,36 +6595,37 @@ body.exam-lock .exam-hide {
   border-radius: 999px;
 }
 
-/* Mở đầu */
-.lp-hero {
-  padding: clamp(20px, 3.2vw, 40px) 0 24px;
+/* Dải thông tin trường và giáo viên thực hiện ngay dưới thanh menu */
+.lp-school-bar {
+  border-bottom: 1px solid var(--line);
+  background: var(--primary-light);
+  padding: 9px 0;
 }
 
-.lp-hero-credits {
+.lp-school-bar-inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 24px;
-  margin-bottom: clamp(24px, 4vw, 44px);
-  padding: 10px 18px;
-  border-radius: var(--radius-md);
-  background: var(--primary-light);
-  border: 1px solid var(--primary-border);
-  font-size: 14px;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 13.5px;
   line-height: 1.45;
+  text-align: center;
 }
 
-.lp-hero-school {
+.lp-school-name {
   font-weight: 700;
   color: var(--primary-strong);
 }
 
-.lp-hero-authors {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 24px;
+.lp-school-sep {
+  color: var(--text-light);
+  user-select: none;
+}
+
+/* Mở đầu */
+.lp-hero {
+  padding: clamp(36px, 5vw, 64px) 0 24px;
 }
 
 .lp-hero-inner {
@@ -7263,6 +7264,15 @@ body.exam-lock .exam-hide {
 }
 
 @media (max-width: 520px) {
+  .lp-school-bar-inner {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .lp-school-sep {
+    display: none;
+  }
+
   .lp-collage {
     min-height: 0;
     padding: 14px;
@@ -9297,7 +9307,6 @@ tr.qb-row-new > td {
 
 @media (prefers-reduced-motion: no-preference) {
   /* ---- Trang giới thiệu: phần mở đầu ---- */
-  .lp-hero-credits,
   .lp-hero-copy > * {
     animation: mi-rise 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
   }

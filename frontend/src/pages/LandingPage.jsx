@@ -140,27 +140,34 @@ export default function LandingPage() {
         </div>
       </header>
 
+      <div className="lp-school-bar">
+        <div className="lp-wrap lp-school-bar-inner">
+          {PROJECT_CREDITS.school && (
+            <span className="lp-school-name">{PROJECT_CREDITS.school}</span>
+          )}
+          {PROJECT_CREDITS.school && (
+            <span className="lp-school-sep" aria-hidden="true">•</span>
+          )}
+          <span className="lp-credit">
+            <span className="lp-credit-label">{t.creditTeacher}:</span>
+            <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
+          </span>
+          {PROJECT_CREDITS.students.length > 0 && (
+            <>
+              <span className="lp-school-sep" aria-hidden="true">•</span>
+              <span className="lp-credit">
+                <span className="lp-credit-label">{t.creditStudents}:</span>
+                <span className="lp-credit-names">{PROJECT_CREDITS.students.join(', ')}</span>
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
       <main>
         {/* Mở đầu */}
         <section className="lp-hero">
           <div className="lp-wrap">
-            <div className="lp-hero-credits">
-              {PROJECT_CREDITS.school && (
-                <div className="lp-hero-school">{PROJECT_CREDITS.school}</div>
-              )}
-              <div className="lp-hero-authors">
-                <div className="lp-credit">
-                  <span className="lp-credit-label">{t.creditTeacher}:</span>
-                  <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
-                </div>
-                {PROJECT_CREDITS.students.length > 0 && (
-                  <div className="lp-credit">
-                    <span className="lp-credit-label">{t.creditStudents}:</span>
-                    <span className="lp-credit-names">{PROJECT_CREDITS.students.join(', ')}</span>
-                  </div>
-                )}
-              </div>
-            </div>
             <div className="lp-hero-inner">
               <div className="lp-hero-copy">
                 <div className="lp-lockup">
