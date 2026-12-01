@@ -152,6 +152,21 @@ export default function LandingPage() {
                   <div className="lp-lockup-tag">{tagline}</div>
                 </div>
               </div>
+              <div className="lp-hero-credits">
+                {PROJECT_CREDITS.school && (
+                  <div className="lp-hero-school">{PROJECT_CREDITS.school}</div>
+                )}
+                <div className="lp-credit">
+                  <span className="lp-credit-label">{t.creditTeacher}:</span>
+                  <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
+                </div>
+                {PROJECT_CREDITS.students.length > 0 && (
+                  <div className="lp-credit">
+                    <span className="lp-credit-label">{t.creditStudents}:</span>
+                    <span className="lp-credit-names">{PROJECT_CREDITS.students.join(', ')}</span>
+                  </div>
+                )}
+              </div>
               <h1>{t.heroTitle}</h1>
               <p>{t.heroText}</p>
               <div className="lp-hero-actions">
@@ -256,18 +271,6 @@ export default function LandingPage() {
             </div>
             <span>{tagline}</span>
             <span className="lp-footer-copy">© {year} {APP_NAME}</span>
-          </div>
-          <div className="lp-credits">
-            <p className="lp-credit">
-              <span className="lp-credit-label">{t.creditTeacher}:</span>
-              <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
-            </p>
-            {PROJECT_CREDITS.students.length > 0 && (
-              <p className="lp-credit">
-                <span className="lp-credit-label">{t.creditStudents}:</span>
-                <span className="lp-credit-names">{PROJECT_CREDITS.students.join(', ')}</span>
-              </p>
-            )}
           </div>
         </div>
       </footer>

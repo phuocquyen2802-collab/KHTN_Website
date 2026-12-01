@@ -6627,6 +6627,24 @@ body.exam-lock .exam-hide {
   color: var(--text-muted);
 }
 
+.lp-hero-credits {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 20px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
+  border: 1px solid var(--primary-border);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.lp-hero-school {
+  font-weight: 700;
+  color: var(--primary-strong);
+}
+
 .lp-hero h1 {
   margin: 0 0 20px;
   font-size: clamp(38px, 4.6vw, 62px);
@@ -7165,16 +7183,6 @@ body.exam-lock .exam-hide {
 }
 
 /* Nhóm thực hiện dự án */
-.lp-credits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 36px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px dashed var(--line);
-  font-size: 14px;
-}
-
 .lp-credit {
   display: flex;
   flex-wrap: wrap;
@@ -9283,9 +9291,10 @@ tr.qb-row-new > td {
   .lp-hero-copy > * {
     animation: mi-rise 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
   }
-  .lp-hero-copy > :nth-child(2) { animation-delay: 0.08s; }
-  .lp-hero-copy > :nth-child(3) { animation-delay: 0.16s; }
-  .lp-hero-copy > :nth-child(4) { animation-delay: 0.24s; }
+  .lp-hero-copy > :nth-child(2) { animation-delay: 0.06s; }
+  .lp-hero-copy > :nth-child(3) { animation-delay: 0.12s; }
+  .lp-hero-copy > :nth-child(4) { animation-delay: 0.18s; }
+  .lp-hero-copy > :nth-child(5) { animation-delay: 0.24s; }
 
   .lp-window {
     animation: lp-slide-in 0.9s 0.15s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
