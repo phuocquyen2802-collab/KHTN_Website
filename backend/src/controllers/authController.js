@@ -4,6 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
 const loginGuard = require('../services/loginGuard');
 const { EMAIL_RE } = require('./passwordResetController');
+const { MIN_PASSWORD_LENGTH, mustChangePassword } = require('../utils/passwordPolicy');
 
 const SALT_ROUNDS = 10;
 
@@ -101,40 +102,52 @@ async function login(req, res) {
       role: user.role,
       className: user.className,
       lastActiveAt: nowIso,
+      // Học sinh còn dùng mật khẩu giáo viên đặt: giao diện mở màn hình đổi mật khẩu.
+      mustChangePassword: mustChangePassword(user),
     },
   });
 }
 
-// Đổi mật khẩu (yêu cầu nhập đúng mật khẩu hiện tại)
+// Đổi mật khẩu. Bình thường phải nhập đúng mật khẩu hiện tại. Riêng học
+// sinh đang ở bước BẮT BUỘC đổi mật khẩu (vừa đăng nhập bằng mật khẩu giáo
+// viên cấp) thì không cần nhập lại mật khẩu cũ, nhưng mật khẩu mới phải khác.
+// Đổi xong vẫn giữ phiên đăng nhập (token không đổi), không phải đăng nhập lại.
 async function changePassword(req, res) {
-  const { currentPassword, newPassword } = req.body;
-
-  if (!currentPassword || !newPassword) {
-    return res.status(400).json({ message: 'Thiếu currentPassword hoặc newPassword' });
-  }
-  if (newPassword.length < 6) {
-    return res.status(400).json({ message: 'Mật khẩu mới phải có ít nhất 6 ký tự' });
-  }
-
+  const { currentPassword, newPassword } = req.body || {};
   const user = dataAccess.findById('users', req.user.id);
-  const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
-  if (!isMatch) {
-    // 400 chứ không phải 401: giao diện coi 401 là hết phiên và tự đăng xuất (services/api.js).
-    return res.status(400).json({ message: 'Mật khẩu hiện tại không đúng' });
+  const forced = mustChangePassword(user);
+
+  if (!newPassword || (!forced && !currentPassword)) {
+    return res.status(400).json({ message: forced ? 'Hãy nhập mật khẩu mới' : 'Thiếu currentPassword hoặc newPassword' });
+  }
+  if (String(newPassword).length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ message: `Mật khẩu mới phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự` });
   }
 
-  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  if (!forced || currentPassword) {
+    const isMatch = await bcrypt.compare(String(currentPassword), user.passwordHash);
+    if (!isMatch) {
+      // 400 chứ không phải 401: giao diện coi 401 là hết phiên và tự đăng xuất (services/api.js).
+      return res.status(400).json({ message: 'Mật khẩu hiện tại không đúng' });
+    }
+  }
+  if (await bcrypt.compare(String(newPassword), user.passwordHash)) {
+    return res.status(400).json({ message: 'Mật khẩu mới phải khác mật khẩu hiện tại' });
+  }
+
+  const passwordHash = await bcrypt.hash(String(newPassword), SALT_ROUNDS);
   const changes = { passwordHash };
   // Học sinh tự đổi mật khẩu: bỏ bản mã hoá mà giáo viên xem được (mật khẩu
   // cũ không còn đúng, mật khẩu mới là của riêng học sinh). Giáo viên vẫn đặt
-  // lại được nếu học sinh quên - xem studentAccountController.updateStudent.
+  // lại được nếu học sinh quên - xem studentAccountController.resetStudentPassword.
   if (user.role === 'student') {
     changes.passwordEnc = null;
     changes.passwordChangedByStudent = true;
+    changes.passwordChangedAt = new Date().toISOString();
   }
-  dataAccess.updateById('users', user.id, changes);
+  const updated = dataAccess.updateById('users', user.id, changes);
 
-  return res.json({ message: 'Đổi mật khẩu thành công' });
+  return res.json({ message: 'Đổi mật khẩu thành công', mustChangePassword: mustChangePassword(updated) });
 }
 
 // Lưu email khôi phục mật khẩu của chính mình (cần nhập đúng mật khẩu hiện

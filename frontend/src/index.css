@@ -10646,3 +10646,535 @@ tr.qb-row-new > td {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Quản lý học sinh: nhập Excel hàng loạt (StudentImportModal), đặt lại mật
+   khẩu (ResetStudentPasswordModal), trạng thái "Chờ đổi" mật khẩu.
+   ========================================================================== */
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.password-cell {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pw-status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  cursor: help;
+}
+
+.pw-status.is-pending {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+}
+
+.sim-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 100%);
+  max-height: calc(100vh - 32px);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 0 var(--line), var(--shadow-lg);
+  overflow: hidden;
+  animation: mi-pop 0.2s ease;
+}
+
+.sim-panel.is-small {
+  width: min(460px, 100%);
+}
+
+.sim-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 2px solid var(--line);
+}
+
+.sim-head-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.sim-head-icon.is-key {
+  background: var(--insight-soft);
+  color: var(--insight-text);
+}
+
+.sim-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sim-head-text h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.sim-head-text p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.sim-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 20px 0;
+  list-style: none;
+}
+
+.sim-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sim-step-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  font-size: 12px;
+}
+
+.sim-steps li.is-current {
+  background: var(--primary-light);
+  color: var(--primary-strong);
+}
+
+.sim-steps li.is-current .sim-step-num {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.sim-steps li.is-done {
+  color: var(--success-text);
+}
+
+.sim-steps li.is-done .sim-step-num {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
+.sim-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+
+.sim-body .modal-actions {
+  margin-top: 0;
+}
+
+.sim-template {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: 13.5px;
+}
+
+.sim-template > div {
+  flex: 1;
+}
+
+.sim-template p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+}
+
+.sim-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 30px 16px;
+  border: 2.5px dashed var(--primary-border);
+  border-radius: var(--radius-lg);
+  background: var(--primary-light);
+  color: var(--primary-strong);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sim-drop span {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.sim-drop:hover,
+.sim-drop.is-over {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+}
+
+.sim-drop:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.sim-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  font-weight: 600;
+}
+
+.sim-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.sim-chip.is-ok {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.sim-chip.is-bad {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.sim-table-wrap {
+  max-height: 46vh;
+  overflow: auto;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.sim-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.sim-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.sim-table td {
+  padding: 7px 10px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.sim-table tr.is-bad td {
+  background: var(--danger-bg);
+}
+
+.sim-rownum {
+  color: var(--text-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-empty {
+  color: var(--text-light);
+}
+
+.sim-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sim-status.is-ok {
+  color: var(--success-text);
+}
+
+.sim-status.is-bad {
+  color: var(--danger-text);
+}
+
+.sim-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--success-border);
+  border-radius: var(--radius-md);
+  background: var(--success-bg);
+}
+
+.sim-result.is-bad {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.sim-result-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+}
+
+.sim-result.is-bad .sim-result-icon {
+  background: var(--danger);
+}
+
+.sim-result b {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.sim-result p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.sim-errors {
+  padding: 12px 14px;
+  border: 2px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+}
+
+.sim-errors ul {
+  margin: 6px 0 0 18px;
+}
+
+.rp-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.rp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.rp-row span {
+  color: var(--ink-soft);
+}
+
+.rp-password {
+  font-size: 18px;
+  padding: 2px 12px;
+}
+
+@media (max-width: 640px) {
+  .sim-template {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sim-steps li {
+    font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   Học sinh bắt buộc đổi mật khẩu (ForcePasswordChangePage) - dùng khung
+   trang đăng nhập (AuthLayout).
+   ========================================================================== */
+.pwd-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.pwd-hello {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.pwd-head h2 {
+  margin: 0;
+}
+
+.auth-card .pwd-intro {
+  margin: 12px 0 18px;
+  text-align: left;
+}
+
+.pwd-rules {
+  display: grid;
+  gap: 6px;
+  margin: 2px 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.pwd-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.15s ease;
+}
+
+.pwd-rule-dot {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: #fff;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pwd-rule.is-ok {
+  color: var(--success-text);
+  font-weight: 600;
+}
+
+.pwd-rule.is-ok .pwd-rule-dot {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.pwd-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.pwd-done-badge {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--success-strong), 0 0 0 8px var(--success-bg);
+  animation: pwd-badge-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.pwd-done-check {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: pwd-check-draw 0.45s ease 0.25s forwards;
+}
+
+.pwd-done-tip {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--insight-soft);
+  color: var(--insight-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pwd-countdown {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.pwd-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@keyframes pwd-badge-pop {
+  from { transform: scale(0.3); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pwd-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwd-done-badge,
+  .sim-panel {
+    animation: none;
+  }
+
+  .pwd-done-check {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -6,6 +6,8 @@ import UiIcon from '../components/UiIcon';
 import { confirmDialog, toast } from '../components/Notify';
 import { exportAccountsToXlsx, generatePassword } from '../utils/studentAccountsExport';
 import { BuddyAvatar } from '../components/Buddy';
+import StudentImportModal from '../components/StudentImportModal';
+import ResetStudentPasswordModal from '../components/ResetStudentPasswordModal';
 
 const EMPTY_STUDENT_FORM = { name: '', email: '', password: '', className: '', recoveryEmail: '' };
 
@@ -39,6 +41,10 @@ export default function TeacherDashboard() {
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState(null); // { type, text }
   const [addSuccess, setAddSuccess] = useState('');
+
+  // Nhập file Excel tạo tài khoản hàng loạt / đặt lại mật khẩu 1 học sinh
+  const [showImport, setShowImport] = useState(false);
+  const [resetTarget, setResetTarget] = useState(null);
 
   function openAddModal() {
     setAddError('');
@@ -252,6 +258,10 @@ export default function TeacherDashboard() {
           <p className="page-subtitle">Tài khoản học sinh, lớp học và nhóm để giao bài nhanh</p>
         </div>
         <div className="header-actions">
+          <button className="btn secondary" onClick={() => setShowImport(true)} title="Tạo nhiều tài khoản học sinh từ file Excel">
+            <UiIcon name="upload" size={17} />
+            Nhập từ Excel
+          </button>
           <button className="btn" onClick={openAddModal}>
             <UiIcon name="plus" size={17} />
             Thêm học sinh
@@ -345,10 +355,16 @@ export default function TeacherDashboard() {
               <>
                 <div className="empty-state-title">Chưa có học sinh nào</div>
                 <p className="empty-state-desc">Tạo tài khoản cho học sinh để giao bài và theo dõi kết quả học tập.</p>
-                <button className="btn" onClick={openAddModal}>
-                  <UiIcon name="plus" size={17} />
-                  Thêm học sinh
-                </button>
+                <div className="empty-state-actions">
+                  <button className="btn secondary" onClick={() => setShowImport(true)}>
+                    <UiIcon name="upload" size={17} />
+                    Nhập từ Excel
+                  </button>
+                  <button className="btn" onClick={openAddModal}>
+                    <UiIcon name="plus" size={17} />
+                    Thêm học sinh
+                  </button>
+                </div>
               </>
             ) : (
               <>
@@ -365,8 +381,8 @@ export default function TeacherDashboard() {
                   <th>Họ và tên</th>
                   <th style={{ width: 130 }}>Lớp</th>
                   <th>Tài khoản</th>
-                  <th style={{ width: 190 }}>Mật khẩu</th>
-                  <th style={{ textAlign: 'right', width: 110 }}>Thao tác</th>
+                  <th style={{ width: 220 }}>Mật khẩu</th>
+                  <th style={{ textAlign: 'right', width: 140 }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -462,14 +478,19 @@ export default function TeacherDashboard() {
                         )}
                       </td>
                       <td>
-                        {s.password ? (
-                          <span className="credential">{s.password}</span>
+                        {s.password && !s.passwordChangedByStudent ? (
+                          <span className="password-cell">
+                            <span className="credential">{s.password}</span>
+                            <span className="pw-status is-pending" title="Học sinh chưa đăng nhập để đổi mật khẩu. Lần đăng nhập tới em sẽ phải đặt mật khẩu mới.">
+                              Chờ đổi
+                            </span>
+                          </span>
                         ) : (
                           <span
                             className="password-missing"
                             title={s.passwordChangedByStudent
-                              ? 'Học sinh đã tự đổi mật khẩu. Bấm nút sửa để đặt lại nếu học sinh quên.'
-                              : 'Tài khoản tạo trước khi có tính năng lưu mật khẩu. Bấm nút sửa để đặt mật khẩu mới.'}
+                              ? 'Học sinh đã tự đổi mật khẩu. Bấm nút chìa khoá để đặt lại nếu học sinh quên.'
+                              : 'Tài khoản tạo trước khi có tính năng lưu mật khẩu. Bấm nút chìa khoá để đặt mật khẩu mới.'}
                           >
                             {s.passwordChangedByStudent ? 'Học sinh đã tự đổi' : 'Chưa lưu'}
                           </span>
@@ -477,6 +498,15 @@ export default function TeacherDashboard() {
                       </td>
                       <td>
                         <div className="row-actions">
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={() => setResetTarget(s)}
+                            aria-label={`Đặt lại mật khẩu cho ${s.name}`}
+                            title="Đặt lại mật khẩu"
+                          >
+                            <UiIcon name="key" size={15} />
+                          </button>
                           <button
                             type="button"
                             className="icon-btn"
@@ -662,6 +692,21 @@ export default function TeacherDashboard() {
         </div>
       )}
 
+      {showImport && (
+        <StudentImportModal
+          existingAccounts={new Set(students.map((st) => String(st.email || '').toLowerCase()))}
+          onClose={() => setShowImport(false)}
+          onImported={loadData}
+        />
+      )}
+      {resetTarget && (
+        <ResetStudentPasswordModal
+          student={resetTarget}
+          onClose={() => setResetTarget(null)}
+          onDone={loadData}
+        />
+      )}
+
       {/* Modal Thêm học sinh */}
       {showAddModal && (
         <div
@@ -771,7 +816,7 @@ export default function TeacherDashboard() {
                   minLength={6}
                   required
                 />
-                <p className="field-hint">Mật khẩu hiện trong danh sách học sinh và trong file Excel.</p>
+                <p className="field-hint">Mật khẩu hiện trong danh sách học sinh và trong file Excel. Lần đăng nhập đầu, học sinh sẽ phải đổi sang mật khẩu riêng.</p>
               </div>
 
               {addError && (

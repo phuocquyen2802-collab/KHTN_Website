@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
@@ -10,6 +10,34 @@ export function AuthProvider({ children }) {
     const stored = localStorage.getItem('user');
     return stored ? JSON.parse(stored) : null;
   });
+
+  // Cập nhật một phần thông tin người dùng đang đăng nhập (VD bỏ cờ bắt buộc
+  // đổi mật khẩu sau khi học sinh đổi xong) - giữ nguyên token, không phải đăng nhập lại.
+  const updateUser = useCallback((changes) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...changes };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  // Máy chủ báo học sinh phải đổi mật khẩu (services/api.js phát sự kiện này):
+  // bật cờ để ProtectedRoute chuyển sang màn hình đổi mật khẩu.
+  useEffect(() => {
+    const onRequired = () => updateUser({ mustChangePassword: true });
+    window.addEventListener('app:password-change-required', onRequired);
+    return () => window.removeEventListener('app:password-change-required', onRequired);
+  }, [updateUser]);
+
+  // Mở lại trang khi đã đăng nhập từ trước: hỏi máy chủ cờ đổi mật khẩu mới nhất
+  // (VD giáo viên vừa đặt lại mật khẩu, hoặc phiên đăng nhập có từ trước khi có tính năng này).
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return;
+    api.get('/me')
+      .then(({ data }) => updateUser({ mustChangePassword: Boolean(data.mustChangePassword) }))
+      .catch(() => {});
+  }, [updateUser]);
 
   async function login(email, password) {
     const { data } = await api.post('/auth/login', { email, password });
@@ -35,7 +63,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

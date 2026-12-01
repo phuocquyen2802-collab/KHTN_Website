@@ -212,8 +212,73 @@ ngay bằng tài khoản mẫu trong README.md.
   mục lục và hiệu ứng động cho trang hướng dẫn sử dụng
 - [x] Bước 51 (hướng dẫn trong website): Đưa trang hướng dẫn vào website, nút
   "Hướng dẫn sử dụng" ở menu và trang giới thiệu; gọn nội dung, lấp bìa
+- [x] Bước 52 (tài khoản học sinh): Nhập học sinh từ Excel, đặt lại mật khẩu,
+  học sinh bắt buộc đổi mật khẩu ở lần đăng nhập đầu
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Nhập học sinh từ Excel, đặt lại mật khẩu, bắt buộc đổi mật khẩu (Bước 52)
+- Đã làm gì:
+  - Giáo viên - Nhập từ Excel (`components/StudentImportModal.jsx`,
+    `utils/studentImport.js`): tải file mẫu (Họ và tên, Lớp, Tài khoản, Mật
+    khẩu, Email khôi phục) -> kéo thả / chọn file .xlsx -> bảng xem trước đánh
+    dấu từng dòng lỗi (thiếu tên/tài khoản, tài khoản có dấu cách, mật khẩu
+    dưới 6 ký tự, email khôi phục sai, đã có trên hệ thống, trùng trong file)
+    -> tạo các dòng hợp lệ -> tải file tài khoản vừa tạo để phát cho lớp.
+    Nhận cột theo tiêu đề (có dấu hay không đều được) nên dùng được cả file
+    "Tải Excel" xuất từ chính trang này; để trống mật khẩu thì máy chủ tự tạo.
+    Tối đa 300 học sinh mỗi lần. Thư viện đọc Excel mới: `read-excel-file`.
+  - Giáo viên - Đặt lại mật khẩu (`components/ResetStudentPasswordModal.jsx`):
+    nút chìa khoá ở mỗi học sinh, mật khẩu tạm tạo sẵn (sửa được / tạo khác),
+    xong hiện tài khoản + mật khẩu mới, nút sao chép; mở khoá luôn nếu học sinh
+    đang bị khoá do nhập sai nhiều lần. Cột mật khẩu hiện nhãn "Chờ đổi" cho
+    học sinh chưa tự đổi.
+  - Học sinh - Bắt buộc đổi mật khẩu (`pages/ForcePasswordChangePage.jsx`,
+    đường dẫn `/doi-mat-khau`): học sinh đăng nhập bằng mật khẩu giáo viên cấp
+    (tài khoản mới, nhập Excel, vừa được đặt lại, hoặc tài khoản cũ chưa từng
+    tự đổi) được đưa thẳng tới màn hình đặt mật khẩu riêng; có kiểm tra ngay
+    (đủ 6 ký tự, hai lần nhập giống nhau). Đổi thành công: dấu tích xanh, pháo
+    giấy, lời nhắc giữ mật khẩu, tự vào trang học sau 5 giây - giữ nguyên phiên
+    đăng nhập, không phải đăng nhập lại.
+  - Máy chủ: `utils/passwordPolicy.js` (cờ phải đổi = học sinh chưa có
+    `passwordChangedByStudent`); `middleware/auth.js` trả 403
+    `PASSWORD_CHANGE_REQUIRED` cho mọi API khác khi học sinh chưa đổi (vẫn cho
+    nộp nốt bài đang làm dở); đăng nhập và `/me` trả `mustChangePassword`;
+    đổi mật khẩu ở bước bắt buộc không cần nhập lại mật khẩu cũ nhưng mật khẩu
+    mới phải khác; API mới `POST /teacher/students/bulk` và
+    `POST /teacher/students/:id/reset-password`.
+  - Giao diện: `AuthContext` thêm `updateUser`, hỏi lại cờ qua `/me` khi mở
+    trang; `services/api.js` gặp mã 403 trên thì bật cờ; `ProtectedRoute`
+    chuyển học sinh tới `/doi-mat-khau` (trừ trang đang làm bài).
+  - Bản dịch tiếng Anh cho chữ mới; trang hướng dẫn sử dụng ghi thêm các
+    tính năng này.
+- Vì sao làm như vậy: Người dùng muốn tạo tài khoản hàng loạt từ Excel, đặt
+  lại mật khẩu cho học sinh, và học sinh phải đổi mật khẩu ở lần đăng nhập
+  đầu, đổi xong có thông báo và không phải đăng nhập lại.
+- Kiểm tra: chạy thử bản sao dữ liệu mẫu: API (bị chặn khi chưa đổi, mật
+  khẩu trùng/ngắn bị từ chối, đổi xong dùng tiếp token cũ, mật khẩu cũ hết
+  hiệu lực, đặt lại thì bị bắt đổi lại, nhập hàng loạt báo đúng lỗi từng dòng,
+  học sinh không gọi được API của giáo viên); giao diện: nhập file Excel 7
+  dòng (3 hợp lệ, 4 lỗi), đặt lại mật khẩu, đăng nhập -> bị chuyển sang trang
+  đổi mật khẩu, nhập sai lần 2, đổi thành công -> tự vào /student.
+- Lưu ý khi cập nhật server: mọi học sinh hiện có chưa từng tự đổi mật khẩu
+  sẽ phải đổi ở lần đăng nhập tới.
+- File nào bị ảnh hưởng: `backend/src/utils/passwordPolicy.js` (mới),
+  `backend/src/middleware/auth.js`, `backend/src/controllers/authController.js`,
+  `backend/src/controllers/studentAccountController.js`,
+  `backend/src/routes/meRoutes.js`, `backend/src/routes/teacherRoutes.js`,
+  `frontend/src/pages/ForcePasswordChangePage.jsx` (mới),
+  `frontend/src/components/StudentImportModal.jsx` (mới),
+  `frontend/src/components/ResetStudentPasswordModal.jsx` (mới),
+  `frontend/src/utils/studentImport.js` (mới), `frontend/src/pages/TeacherDashboard.jsx`,
+  `frontend/src/pages/LoginPage.jsx`, `frontend/src/App.jsx`,
+  `frontend/src/context/AuthContext.jsx`, `frontend/src/components/ProtectedRoute.jsx`,
+  `frontend/src/services/api.js`, `frontend/src/components/UiIcon.jsx`,
+  `frontend/src/index.css`, `frontend/src/i18n/uiEnglish.js`,
+  `frontend/public/huong-dan-su-dung.html`, `frontend/package.json`,
+  `frontend/package-lock.json`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-01 - Đưa trang hướng dẫn vào website, gọn nội dung, lấp bìa (Bước 51)
 - Đã làm gì:

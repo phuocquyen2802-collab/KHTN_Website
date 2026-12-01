@@ -32,6 +32,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const isLoginRequest = error.config?.url?.includes('/auth/login');
+    // Học sinh còn dùng mật khẩu giáo viên cấp: báo AuthContext mở màn hình đổi mật khẩu.
+    if (error.response?.status === 403 && error.response.data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      window.dispatchEvent(new Event('app:password-change-required'));
+    }
     if (error.response && error.response.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');

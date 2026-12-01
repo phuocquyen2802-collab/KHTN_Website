@@ -2,6 +2,7 @@
 
 const jwt = require('jsonwebtoken');
 const dataAccess = require('../models/dataAccess');
+const { mustChangePassword, allowedWhileMustChange } = require('../utils/passwordPolicy');
 
 // Kiểm tra token JWT gửi kèm header Authorization: Bearer <token>
 function verifyToken(req, res, next) {
@@ -21,8 +22,18 @@ function verifyToken(req, res, next) {
   // Token vẫn còn hạn nhưng tài khoản đã bị giáo viên xoá: kết thúc phiên
   // đăng nhập ngay. Giao diện nhận mã ACCOUNT_DELETED thì tự đăng xuất và
   // báo lý do (frontend/src/services/api.js).
-  if (!dataAccess.findById('users', payload.id)) {
+  const user = dataAccess.findById('users', payload.id);
+  if (!user) {
     return res.status(401).json({ code: 'ACCOUNT_DELETED', message: 'Tài khoản của bạn đã bị xoá' });
+  }
+
+  // Học sinh còn dùng mật khẩu do giáo viên đặt: chỉ được đổi mật khẩu (giao
+  // diện thấy mã này thì chuyển sang màn hình đổi mật khẩu).
+  if (mustChangePassword(user) && !allowedWhileMustChange(req)) {
+    return res.status(403).json({
+      code: 'PASSWORD_CHANGE_REQUIRED',
+      message: 'Bạn cần đổi mật khẩu trước khi tiếp tục',
+    });
   }
 
   req.user = payload; // { id, role, name }

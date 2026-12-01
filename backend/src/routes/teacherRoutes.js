@@ -11,7 +11,9 @@ const {
   deleteGeneratedExercise,
   updateGeneratedExercise,
 } = require('../controllers/generatedExerciseController');
-const { createStudent, updateStudent, deleteStudent } = require('../controllers/studentAccountController');
+const {
+  createStudent, bulkCreateStudents, resetStudentPassword, updateStudent, deleteStudent,
+} = require('../controllers/studentAccountController');
 const { listGroups, createGroup, updateGroup, deleteGroup } = require('../controllers/studentGroupController');
 const {
   listBanks, createBank, renameBank, deleteBank, getBankQuestions,
@@ -24,6 +26,8 @@ router.use(verifyToken, requireRole('teacher'));
 
 router.get('/students', listStudents);
 router.post('/students', createStudent);
+router.post('/students/bulk', bulkCreateStudents);
+router.post('/students/:studentId/reset-password', resetStudentPassword);
 router.put('/students/:studentId', updateStudent);
 router.delete('/students/:studentId', deleteStudent);
 router.get('/students/:studentId/stats', getStudentStats);

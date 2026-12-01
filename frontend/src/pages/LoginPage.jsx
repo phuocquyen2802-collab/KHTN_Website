@@ -75,7 +75,8 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      navigate(user.role === 'teacher' ? '/teacher' : '/student');
+      if (user.mustChangePassword) navigate('/doi-mat-khau', { replace: true });
+      else navigate(user.role === 'teacher' ? '/teacher' : '/student');
     } catch (err) {
       const data = err.response?.data;
       if (!err.response) setError(t.errorNetwork);

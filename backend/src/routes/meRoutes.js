@@ -4,6 +4,7 @@ const { verifyToken } = require('../middleware/auth');
 const { changePassword, updateRecoveryEmail } = require('../controllers/authController');
 const { recoveryAddressOf } = require('../controllers/passwordResetController');
 const dataAccess = require('../models/dataAccess');
+const { mustChangePassword } = require('../utils/passwordPolicy');
 
 const router = express.Router();
 
@@ -22,6 +23,7 @@ router.get('/', verifyToken, (req, res) => {
     recoveryEmail: user.recoveryEmail || null,
     // Email thực sự nhận link khôi phục (tên đăng nhập là email thì dùng luôn).
     effectiveRecoveryEmail: recoveryAddressOf(user),
+    mustChangePassword: mustChangePassword(user),
   });
 });
 

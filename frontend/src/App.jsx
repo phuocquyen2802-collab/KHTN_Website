@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import LoginPage from './pages/LoginPage';
+import ForcePasswordChangePage from './pages/ForcePasswordChangePage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import LandingPage from './pages/LandingPage';
 import TeacherDashboard from './pages/TeacherDashboard';
@@ -33,6 +34,8 @@ export default function App() {
       {/* Mở từ đường dẫn trong email khôi phục mật khẩu */}
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/register" element={<Navigate to="/login" replace />} />
+      {/* Học sinh đăng nhập bằng mật khẩu giáo viên cấp: bắt buộc đổi mật khẩu */}
+      <Route path="/doi-mat-khau" element={<ForcePasswordChangePage />} />
 
       {/* "/" luôn là trang giới thiệu (kể cả khi đã đăng nhập - khi đó nút
           chính đổi thành "Vào trang của tôi", xem LandingPage). */}
