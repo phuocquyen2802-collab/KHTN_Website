@@ -208,8 +208,33 @@ ngay bằng tài khoản mẫu trong README.md.
   kết quả, mở bảng lời giải chi tiết và trò chuyện về câu đó
 - [x] Bước 49 (tài liệu hướng dẫn): Thêm phần "Giải cùng AI" vào trang
   hướng dẫn sử dụng
+- [x] Bước 50 (tài liệu hướng dẫn): Bìa có tên trường, giáo viên thực hiện,
+  mục lục và hiệu ứng động cho trang hướng dẫn sử dụng
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Bìa và hiệu ứng động cho trang hướng dẫn sử dụng (Bước 50)
+- Đã làm gì: `docs/huong-dan-su-dung.html`
+  - Thêm bìa ở đầu trang: nhãn "Trường THCS Nguyễn Bỉnh Khiêm" trên cùng,
+    logo Science IQ, tiêu đề lớn "Hướng dẫn sử dụng", câu giới thiệu, nhãn
+    "Giáo viên thực hiện: Nguyễn Kim Chi", hình bình thí nghiệm, mục lục 4
+    phần (bấm để nhảy tới phần đó). Dưới bìa là dải "Nội dung hướng dẫn" rồi
+    tới toàn bộ nội dung hướng dẫn như cũ.
+  - Hiệu ứng động: chữ trên bìa hiện lần lượt; bình thí nghiệm lắc nhẹ, sủi
+    bọt, quỹ đạo nguyên tử quay, ngôi sao lấp lánh; mỗi phần hiện dần khi cuộn
+    tới, các ô bên trong hiện lần lượt; sơ đồ quy trình tự vẽ đường nối sau
+    khi các ô hiện xong (đo vị trí lúc đó để đường nối không lệch); hình minh
+    hoạ Giải cùng AI có ghim số toả sóng, nút tím loé sáng, mũi tên nhích.
+  - Máy bật "giảm chuyển động" hoặc khi in: tắt hết hiệu ứng, mọi thứ hiện
+    ngay. Không có JavaScript thì nội dung vẫn hiện đủ (chỉ thiếu đường nối).
+  - Điện thoại: ẩn hình bình thí nghiệm để không đè lên chữ.
+- Vì sao làm như vậy: Người dùng muốn trang hướng dẫn có phần đầu ghi tên
+  trường và giáo viên thực hiện, và có hiệu ứng động.
+- Kiểm tra: chụp ảnh ở 1366px và 390px (lúc đang chạy hiệu ứng và sau khi
+  xong), cuộn hết trang thì mọi phần đều hiện, không tràn ngang; chế độ giảm
+  chuyển động vẫn vẽ đủ 16 đường nối.
+- File nào bị ảnh hưởng: `docs/huong-dan-su-dung.html`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: không có.
 
 ### 2026-12-01 - Hướng dẫn "Giải cùng AI" trong trang hướng dẫn sử dụng (Bước 49)
 - Đã làm gì: Thêm phần "Học sinh: giải cùng AI những câu làm sai" vào
