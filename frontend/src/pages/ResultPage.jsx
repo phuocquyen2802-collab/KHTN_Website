@@ -7,6 +7,7 @@ import { renderMath } from '../utils/mathRender';
 import QuestionDiagram from '../components/QuestionDiagram';
 import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
 import { formatDuration, AUTO_SUBMIT_TEXT } from '../utils/examTime';
+import AiExplainPanel from '../components/AiExplainPanel';
 
 // Từ mức điểm này trở lên (thang 10) là làm bài xuất sắc: hiện cúp vàng,
 // lời chúc mừng và pháo giấy ngay sau khi nộp bài.
@@ -29,6 +30,8 @@ export default function ResultPage() {
   // Chỉ chúc mừng ngay sau khi nộp (ExamPage gửi kèm justSubmitted), xem lại sau thì không.
   const [justSubmitted] = useState(() => Boolean(location.state?.justSubmitted));
   const [celebrate, setCelebrate] = useState(false);
+  // Câu sai đang mở bảng "Giải cùng AI": { answer, label }
+  const [explain, setExplain] = useState(null);
 
   useEffect(() => {
     if (!justSubmitted) return;
@@ -304,6 +307,19 @@ export default function ResultPage() {
                         </span>
                       </div>
                     )}
+
+                    {!a.isCorrect && (
+                      <div className="ai-explain-cta">
+                        <button
+                          type="button"
+                          className="ai-explain-btn"
+                          onClick={() => setExplain({ answer: a, label: `Câu ${displayQNum} · ${topicName}` })}
+                        >
+                          <UiIcon name="sparkles" size={16} /> Giải cùng AI
+                        </button>
+                        <span className="ai-explain-cta-hint">Xem lời giải chi tiết và hỏi thêm về câu này</span>
+                      </div>
+                    )}
                   </div>
                 </React.Fragment>
               );
@@ -311,6 +327,16 @@ export default function ResultPage() {
           })()}
         </div>
       </div>
+
+      {explain && (
+        <AiExplainPanel
+          key={explain.answer.questionId}
+          submissionId={submission.id}
+          answer={explain.answer}
+          label={explain.label}
+          onClose={() => setExplain(null)}
+        />
+      )}
     </div>
   );
 }

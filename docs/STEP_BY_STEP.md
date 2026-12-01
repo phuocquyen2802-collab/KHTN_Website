@@ -204,8 +204,49 @@ ngay bằng tài khoản mẫu trong README.md.
   thiệu thành 2 nhãn kiểu sticker nằm cạnh nhau
 - [x] Bước 47 (tài liệu hướng dẫn): Thêm trang hướng dẫn sử dụng cho giáo
   viên và học sinh `docs/huong-dan-su-dung.html`
+- [x] Bước 48 (AI giải câu sai): Nút "Giải cùng AI" dưới mỗi câu sai ở trang
+  kết quả, mở bảng lời giải chi tiết và trò chuyện về câu đó
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Nút "Giải cùng AI" cho từng câu sai (Bước 48)
+- Đã làm gì:
+  - Trang kết quả bài làm (`ResultPage.jsx`): mỗi câu sai hoặc bỏ trống có nút
+    "Giải cùng AI". Bấm vào mở bảng trượt bên phải (điện thoại: toàn màn hình)
+    `components/AiExplainPanel.jsx`: AI (linh vật Cú pH) giải chi tiết câu đó
+    theo 4 phần (phân tích đề, lời giải từng bước, vì sao đáp án đã chọn sai
+    hoặc mẹo nhận ra đáp án nếu bỏ trống, ghi nhớ), chữ hiện dần; sau đó học
+    sinh gõ câu hỏi hoặc bấm gợi ý nhanh để hỏi tiếp về đúng câu ấy. Có ô
+    "Xem lại đề bài" (đề, phương án, đáp án đã chọn và đáp án đúng), nút giải
+    lại từ đầu, nút thử lại khi lỗi. Đoạn trò chuyện lưu ở localStorage theo
+    từng câu của từng bài nộp, đóng mở lại vẫn còn. Esc để đóng, Tab không
+    thoát khỏi bảng, đóng xong trả focus về nút đã bấm.
+  - Backend: `POST /api/ai/explain/stream` (chữ hiện dần) và `POST /api/ai/explain`
+    (bản chờ đủ câu trả lời, dùng khi trình duyệt không đọc được luồng). Chỉ
+    học sinh làm bài đó mới gọi được; đề bài, đáp án đúng, đáp án đã chọn đều
+    lấy từ dữ liệu máy chủ (không tin trình duyệt); câu đã làm đúng bị từ chối.
+    Ảnh công thức trong đề được gửi kèm cho Gemini như phần sinh lộ trình.
+  - `geminiService.js`: tách vòng thử các model chat thành
+    `streamContentsWithGemini` để trợ lý chat và "Giải cùng AI" dùng chung;
+    thêm `streamExplainQuestion` với prompt gia sư KHTN 8.
+  - Tiếng Anh: AI trả lời bằng tiếng Anh, gợi ý nhanh đổi theo ngôn ngữ, thêm
+    bản dịch giao diện vào `i18n/uiEnglish.js`.
+  - Trang hướng dẫn `docs/huong-dan-su-dung.html`: ghi thêm tính năng ở mục
+    "Kết quả của tôi".
+- Vì sao làm như vậy: Người dùng muốn học sinh xem lời giải chi tiết từng câu
+  sai do AI tạo và trao đổi thêm về câu đó.
+- Kiểm tra: chạy thử với Gemini thật trên bản sao dữ liệu mẫu (cổng riêng):
+  lời giải hiện ra, hỏi tiếp được, đóng mở lại còn lịch sử; gọi API với câu đã
+  làm đúng trả 400, bài nộp không phải của mình trả 404; chụp ảnh màn rộng
+  sáng/tối và điện thoại 390px.
+- File nào bị ảnh hưởng: `backend/src/routes/ai.js`,
+  `backend/src/services/geminiService.js`,
+  `frontend/src/components/AiExplainPanel.jsx` (mới),
+  `frontend/src/pages/ResultPage.jsx`, `frontend/src/index.css`,
+  `frontend/src/i18n/uiEnglish.js`, `docs/huong-dan-su-dung.html`,
+  `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-01 - Trang hướng dẫn sử dụng cho giáo viên và học sinh (Bước 47)
 - Đã làm gì: Tạo `docs/huong-dan-su-dung.html` - 1 file HTML tự chứa (mở thẳng

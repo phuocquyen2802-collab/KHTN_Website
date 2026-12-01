@@ -622,7 +622,11 @@ async function streamChatWithGemini(messages = [], userContext = {}, onDelta = (
     throw new Error('Chưa cấu hình GEMINI_API_KEY trong backend/.env');
   }
 
-  const contents = buildChatContents(messages, userContext);
+  return streamContentsWithGemini(buildChatContents(messages, userContext), apiKey, onDelta, signal);
+}
+
+// Chạy lần lượt các model chat (bỏ model đang lỗi 404) cho tới khi có câu trả lời.
+async function streamContentsWithGemini(contents, apiKey, onDelta = () => {}, signal) {
   const now = Date.now();
   const models = CHAT_MODELS.filter((m) => !(unavailableUntil.get(m) > now));
   let lastError = null;
@@ -647,8 +651,81 @@ async function chatWithGemini(messages = [], userContext = {}) {
   return streamChatWithGemini(messages, userContext);
 }
 
+// ---------------------------------------------------------------------------
+// "Giải cùng AI": học sinh bấm vào 1 câu làm sai ở trang kết quả. AI giải chi
+// tiết đúng câu đó (đọc cả ảnh công thức trong đề), rồi học sinh hỏi tiếp về
+// câu ấy. `messages` là phần trò chuyện SAU lời giải đầu tiên (rỗng = xin lời
+// giải). Đề bài và đáp án luôn do máy chủ lấy từ dữ liệu, không tin trình duyệt.
+// ---------------------------------------------------------------------------
+const EXPLAIN_MAX_TURNS = 24;
+const EXPLAIN_MAX_CHARS = 4000;
+
+function buildExplainContents(question, selectedAnswer, messages, userContext) {
+  const images = [];
+  const options = (question.options || [])
+    .map((o) => `${o.key}. ${questionText(o.text, images)}`)
+    .join('\n');
+  const picked = selectedAnswer
+    ? `Học sinh đã chọn: ${selectedAnswer} (SAI).`
+    : 'Học sinh đã BỎ TRỐNG câu này.';
+  const topic = (question.tags || []).join(', ');
+  const name = userContext.name || 'em';
+  const english = userContext.lang === 'en';
+
+  const instruction = `Bạn là gia sư AI của "Science IQ", dạy Khoa học tự nhiên lớp 8 (chương trình GDPT 2018), đang kèm riêng học sinh "${name}" xem lại 1 câu trắc nghiệm làm sai. Xưng "mình", gọi học sinh là "bạn"; giọng thân thiện, khích lệ, dễ hiểu với học sinh lớp 8.
+Dùng tên chất theo danh pháp IUPAC như sách giáo khoa hiện hành; thể tích mol chất khí ở điều kiện chuẩn (25 °C, 1 bar) là 24,79 lít.
+
+QUY TẮC CÔNG THỨC VÀ BỐ CỤC:
+- Mọi công thức, đại lượng, công thức hoá học, phương trình hoá học bọc trong $...$ (trong dòng) hoặc $$...$$ (khối riêng), cú pháp LaTeX chuẩn: $p = \\frac{F}{S}$, $\\mathrm{H_2SO_4}$, $\\mathrm{2H_2 + O_2 \\xrightarrow{t^o} 2H_2O}$.
+- KHÔNG đặt chữ tiếng Việt có dấu trong $...$; đơn vị đo viết ngoài công thức. KHÔNG dùng backtick.
+- Nhắc tới phương án thì viết chữ thường, KHÔNG bọc $...$, ví dụ: phương án D (Cồn bay hơi).
+- Trình bày gọn: không dùng đường kẻ (---), không dùng tiêu đề ####; dùng **chữ đậm** cho ý chính, gạch đầu dòng và "Bước 1:", "Bước 2:".
+- Chỉ trao đổi xoay quanh câu hỏi này và kiến thức liên quan. Học sinh hỏi chuyện không liên quan thì nhẹ nhàng đưa về bài.${english ? '\n\nNGÔN NGỮ: Học sinh dùng giao diện tiếng Anh. LUÔN trả lời hoàn toàn bằng tiếng Anh, xưng "I" và gọi học sinh là "you".' : ''}
+
+CÂU HỎI${topic ? ` (chuyên đề: ${topic})` : ''}:
+${questionText(question.content, images)}
+${options ? `\nCác phương án:\n${options}\n` : ''}
+Đáp án đúng: ${question.correctAnswer}.
+${picked}`;
+
+  const kickoff = `${instruction}
+
+YÊU CẦU: Giải chi tiết câu này cho học sinh theo đúng thứ tự:
+1. **Phân tích đề:** đề cho gì, hỏi gì, cần dùng kiến thức/công thức nào.
+2. **Lời giải từng bước** dẫn tới đáp án ${question.correctAnswer}.
+3. ${selectedAnswer ? `**Vì sao ${selectedAnswer} sai:** chỉ ra lỗi hiểu nhầm hay bẫy dễ mắc khiến học sinh chọn ${selectedAnswer}.` : '**Mẹo nhận ra đáp án:** cách loại nhanh các phương án sai.'}
+4. **Ghi nhớ:** 1-2 ý ngắn gọn để lần sau không sai.
+Kết thúc bằng 1 câu mời học sinh hỏi lại phần chưa hiểu. Không chào hỏi dài dòng.`;
+
+  const contents = [{ role: 'user', parts: toContentParts(kickoff, images) }];
+  // Lịch sử trò chuyện: lời giải đầu tiên (model) rồi xen kẽ hỏi (user) - đáp (model).
+  messages.slice(-EXPLAIN_MAX_TURNS).forEach((m) => {
+    const role = m.role === 'user' ? 'user' : 'model';
+    const text = String(m.content || '').slice(0, EXPLAIN_MAX_CHARS);
+    if (!text) return;
+    const last = contents[contents.length - 1];
+    // Gemini cần lượt user/model xen kẽ: gộp 2 lượt cùng vai liền nhau.
+    if (last.role === role) last.parts.push({ text: `\n\n${text}` });
+    else contents.push({ role, parts: [{ text }] });
+  });
+  if (contents[contents.length - 1].role === 'model') {
+    contents.push({ role: 'user', parts: [{ text: 'Bạn giải thích tiếp giúp mình nhé.' }] });
+  }
+  return contents;
+}
+
+async function streamExplainQuestion(question, selectedAnswer, messages = [], userContext = {}, onDelta = () => {}, signal) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('Chưa cấu hình GEMINI_API_KEY trong backend/.env');
+  }
+  const contents = buildExplainContents(question, selectedAnswer, messages, userContext);
+  return streamContentsWithGemini(contents, apiKey, onDelta, signal);
+}
+
 module.exports = {
   generateRoadmapAndExercises,
   chatWithGemini,
   streamChatWithGemini,
+  streamExplainQuestion,
 };
