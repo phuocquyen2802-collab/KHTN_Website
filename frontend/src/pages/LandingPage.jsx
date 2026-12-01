@@ -123,29 +123,33 @@ export default function LandingPage() {
     <div className="lp" lang={lang} ref={rootRef}>
       <header className="lp-header">
         <div className="lp-wrap lp-header-inner">
-          <Link to="/" className="lp-logo" aria-label={t.homeLabel}>
-            <BrandMark size={32} />
-            <span>{APP_NAME}</span>
-          </Link>
-          <nav className="lp-nav" aria-label={t.navLabel}>
-            <a href="#tinh-nang" onClick={scrollToId('tinh-nang')}>{t.nav.features}</a>
-            <a href="#cach-hoat-dong" onClick={scrollToId('cach-hoat-dong')}>{t.nav.how}</a>
-            <a href="#doi-tuong" onClick={scrollToId('doi-tuong')}>{t.nav.audience}</a>
-          </nav>
-          <div className="lp-header-credits">
-            {PROJECT_CREDITS.school && (
-              <span className="lp-school-name">{PROJECT_CREDITS.school}</span>
-            )}
-            <span className="lp-credit">
-              <span className="lp-credit-label">{t.creditTeacher}:</span>
-              <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
-            </span>
-            {PROJECT_CREDITS.students.length > 0 && (
+          <div className="lp-header-left">
+            <div className="lp-header-top">
+              <Link to="/" className="lp-logo" aria-label={t.homeLabel}>
+                <BrandMark size={32} />
+                <span>{APP_NAME}</span>
+              </Link>
+              <nav className="lp-nav" aria-label={t.navLabel}>
+                <a href="#tinh-nang" onClick={scrollToId('tinh-nang')}>{t.nav.features}</a>
+                <a href="#cach-hoat-dong" onClick={scrollToId('cach-hoat-dong')}>{t.nav.how}</a>
+                <a href="#doi-tuong" onClick={scrollToId('doi-tuong')}>{t.nav.audience}</a>
+              </nav>
+            </div>
+            <div className="lp-header-credits">
+              {PROJECT_CREDITS.school && (
+                <span className="lp-school-name">{PROJECT_CREDITS.school}</span>
+              )}
               <span className="lp-credit">
-                <span className="lp-credit-label">{t.creditStudents}:</span>
-                <span className="lp-credit-names">{PROJECT_CREDITS.students.join(', ')}</span>
+                <span className="lp-credit-label">{t.creditTeacher}:</span>
+                <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
               </span>
-            )}
+              {PROJECT_CREDITS.students.length > 0 && (
+                <span className="lp-credit">
+                  <span className="lp-credit-label">{t.creditStudents}:</span>
+                  <span className="lp-credit-names">{PROJECT_CREDITS.students.join(', ')}</span>
+                </span>
+              )}
+            </div>
           </div>
           <div className="lp-header-tools">
             <LanguageSwitch label={sw.english} title={sw.toOther} />
