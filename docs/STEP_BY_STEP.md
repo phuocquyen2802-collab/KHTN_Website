@@ -206,8 +206,24 @@ ngay bằng tài khoản mẫu trong README.md.
   viên và học sinh `docs/huong-dan-su-dung.html`
 - [x] Bước 48 (AI giải câu sai): Nút "Giải cùng AI" dưới mỗi câu sai ở trang
   kết quả, mở bảng lời giải chi tiết và trò chuyện về câu đó
+- [x] Bước 49 (tài liệu hướng dẫn): Thêm phần "Giải cùng AI" vào trang
+  hướng dẫn sử dụng
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Hướng dẫn "Giải cùng AI" trong trang hướng dẫn sử dụng (Bước 49)
+- Đã làm gì: Thêm phần "Học sinh: giải cùng AI những câu làm sai" vào
+  `docs/huong-dan-su-dung.html`, gồm 6 bước đánh số (mở kết quả bài làm, lọc
+  câu sai, bấm nút, đọc lời giải 4 phần, hỏi thêm, đóng và xem lại) cạnh một
+  hình minh hoạ vẽ bằng HTML/CSS (khung câu sai có nút -> bảng Giải cùng AI)
+  có ghim số khớp với từng bước, cùng 3 lưu ý ngắn. Màn hẹp: các bước và hình
+  xếp dọc, mũi tên quay xuống.
+- Sửa lại: Bước 48 ghi tính năng ở mục "Kết quả của tôi" là chưa đúng - trang
+  kết quả bài làm mở từ "Luyện đề › Xem kết quả" (hoặc tự hiện sau khi nộp).
+  Đã chuyển ghi chú sang mục "Luyện đề" trong bản đồ menu.
+- Kiểm tra: chụp ảnh phần mới ở 1366px, 1024px và 390px, không tràn ngang.
+- File nào bị ảnh hưởng: `docs/huong-dan-su-dung.html`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: không có.
 
 ### 2026-12-01 - Nút "Giải cùng AI" cho từng câu sai (Bước 48)
 - Đã làm gì:

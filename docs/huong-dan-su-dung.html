@@ -114,6 +114,68 @@
   .note { background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; font-size: 14px; }
   .note h3 { font-size: 16.5px; font-weight: 700; margin-bottom: 4px; }
 
+
+  /* ---------- Giải cùng AI ---------- */
+  .solve { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
+  .solve-steps { list-style: none; display: grid; gap: 10px; }
+  .solve-steps li {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start;
+    background: var(--surface); border: 2px solid var(--lilac-line); border-radius: 16px;
+    box-shadow: 0 3px 0 var(--lilac-line); padding: 10px 14px 11px 11px; font-size: 14px;
+  }
+  .solve-steps b.t { display: block; font-family: var(--display); font-size: 16px; font-weight: 700; line-height: 1.25; }
+  .solve-steps .where { margin-top: 3px; }
+  .pin {
+    width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; flex-shrink: 0;
+    background: var(--lilac); color: #fff; font-family: var(--display); font-size: 15px; font-weight: 800; line-height: 1;
+    box-shadow: 0 0 0 3px var(--surface);
+  }
+  .stage {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1.15fr); align-items: center;
+    background: var(--surface); border: 2px solid var(--line); border-radius: 22px; box-shadow: 0 3px 0 var(--line); padding: 18px;
+  }
+  .stage-cap { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: 12px; text-align: center; }
+  .mock { position: relative; font-size: 12.5px; line-height: 1.4; }
+  .mock .pin { position: absolute; z-index: 2; width: 24px; height: 24px; font-size: 13.5px; }
+  .m-card { background: var(--surface); border: 2px solid var(--line); border-left: 5px solid #d9325a; border-radius: 14px; padding: 10px 11px; }
+  .m-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; }
+  .m-bad { font-size: 11px; font-weight: 600; color: #9b1739; background: #fff0f3; border-radius: 999px; padding: 0 8px; }
+  .m-opt { display: flex; align-items: center; gap: 7px; border: 2px solid var(--line); border-radius: 9px; padding: 4px 7px; margin-top: 5px; }
+  .m-opt i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; background: var(--blue-soft); color: var(--blue-text); flex-shrink: 0; }
+  .m-opt.ok { border-color: var(--mint-line); background: var(--mint-soft); }
+  .m-opt.ok i { background: var(--mint); color: #fff; }
+  .m-opt.no { border-color: #ffc9d5; background: #fff0f3; }
+  .m-opt.no i { background: #d9325a; color: #fff; }
+  .m-cta { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding-top: 8px; border-top: 2px dashed var(--line); }
+  .mock .pin.inline { position: static; }
+  .m-seg { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-bottom: 8px; }
+  .m-seg > span:not(.pin) { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--blue-soft); color: var(--muted); }
+  .m-seg > span.on { background: var(--blue); color: #fff; }
+  .m-btn {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px;
+    background: linear-gradient(135deg, #8a5cf6, #5f6ff9); color: #fff; font-family: var(--display); font-weight: 700; font-size: 13px;
+    box-shadow: 0 2px 0 #5b34c9;
+  }
+  .stage-arrow { display: grid; place-items: center; color: var(--lilac); }
+  .m-panel { border: 2px solid var(--lilac-line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  .m-ph { display: flex; align-items: center; gap: 7px; background: var(--lilac-soft); padding: 7px 8px; border-bottom: 2px solid var(--lilac-line); }
+  .m-ph .owl { width: 24px; height: 24px; border-radius: 50%; background: var(--lilac); color: #fff; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex-shrink: 0; }
+  .m-ph b { font-family: var(--display); font-size: 14px; flex: 1; line-height: 1.1; }
+  .m-ph b small { display: block; font-family: var(--body); font-size: 10.5px; font-weight: 500; color: var(--muted); }
+  .m-ib { width: 22px; height: 22px; border: 1.5px solid var(--lilac-line); border-radius: 7px; display: grid; place-items: center; background: #fff; color: var(--muted); font-size: 12px; }
+  .m-q { display: flex; justify-content: space-between; gap: 6px; padding: 5px 8px; font-size: 11px; font-weight: 600; background: #f8f9ff; border-bottom: 2px solid var(--line); }
+  .m-q span:last-child { color: var(--mint-text); }
+  .m-body { padding: 8px; background: var(--paper); display: grid; gap: 6px; }
+  .m-bubble { background: #fff; border: 1.5px solid var(--lilac-line); border-radius: 12px 12px 12px 4px; padding: 6px 8px; font-size: 11.5px; }
+  .m-bubble ol { margin: 2px 0 0 16px; }
+  .m-bubble.me { justify-self: end; background: var(--blue); color: #fff; border-color: transparent; border-radius: 12px 12px 4px 12px; }
+  .m-foot { padding: 6px 8px 8px; border-top: 2px solid var(--line); }
+  .m-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+  .m-chips span { font-size: 10.5px; font-weight: 600; color: var(--lilac-text); background: var(--lilac-soft); border: 1.5px solid var(--lilac-line); border-radius: 999px; padding: 0 7px; }
+  .m-input { border: 2px solid var(--line-strong); border-radius: 10px; padding: 4px 8px; color: var(--muted); font-size: 11px; }
+  .solve-tips { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: 13.5px; color: var(--ink-2); }
+  .solve-tips span::before { content: '• '; color: var(--lilac); font-weight: 800; }
+
   /* ---------- Màn hình hẹp: sơ đồ chuyển thành danh sách dọc ---------- */
   @media (max-width: 900px) {
     .flow-grid { display: block; }
@@ -135,6 +197,9 @@
     .s .lane-tag { background: var(--lilac-soft); color: var(--lilac-text); }
     .h .lane-tag { background: var(--sun-soft); color: var(--sun-text); }
     .roles, .notes { grid-template-columns: 1fr; }
+    .solve { grid-template-columns: 1fr; }
+    .stage { grid-template-columns: 1fr; gap: 6px; padding: 14px; }
+    .stage-arrow { transform: rotate(90deg); height: 30px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .step:hover { transform: translateY(-2px); }
@@ -245,8 +310,8 @@
         <p class="who">Đăng nhập bằng tài khoản giáo viên cấp. Mỗi em có một "bạn đồng hành" linh vật riêng.</p>
         <ul class="menu">
           <li><span class="ico" aria-hidden="true">📣</span><div><b>Thông tin chung</b><p>Đọc thông báo của giáo viên và bình luận.</p></div></li>
-          <li><span class="ico" aria-hidden="true">✏️</span><div><b>Luyện đề<span class="main-tag">dùng nhiều</span></b><p>Danh sách đề được giao: Bắt đầu, Làm lại, xem lịch sử từng lần làm. Linh vật nhắc đề còn chưa làm.</p></div></li>
-          <li><span class="ico" aria-hidden="true">🎯</span><div><b>Kết quả của tôi<span class="main-tag">dùng nhiều</span></b><p>Điểm từng lần làm, đối chiếu đáp án, các chủ đề cần chú ý. Mỗi câu sai có nút <b>Giải cùng AI</b>: AI giải chi tiết câu đó và trả lời thêm câu hỏi của em.</p></div></li>
+          <li><span class="ico" aria-hidden="true">✏️</span><div><b>Luyện đề<span class="main-tag">dùng nhiều</span></b><p>Danh sách đề được giao: Bắt đầu, Làm lại, xem lịch sử từng lần làm. Bấm <b>Xem kết quả</b> để đối chiếu đáp án; câu sai có nút <b>Giải cùng AI</b> (xem phần bên dưới).</p></div></li>
+          <li><span class="ico" aria-hidden="true">🎯</span><div><b>Kết quả của tôi<span class="main-tag">dùng nhiều</span></b><p>Điểm từng lần làm, đối chiếu đáp án, các chủ đề cần chú ý (tỉ lệ sai theo chủ đề).</p></div></li>
           <li><span class="ico" aria-hidden="true">🧭</span><div><b>Lộ trình ôn tập</b><p>Lý thuyết cần nắm, lỗi hay mắc, cách khắc phục và bài tập tương tự do AI soạn.</p></div></li>
           <li><span class="ico" aria-hidden="true">🎮</span><div><b>Trò chơi</b><p>Đường đua Khoa học: chọn chủ đề, nhân vật, số câu; trả lời đúng để về đích.</p></div></li>
           <li><span class="ico" aria-hidden="true">✨</span><div><b>Trợ lý AI - Chatbot</b><p>Hỏi bài Vật lí, Hoá học, Sinh học; AI giải từng bước, giải thích thí nghiệm.</p></div></li>
@@ -256,7 +321,68 @@
     </div>
   </section>
 
-  <!-- 3. Lưu ý -->
+
+  <!-- 3. Giải cùng AI -->
+  <section aria-labelledby="solve-title">
+    <h2 id="solve-title">Học sinh: giải cùng AI những câu làm sai</h2>
+    <p class="section-hint">Mỗi câu sai hoặc bỏ trống trong trang kết quả có nút <b>Giải cùng AI</b>. AI giải chi tiết đúng câu đó, rồi em hỏi thêm cho tới khi hiểu. Số trên hình minh hoạ khớp với số các bước.</p>
+
+    <div class="solve">
+      <ol class="solve-steps" aria-label="Các bước giải cùng AI">
+        <li><span class="pin">1</span><div><b class="t">Mở kết quả bài làm</b>Trang kết quả tự hiện ngay sau khi nộp bài. Xem lại bài cũ thì vào:<span class="where"><b>Luyện đề</b> &rsaquo; lịch sử lần làm của đề &rsaquo; <b>Xem kết quả</b></span></div></li>
+        <li><span class="pin">2</span><div><b class="t">Lọc các câu sai</b>Ở phần <b>Đối chiếu đáp án</b>, bấm nút <b>Câu sai</b> để chỉ hiện những câu cần xem lại.</div></li>
+        <li><span class="pin">3</span><div><b class="t">Bấm "Giải cùng AI"</b>Nút tím ở cuối khung câu sai, ngay dưới các phương án. Bảng giải trượt ra bên phải (điện thoại: cả màn hình).</div></li>
+        <li><span class="pin">4</span><div><b class="t">Đọc lời giải</b>AI viết theo 4 phần: phân tích đề, giải từng bước, vì sao đáp án em chọn sai (bỏ trống thì là mẹo nhận ra đáp án), điều cần ghi nhớ. Bấm <b>Xem lại đề bài</b> để mở lại đề.</div></li>
+        <li><span class="pin">5</span><div><b class="t">Hỏi thêm về câu này</b>Gõ câu hỏi vào ô dưới cùng rồi Enter, hoặc bấm một gợi ý có sẵn: giải thích dễ hiểu hơn, cho một câu tương tự để luyện…</div></li>
+        <li><span class="pin">6</span><div><b class="t">Đóng và xem lại sau</b>Bấm <b>✕</b> hoặc phím Esc để đóng. Bấm lại nút ở bước 3 là thấy lời giải cũ, không phải chờ. Nút <b>↻</b> nhờ AI giải lại từ đầu.</div></li>
+      </ol>
+
+      <figure class="stage" aria-label="Hình minh hoạ: khung câu sai có nút Giải cùng AI, bấm vào mở bảng lời giải và trò chuyện">
+        <div class="mock" aria-hidden="true">
+          <div class="m-seg"><span>Tất cả 2</span><span class="on">Câu sai 1</span><span class="pin inline">2</span></div>
+          <div class="m-card">
+            <div class="m-head"><span>Câu 1</span><span class="m-bad">✕ Sai</span></div>
+            Hiện tượng nào sau đây là biến đổi hoá học?
+            <div class="m-opt ok"><i>A</i>Đốt cháy cây nến</div>
+            <div class="m-opt no"><i>B</i>Nước đá tan thành nước lỏng</div>
+            <div class="m-opt"><i>C</i>Hoà tan đường vào nước</div>
+            <div class="m-cta"><span class="m-btn">✦ Giải cùng AI</span><span class="pin inline">3</span></div>
+          </div>
+        </div>
+
+        <div class="stage-arrow" aria-hidden="true">
+          <svg width="30" height="20" viewBox="0 0 30 20"><path d="M2 10H24M18 4l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div class="mock" aria-hidden="true">
+          <div class="m-panel">
+            <div class="m-ph"><span class="owl">pH</span><b>Giải cùng AI<small>Câu 1 · Biến đổi vật lí và hoá học</small></b><span class="m-ib">↻</span><span class="m-ib">✕</span></div>
+            <div class="m-q"><span>▸ Xem lại đề bài</span><span>Đáp án: A</span></div>
+            <div class="m-body">
+              <div class="m-bubble"><ol><li><b>Phân tích đề</b></li><li><b>Lời giải từng bước</b></li><li><b>Vì sao B sai</b></li><li><b>Ghi nhớ</b></li></ol></div>
+              <div class="m-bubble me">Cho mình 1 câu tương tự để luyện</div>
+            </div>
+            <div class="m-foot">
+              <div class="m-chips"><span>Vì sao đáp án của mình lại sai?</span><span>Giải thích dễ hiểu hơn?</span></div>
+              <div class="m-input">Hỏi thêm về câu này…</div>
+            </div>
+          </div>
+          <span class="pin" style="right:-10px;top:-10px">6</span>
+          <span class="pin" style="left:-10px;top:96px">4</span>
+          <span class="pin" style="right:-10px;bottom:20px">5</span>
+        </div>
+        <figcaption class="stage-cap">Khung câu sai trong trang kết quả &rarr; bấm nút, bảng Giải cùng AI mở ra.</figcaption>
+      </figure>
+    </div>
+
+    <div class="solve-tips">
+      <span>Chỉ câu sai và câu bỏ trống mới có nút; câu làm đúng thì không.</span>
+      <span>Lời giải và đoạn hỏi đáp được lưu trên trình duyệt của máy đang dùng; đổi máy sẽ không còn.</span>
+      <span>Đang dùng giao diện tiếng Anh thì AI trả lời bằng tiếng Anh.</span>
+    </div>
+  </section>
+
+  <!-- 4. Lưu ý -->
   <section aria-labelledby="note-title">
     <h2 id="note-title">Lưu ý nhanh</h2>
     <div class="notes">
