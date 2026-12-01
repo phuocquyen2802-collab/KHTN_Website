@@ -6606,27 +6606,54 @@ body.exam-lock .exam-hide {
   color: var(--ink);
 }
 
+/* Nhãn trường + giáo viên ngay dưới logo và menu, kiểu sticker như các nhãn
+   khác của web: trường nền xanh nhạt, người thực hiện nền vàng nắng. */
 .lp-header-credits {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 16px;
-  width: 100%;
-  padding-top: 4px;
-  padding-right: 12px;
-  border-top: 1px solid var(--line);
-  font-size: 12.5px;
-  line-height: 1.3;
+  gap: 6px 8px;
+  padding: 2px 0 2px 2px;
+}
+
+.lp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 12px 2px 8px;
+  border: 1.5px solid;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
   white-space: nowrap;
 }
 
-.lp-school-name {
-  font-weight: 700;
-  color: var(--primary-strong);
+.lp-chip svg {
+  flex-shrink: 0;
 }
 
-.lp-header-credits .lp-credit {
-  gap: 2px 5px;
+.lp-chip.is-school {
+  background: var(--primary-light);
+  border-color: var(--primary-border);
+  color: var(--primary-strong);
+  font-weight: 700;
+}
+
+.lp-chip.is-teacher {
+  background: var(--insight-soft);
+  border-color: var(--warning-border);
+  color: var(--insight-text);
+}
+
+.lp-chip-label {
+  font-weight: 500;
+}
+
+.lp-chip-name {
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .lp-header-cta.btn {
@@ -7272,13 +7299,8 @@ body.exam-lock .exam-hide {
   .lp-header-credits {
     order: 3;
     flex: 1 0 100%;
-    flex-wrap: wrap;
     justify-content: center;
-    gap: 2px 14px;
-    padding-top: 6px;
-    padding-right: 0;
-    white-space: normal;
-    text-align: center;
+    padding: 0 0 2px;
   }
 }
 

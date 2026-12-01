@@ -199,8 +199,30 @@ ngay bằng tài khoản mẫu trong README.md.
   website `training` (cổng 80/443)
 - [x] Bước 45 (nút tin nhắn): Thu nút "Tin nhắn" nổi ở góc dưới thành nút
   tròn nhỏ để không che nội dung trang (đáp án ở trang kết quả bài làm)
+- [x] Bước 46 (thông tin trường ở đầu trang): Đổi dòng "Trường THCS Nguyễn
+  Bỉnh Khiêm" và "Giáo viên thực hiện: Nguyễn Kim Chi" dưới menu trang giới
+  thiệu thành 2 nhãn kiểu sticker nằm cạnh nhau
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Làm đẹp nhãn trường và giáo viên ở đầu trang giới thiệu (Bước 46)
+- Đã làm gì: Dòng thông tin dưới logo và menu (`lp-header-credits` trong
+  `LandingPage.jsx`) trước là chữ nhỏ 12,5px, tên trường và tên giáo viên bị
+  đẩy ra 2 đầu (`justify-content: space-between`) với khoảng trống lớn ở
+  giữa, thêm 1 đường kẻ mảnh phía trên - trông rời rạc. Đổi thành 2 nhãn bo
+  tròn (`.lp-chip`) đặt sát nhau, chữ tròn Baloo 2: nhãn trường nền xanh
+  nhạt có biểu tượng ngôi trường, nhãn "Giáo viên thực hiện: Nguyễn Kim Chi"
+  nền vàng nắng có biểu tượng người (tên in đậm). Bỏ đường kẻ. Danh sách học
+  sinh thực hiện (nếu điền vào `PROJECT_CREDITS.students`) hiện thành nhãn
+  thứ 3 cùng kiểu. Trên điện thoại các nhãn tự xuống dòng và căn giữa.
+- Vì sao làm như vậy: Người dùng chụp màn hình phần đầu trang và nhận xét
+  "nhìn xấu quá"; nhãn sticker đồng bộ với phong cách giao diện ở Bước 42.
+- Kiểm tra: chụp phần đầu trang giới thiệu ở chế độ sáng, tối và điện thoại
+  390px; build frontend đạt.
+- File nào bị ảnh hưởng: `frontend/src/pages/LandingPage.jsx`,
+  `frontend/src/index.css`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server bằng `cd ~/scienceiq && git pull &&
+  docker compose up -d --build`.
 
 ### 2026-11-29 - Thu gọn nút tin nhắn nổi (Bước 45)
 - Đã làm gì: Nút mở tin nhắn ở góc phải dưới (`ChatWidget.jsx`) trước là 1

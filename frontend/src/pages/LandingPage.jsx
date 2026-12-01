@@ -135,18 +135,27 @@ export default function LandingPage() {
                 <a href="#doi-tuong" onClick={scrollToId('doi-tuong')}>{t.nav.audience}</a>
               </nav>
             </div>
+            {/* Trường và người thực hiện: các nhãn kiểu sticker nằm cạnh nhau */}
             <div className="lp-header-credits">
               {PROJECT_CREDITS.school && (
-                <span className="lp-school-name">{PROJECT_CREDITS.school}</span>
+                <span className="lp-chip is-school">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 21h18M5 21V10l7-5 7 5v11" />
+                    <path d="M10 21v-5h4v5M12 9.5h.01" />
+                  </svg>
+                  {PROJECT_CREDITS.school}
+                </span>
               )}
-              <span className="lp-credit">
-                <span className="lp-credit-label">{t.creditTeacher}:</span>
-                <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
+              <span className="lp-chip is-teacher">
+                <UiIcon name="user" size={14} />
+                <span className="lp-chip-label">{t.creditTeacher}:</span>
+                <span className="lp-chip-name">{PROJECT_CREDITS.teacher}</span>
               </span>
               {PROJECT_CREDITS.students.length > 0 && (
-                <span className="lp-credit">
-                  <span className="lp-credit-label">{t.creditStudents}:</span>
-                  <span className="lp-credit-names">{PROJECT_CREDITS.students.join(', ')}</span>
+                <span className="lp-chip is-teacher">
+                  <UiIcon name="users" size={14} />
+                  <span className="lp-chip-label">{t.creditStudents}:</span>
+                  <span className="lp-chip-name">{PROJECT_CREDITS.students.join(', ')}</span>
                 </span>
               )}
             </div>
