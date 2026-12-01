@@ -133,6 +133,7 @@ export default function LandingPage() {
                 <a href="#tinh-nang" onClick={scrollToId('tinh-nang')}>{t.nav.features}</a>
                 <a href="#cach-hoat-dong" onClick={scrollToId('cach-hoat-dong')}>{t.nav.how}</a>
                 <a href="#doi-tuong" onClick={scrollToId('doi-tuong')}>{t.nav.audience}</a>
+                <a href={`${import.meta.env.BASE_URL}huong-dan-su-dung.html`} target="_blank" rel="noopener">{t.nav.guide}</a>
               </nav>
             </div>
             {/* Trường và người thực hiện: các nhãn kiểu sticker nằm cạnh nhau */}

@@ -86,6 +86,13 @@ const ICONS = {
       <circle cx="18" cy="13.8" r="1" fill="currentColor" />
     </>
   ),
+  guide: (
+    <>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5Z" />
+      <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5Z" />
+      <path d="M7 8h1.5M7 11h1.5M15.5 8H17M15.5 11H17" />
+    </>
+  ),
   settings: (
     <>
       <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
@@ -102,6 +109,8 @@ const ICONS = {
     </>
   ),
 };
+
+const GUIDE_URL = `${import.meta.env.BASE_URL}huong-dan-su-dung.html`;
 
 function Icon({ name }) {
   return (
@@ -262,6 +271,18 @@ export default function Sidebar() {
         </div>
 
         <div className="sidebar-actions">
+          {/* Trang hướng dẫn sử dụng tĩnh (frontend/public/huong-dan-su-dung.html), mở tab mới */}
+          <a
+            href={GUIDE_URL}
+            target="_blank"
+            rel="noopener"
+            className="sidebar-action sidebar-guide"
+            title="Hướng dẫn sử dụng (mở tab mới)"
+          >
+            <Icon name="guide" />
+            <span>Hướng dẫn sử dụng</span>
+          </a>
+
           <NavLink
             to="/settings"
             className={({ isActive }) => `sidebar-action${isActive ? ' active' : ''}`}

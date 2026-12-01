@@ -471,6 +471,20 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--primary-strong);
 }
 
+.sidebar-action.sidebar-guide {
+  grid-column: 1 / -1;
+  border-color: var(--primary-border);
+  background: var(--primary-light);
+  color: var(--primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sidebar-action.sidebar-guide:hover {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+
 .sidebar-action.logout-link:hover {
   background: var(--danger-bg);
   border-color: var(--danger-border);

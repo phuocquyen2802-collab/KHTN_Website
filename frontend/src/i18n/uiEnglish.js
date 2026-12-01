@@ -79,6 +79,8 @@ export const EXACT = {
   'Đăng xuất': 'Log out',
   'Cài đặt': 'Settings',
   'Cài đặt tài khoản': 'Account settings',
+  'Hướng dẫn sử dụng': 'User guide',
+  'Hướng dẫn sử dụng (mở tab mới)': 'User guide (opens in a new tab)',
   'Đề xuất': 'Proposal',
   'Xem trước': 'Preview',
   'Xem đề': 'View test',

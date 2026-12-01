@@ -101,13 +101,8 @@
   .menu li:first-child { border-top: none; }
   .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); }
   .role.h .ico { background: var(--sun-soft); color: var(--sun-text); }
-  .menu b { font-family: var(--display); font-size: 16px; font-weight: 700; line-height: 1.25; display: block; }
+  .menu li > div > b { font-family: var(--display); font-size: 16px; font-weight: 700; line-height: 1.25; display: block; }
   .menu p { font-size: 13.5px; color: var(--ink-2); }
-  .menu .main-tag {
-    display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; vertical-align: 2px;
-    font-family: var(--display); font-size: 12px; font-weight: 700; line-height: 1.6;
-    background: var(--mint-soft); color: var(--mint-text); border: 1.5px solid var(--mint-line);
-  }
 
   /* ---------- Lưu ý ---------- */
   .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -280,6 +275,38 @@
   @keyframes shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
   @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
 
+
+  /* Bìa: các nhãn tính năng bay quanh bình thí nghiệm */
+  .cover-main { grid-template-columns: minmax(0, 1fr) minmax(0, 470px); }
+  .cover-art { position: relative; min-height: 270px; }
+  .cover-art svg.lab { position: absolute; right: 0; top: 50%; width: 240px; transform: translateY(-50%); }
+  .sticker {
+    position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    padding: 7px 14px 7px 7px; border-radius: 999px; background: #fff; color: var(--ink);
+    font-family: var(--display); font-size: 15px; font-weight: 700; line-height: 1.1;
+    box-shadow: 0 4px 0 rgba(39, 42, 91, .22), 0 12px 24px -12px rgba(39, 42, 91, .45);
+  }
+  .k-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; color: #fff; }
+  .k-ico.mint { background: var(--mint); } .k-ico.sun { background: var(--sun); color: #5a3600; }
+  .k-ico.lilac { background: var(--lilac); } .k-ico.blue { background: var(--blue); }
+  .sticker.k1 { left: 0; top: 6px; --r: -4deg; transform: rotate(var(--r)); }
+  .sticker.k2 { left: 34px; top: 82px; --r: 3deg; transform: rotate(var(--r)); }
+  .sticker.k3 { left: 6px; top: 158px; --r: -2deg; transform: rotate(var(--r)); }
+  .sticker.k4 { left: 52px; top: 228px; --r: 4deg; transform: rotate(var(--r)); }
+  @media (max-width: 1180px) {
+    .cover-main { grid-template-columns: minmax(0, 1fr) 380px; }
+    .cover-art svg.lab { width: 190px; right: -10px; }
+    .sticker { font-size: 14px; }
+    .sticker.k2, .sticker.k4 { left: 14px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sticker { animation: stick-in .6s cubic-bezier(.2,.9,.3,1.3) backwards, bob 4.2s ease-in-out infinite; }
+    .sticker.k1 { animation-delay: .5s, 1.1s; } .sticker.k2 { animation-delay: .65s, 1.9s; }
+    .sticker.k3 { animation-delay: .8s, 1.5s; } .sticker.k4 { animation-delay: .95s, 2.4s; }
+  }
+  @keyframes stick-in { from { opacity: 0; transform: translateX(-20px) rotate(0) scale(.8); } }
+  @keyframes bob { 0%, 100% { transform: rotate(var(--r)) translateY(0); } 50% { transform: rotate(var(--r)) translateY(-6px); } }
+
   /* ---------- Màn hình hẹp: sơ đồ chuyển thành danh sách dọc ---------- */
   @media (max-width: 900px) {
     .flow-grid { display: block; }
@@ -353,6 +380,10 @@
       </div>
 
       <div class="cover-art" aria-hidden="true">
+        <span class="sticker k1"><i class="k-ico mint">✓</i>Chấm điểm ngay khi nộp</span>
+        <span class="sticker k2"><i class="k-ico sun">✦</i>AI soạn lộ trình ôn tập</span>
+        <span class="sticker k3"><i class="k-ico lilac">?</i>Giải cùng AI câu sai</span>
+        <span class="sticker k4"><i class="k-ico blue">▶</i>Đường đua Khoa học</span>
         <svg viewBox="0 0 220 220" class="lab">
           <g class="orbit">
             <ellipse cx="110" cy="110" rx="96" ry="34" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
@@ -395,7 +426,6 @@
   <!-- 1. Quy trình -->
   <section class="reveal" aria-labelledby="flow-title">
     <h2 id="flow-title">Một vòng ôn tập diễn ra thế nào</h2>
-    <p class="section-hint">Mỗi ô là một việc, nằm trong làn của người làm việc đó. Đi theo số thứ tự từ 1 đến 7; ô viền nét đứt chỉ xảy ra khi giáo viên tắt chế độ AI tự gửi lộ trình.</p>
 
     <div class="flow">
       <div class="flow-grid" id="flowGrid">
@@ -456,16 +486,15 @@
   <!-- 2. Bản đồ menu -->
   <section class="reveal" aria-labelledby="menu-title">
     <h2 id="menu-title">Mỗi mục trong menu dùng để làm gì</h2>
-    <p class="section-hint">Menu nằm ở cột bên trái (trên điện thoại bấm nút ☰). Mục có nhãn "dùng nhiều" là nơi làm việc hằng ngày.</p>
     <div class="roles">
       <article class="role t" aria-labelledby="role-t">
         <h3 id="role-t">Trang giáo viên</h3>
         <p class="who">Đăng nhập bằng tài khoản giáo viên (mặc định: nguyenkimchi).</p>
         <ul class="menu">
           <li><span class="ico" aria-hidden="true">📣</span><div><b>Thông tin chung</b><p>Đăng thông báo cho cả lớp, một lớp hoặc một nhóm; học sinh bình luận bên dưới.</p></div></li>
-          <li><span class="ico" aria-hidden="true">👥</span><div><b>Quản lý học sinh<span class="main-tag">dùng nhiều</span></b><p>Thêm, sửa, xoá tài khoản học sinh; xem mật khẩu; tải danh sách ra Excel; tạo nhóm học sinh.</p></div></li>
-          <li><span class="ico" aria-hidden="true">📝</span><div><b>Quản lý bài tập<span class="main-tag">dùng nhiều</span></b><p>Tạo đề từ file Word, chỉnh cỡ công thức, giao đề, thêm file đáp án chi tiết, xem ai đã nộp.</p></div></li>
-          <li><span class="ico" aria-hidden="true">🔍</span><div><b>Giám sát chất lượng<span class="main-tag">dùng nhiều</span></b><p>Chọn từng học sinh: lịch sử bài làm, chủ đề cần phụ đạo; mở "Xem bài và AI" để duyệt lộ trình.</p></div></li>
+          <li><span class="ico" aria-hidden="true">👥</span><div><b>Quản lý học sinh</b><p>Thêm, sửa, xoá tài khoản học sinh; xem mật khẩu; tải danh sách ra Excel; tạo nhóm học sinh.</p></div></li>
+          <li><span class="ico" aria-hidden="true">📝</span><div><b>Quản lý bài tập</b><p>Tạo đề từ file Word, chỉnh cỡ công thức, giao đề, thêm file đáp án chi tiết, xem ai đã nộp.</p></div></li>
+          <li><span class="ico" aria-hidden="true">🔍</span><div><b>Giám sát chất lượng</b><p>Chọn từng học sinh: lịch sử bài làm, chủ đề cần phụ đạo; mở "Xem bài và AI" để duyệt lộ trình.</p></div></li>
           <li><span class="ico" aria-hidden="true">📊</span><div><b>Thống kê điểm số</b><p>So sánh điểm giữa các học sinh theo lớp, theo nhóm hoặc theo từng đề.</p></div></li>
           <li><span class="ico" aria-hidden="true">🗂️</span><div><b>Ngân hàng đề</b><p>Tải đề Word theo từng chủ đề để học sinh luyện trong trò chơi Đường đua Khoa học.</p></div></li>
           <li><span class="ico" aria-hidden="true">✨</span><div><b>Trợ lý AI Gemini</b><p>Hỏi AI để soạn câu hỏi, giải thích kiến thức KHTN 8, gợi ý bài giảng.</p></div></li>
@@ -478,8 +507,8 @@
         <p class="who">Đăng nhập bằng tài khoản giáo viên cấp. Mỗi em có một "bạn đồng hành" linh vật riêng.</p>
         <ul class="menu">
           <li><span class="ico" aria-hidden="true">📣</span><div><b>Thông tin chung</b><p>Đọc thông báo của giáo viên và bình luận.</p></div></li>
-          <li><span class="ico" aria-hidden="true">✏️</span><div><b>Luyện đề<span class="main-tag">dùng nhiều</span></b><p>Danh sách đề được giao: Bắt đầu, Làm lại, xem lịch sử từng lần làm. Bấm <b>Xem kết quả</b> để đối chiếu đáp án; câu sai có nút <b>Giải cùng AI</b> (xem phần bên dưới).</p></div></li>
-          <li><span class="ico" aria-hidden="true">🎯</span><div><b>Kết quả của tôi<span class="main-tag">dùng nhiều</span></b><p>Điểm từng lần làm, đối chiếu đáp án, các chủ đề cần chú ý (tỉ lệ sai theo chủ đề).</p></div></li>
+          <li><span class="ico" aria-hidden="true">✏️</span><div><b>Luyện đề</b><p>Danh sách đề được giao: bắt đầu làm, làm lại, xem kết quả từng lần làm. Câu sai có nút "Giải cùng AI" (xem phần 3).</p></div></li>
+          <li><span class="ico" aria-hidden="true">🎯</span><div><b>Kết quả của tôi</b><p>Điểm từng lần làm, đối chiếu đáp án, các chủ đề cần chú ý (tỉ lệ sai theo chủ đề).</p></div></li>
           <li><span class="ico" aria-hidden="true">🧭</span><div><b>Lộ trình ôn tập</b><p>Lý thuyết cần nắm, lỗi hay mắc, cách khắc phục và bài tập tương tự do AI soạn.</p></div></li>
           <li><span class="ico" aria-hidden="true">🎮</span><div><b>Trò chơi</b><p>Đường đua Khoa học: chọn chủ đề, nhân vật, số câu; trả lời đúng để về đích.</p></div></li>
           <li><span class="ico" aria-hidden="true">✨</span><div><b>Trợ lý AI - Chatbot</b><p>Hỏi bài Vật lí, Hoá học, Sinh học; AI giải từng bước, giải thích thí nghiệm.</p></div></li>
@@ -545,7 +574,6 @@
 
     <div class="solve-tips">
       <span>Chỉ câu sai và câu bỏ trống mới có nút; câu làm đúng thì không.</span>
-      <span>Lời giải và đoạn hỏi đáp được lưu trên trình duyệt của máy đang dùng; đổi máy sẽ không còn.</span>
       <span>Đang dùng giao diện tiếng Anh thì AI trả lời bằng tiếng Anh.</span>
     </div>
   </section>

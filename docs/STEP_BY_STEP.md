@@ -210,8 +210,37 @@ ngay bằng tài khoản mẫu trong README.md.
   hướng dẫn sử dụng
 - [x] Bước 50 (tài liệu hướng dẫn): Bìa có tên trường, giáo viên thực hiện,
   mục lục và hiệu ứng động cho trang hướng dẫn sử dụng
+- [x] Bước 51 (hướng dẫn trong website): Đưa trang hướng dẫn vào website, nút
+  "Hướng dẫn sử dụng" ở menu và trang giới thiệu; gọn nội dung, lấp bìa
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Đưa trang hướng dẫn vào website, gọn nội dung, lấp bìa (Bước 51)
+- Đã làm gì:
+  - Chuyển `docs/huong-dan-su-dung.html` sang `frontend/public/huong-dan-su-dung.html`
+    để Vite chép vào bản build; máy chủ phục vụ tại `/huong-dan-su-dung.html`.
+  - Nút "Hướng dẫn sử dụng" (mở tab mới): ở cuối menu bên trái cho cả giáo viên
+    và học sinh (`Sidebar.jsx`, trên hàng Cài đặt / Đăng xuất), và trên thanh
+    menu trang giới thiệu (`LandingPage.jsx`, chữ trong `i18n/publicText.js`).
+    Thêm bản dịch tiếng Anh "User guide".
+  - Nội dung hướng dẫn: bỏ 2 câu giải thích dưới tiêu đề "Một vòng ôn tập" và
+    "Mỗi mục trong menu", bỏ mọi nhãn "dùng nhiều", bỏ lưu ý "lời giải lưu trên
+    trình duyệt". Sửa mục Luyện đề bị vỡ dòng (CSS `.menu b` làm mọi chữ đậm
+    trong đoạn mô tả xuống dòng riêng - nay chỉ áp cho tên mục) và viết gọn lại.
+  - Bìa: chỗ trống giữa chữ và hình bình thí nghiệm nay có 4 nhãn tính năng
+    (Chấm điểm ngay khi nộp, AI soạn lộ trình ôn tập, Giải cùng AI câu sai,
+    Đường đua Khoa học) bay vào lần lượt rồi nhấp nhô nhẹ.
+- Vì sao làm như vậy: Người dùng gạch bỏ các câu trên, thấy mục Luyện đề rối
+  và bìa trống, và muốn người dùng bấm vào website là xem được hướng dẫn.
+- Kiểm tra: build có file hướng dẫn; chạy thử bản dev: nút ở menu (học sinh)
+  và trang giới thiệu mở đúng trang trong tab mới, tiếng Anh hiện "User guide";
+  chụp bìa ở 1366px, 1024px, 390px, không tràn ngang.
+- File nào bị ảnh hưởng: `frontend/public/huong-dan-su-dung.html` (chuyển từ
+  `docs/`), `frontend/src/components/Sidebar.jsx`, `frontend/src/index.css`,
+  `frontend/src/pages/LandingPage.jsx`, `frontend/src/i18n/publicText.js`,
+  `frontend/src/i18n/uiEnglish.js`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-01 - Bìa và hiệu ứng động cho trang hướng dẫn sử dụng (Bước 50)
 - Đã làm gì: `docs/huong-dan-su-dung.html`
