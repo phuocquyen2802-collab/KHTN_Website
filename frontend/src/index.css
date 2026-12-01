@@ -6551,7 +6551,7 @@ body.exam-lock .exam-hide {
 .lp-header-inner {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   height: 64px;
 }
 
@@ -6583,6 +6583,7 @@ body.exam-lock .exam-hide {
   font-size: 14.5px;
   font-weight: 500;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 
 .lp-nav a:hover {
@@ -6590,27 +6591,16 @@ body.exam-lock .exam-hide {
   color: var(--ink);
 }
 
-.lp-header-cta.btn {
-  padding: 8px 20px;
-  border-radius: 999px;
-}
-
-/* Dải thông tin trường và giáo viên thực hiện ngay dưới thanh menu */
-.lp-school-bar {
-  border-bottom: 1px solid var(--line);
-  background: var(--primary-light);
-  padding: 9px 0;
-}
-
-.lp-school-bar-inner {
+.lp-header-credits {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px 14px;
-  font-size: 13.5px;
-  line-height: 1.45;
+  gap: 1px;
+  font-size: 12px;
+  line-height: 1.3;
   text-align: center;
+  white-space: nowrap;
 }
 
 .lp-school-name {
@@ -6618,14 +6608,19 @@ body.exam-lock .exam-hide {
   color: var(--primary-strong);
 }
 
-.lp-school-sep {
-  color: var(--text-light);
-  user-select: none;
+.lp-header-credits .lp-credit {
+  justify-content: center;
+  gap: 2px 5px;
+}
+
+.lp-header-cta.btn {
+  padding: 8px 20px;
+  border-radius: 999px;
 }
 
 /* Mở đầu */
 .lp-hero {
-  padding: clamp(36px, 5vw, 64px) 0 24px;
+  padding: clamp(40px, 5.5vw, 72px) 0 24px;
 }
 
 .lp-hero-inner {
@@ -7263,16 +7258,29 @@ body.exam-lock .exam-hide {
   }
 }
 
+@media (max-width: 1080px) {
+  .lp-header-inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 64px;
+    row-gap: 6px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .lp-header-credits {
+    order: 4;
+    flex: 1 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+    white-space: normal;
+  }
+}
+
 @media (max-width: 520px) {
-  .lp-school-bar-inner {
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .lp-school-sep {
-    display: none;
-  }
-
   .lp-collage {
     min-height: 0;
     padding: 14px;
