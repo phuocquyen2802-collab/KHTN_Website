@@ -7,6 +7,7 @@ import useAutoRefresh, { setIfChanged } from '../hooks/useAutoRefresh';
 import { renderMath } from '../utils/mathRender';
 import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
 import { confirmDialog, toast } from '../components/Notify';
+import { matchesSearch } from '../utils/searchText';
 import {
   FORMULA_SIZE_PRESETS,
   valignForHeightEm,
@@ -84,11 +85,8 @@ export default function TeacherExamsPage() {
 
   const filteredCreateStudents = useMemo(() => {
     return students.filter((s) => {
-      const matchSearch =
-        (s.name || '').toLowerCase().includes(createAssignSearch.toLowerCase()) ||
-        (s.email || '').toLowerCase().includes(createAssignSearch.toLowerCase()) ||
-        (s.className || '').toLowerCase().includes(createAssignSearch.toLowerCase());
-      if (!matchSearch) return false;
+      // Tìm không phân biệt dấu: "khanh an" ra "Khánh An" (utils/searchText.js)
+      if (!matchesSearch(createAssignSearch, s.name, s.email, s.className ? `lop ${s.className}` : '')) return false;
       if (createAssignClassFilter === 'all') return true;
       if (createAssignClassFilter === 'unassigned') return !s.className || !s.className.trim();
       return (s.className || '').trim() === createAssignClassFilter;
@@ -817,11 +815,7 @@ export default function TeacherExamsPage() {
   const topLevelExams = exams.filter((exam) => !exam.sourceExamId || !examIds.has(exam.sourceExamId));
 
   const filteredExams = topLevelExams.filter((exam) => {
-    const matchesSearch =
-      exam.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (exam.description && exam.description.toLowerCase().includes(searchQuery.toLowerCase()));
-
-    if (!matchesSearch) return false;
+    if (!matchesSearch(searchQuery, exam.title, exam.description)) return false;
     if (statusFilter === 'all') return true;
     return exam.status === statusFilter;
   });

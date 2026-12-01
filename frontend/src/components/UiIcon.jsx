@@ -10,6 +10,7 @@ const PATHS = {
       <path d="m16 16 4.5 4.5" />
     </>
   ),
+  chevronDown: <path d="m6 9 6 6 6-6" />,
   key: (
     <>
       <circle cx="8" cy="15" r="4" />

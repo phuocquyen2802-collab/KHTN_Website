@@ -10,6 +10,7 @@ import StudentImportModal from '../components/StudentImportModal';
 import ResetStudentPasswordModal from '../components/ResetStudentPasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { accountFromName, accountKey, uniqueAccount } from '../utils/studentImport';
+import { matchesSearch } from '../utils/searchText';
 
 const EMPTY_STUDENT_FORM = { name: '', email: '', password: '', className: '', recoveryEmail: '' };
 
@@ -237,12 +238,8 @@ export default function TeacherDashboard() {
 
   // Lọc học sinh
   const filteredStudents = students.filter((s) => {
-    const matchesSearch =
-      s.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
-      s.email.toLowerCase().includes(studentSearch.toLowerCase()) ||
-      (s.className && s.className.toLowerCase().includes(studentSearch.toLowerCase()));
-
-    if (!matchesSearch) return false;
+    // Tìm không phân biệt dấu: "khanh an" ra "Khánh An" (utils/searchText.js)
+    if (!matchesSearch(studentSearch, s.name, s.email, s.className ? `lop ${s.className}` : '')) return false;
     if (classFilter === 'all') return true;
     return s.className === classFilter;
   });
@@ -695,7 +692,7 @@ export default function TeacherDashboard() {
                 </div>
                 <div className="pick-list">
                   {students
-                    .filter((s) => s.name.toLowerCase().includes(groupSearch.toLowerCase()))
+                    .filter((s) => matchesSearch(groupSearch, s.name, s.email, s.className ? `lop ${s.className}` : ''))
                     .map((s) => {
                       const isChecked = groupForm.studentIds.includes(s.id);
                       return (

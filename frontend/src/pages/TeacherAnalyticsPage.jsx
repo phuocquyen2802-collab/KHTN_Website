@@ -5,6 +5,7 @@ import useAutoRefresh, { setIfChanged } from '../hooks/useAutoRefresh';
 import WeakTopicsChart from '../components/WeakTopicsChart';
 import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
 import { BuddyAvatar } from '../components/Buddy';
+import StudentPicker from '../components/StudentPicker';
 
 export default function TeacherAnalyticsPage() {
   const [searchParams] = useSearchParams();
@@ -232,22 +233,17 @@ export default function TeacherAnalyticsPage() {
 
           <div className="toolbar-spacer" />
 
-          <label className="toolbar-field">
-            Học sinh
-            <select
+          <div className="toolbar-field">
+            <span id="analytics-student-label">Học sinh</span>
+            {/* Ô chọn có thanh tìm kiếm: gõ tên (không cần dấu), tài khoản hoặc lớp */}
+            <StudentPicker
+              students={filteredStudents}
               value={selectedStudentId}
-              onChange={(e) => setSelectedStudentId(e.target.value)}
-              disabled={filteredStudents.length === 0}
-              style={{ minWidth: 220 }}
-            >
-              {filteredStudents.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.name}{selectedClassFilter === 'all' && st.className ? ` (Lớp ${st.className})` : ''}
-                </option>
-              ))}
-              {filteredStudents.length === 0 && <option value="">Chưa có học sinh</option>}
-            </select>
-          </label>
+              onChange={setSelectedStudentId}
+              showClass={selectedClassFilter === 'all'}
+              labelledBy="analytics-student-label"
+            />
+          </div>
         </div>
       </div>
 

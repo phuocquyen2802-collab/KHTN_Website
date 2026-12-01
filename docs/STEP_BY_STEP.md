@@ -216,8 +216,41 @@ ngay bằng tài khoản mẫu trong README.md.
   học sinh bắt buộc đổi mật khẩu ở lần đăng nhập đầu
 - [x] Bước 53 (tài khoản học sinh): Tài khoản tự tạo từ họ tên viết liền,
   không dấu (VD nguyenvanan), không cần email
+- [x] Bước 54 (tìm học sinh): Ô chọn học sinh có thanh tìm kiếm ở trang Giám
+  sát chất lượng; tìm học sinh không cần gõ dấu ở mọi ô tìm kiếm
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Ô chọn học sinh có thanh tìm kiếm, tìm không cần dấu (Bước 54)
+- Đã làm gì:
+  - `components/StudentPicker.jsx` (mới) thay ô `<select>` "Học sinh" ở trang
+    Giám sát chất lượng: bấm vào mở bảng có ô tìm kiếm (con trỏ vào sẵn), gõ
+    tên, tài khoản hoặc lớp để lọc, phần khớp được tô vàng; mỗi dòng có linh
+    vật, lớp và tài khoản; dấu tích ở học sinh đang xem; đếm "x/y học sinh";
+    báo khi không có kết quả. Bàn phím: mũi tên lên/xuống, Home/End, Enter để
+    chọn, Esc để đóng; gõ chữ ngay trên ô cũng mở và tìm luôn; bấm ra ngoài
+    thì đóng. Theo chuẩn combobox/listbox (ARIA) cho trình đọc màn hình. Vẫn
+    lọc theo lớp bằng các nút lớp như cũ. Điện thoại: rộng hết màn hình.
+  - `utils/searchText.js` (mới): tìm không phân biệt dấu và hoa thường, mỗi từ
+    gõ vào đều phải có (thứ tự bất kỳ) - "khanh an" ra "Bùi Thị Khánh An",
+    "duy khang" ra "Lê Nguyễn Duy Khang". Áp dụng cho: ô chọn học sinh mới, ô
+    tìm ở Quản lý học sinh, ô tìm khi tạo nhóm, ô tìm học sinh khi giao đề
+    (tạo đề và sửa đề), ô tìm đề ở Quản lý bài tập.
+  - Thêm biểu tượng `chevronDown`; bản dịch tiếng Anh cho chữ mới.
+- Vì sao làm như vậy: Người dùng gửi ảnh danh sách học sinh lớp 8/17 rất dài
+  trong ô chọn và muốn có thanh tìm kiếm.
+- Kiểm tra: bản sao dữ liệu mẫu với 21 học sinh (20 bạn lớp 8/17 như ảnh, 1
+  bạn 8/16): tìm "khanh an", "huyen" (3 bạn), "8/16", "zzz" (không có kết
+  quả); chọn bằng phím; Esc / bấm ra ngoài đóng; lọc lớp 8/17 còn 20; ô tìm ở
+  Quản lý học sinh "duy khang"; trang Quản lý bài tập không lỗi; chụp ảnh máy
+  tính và điện thoại.
+- File nào bị ảnh hưởng: `frontend/src/components/StudentPicker.jsx` (mới),
+  `frontend/src/utils/searchText.js` (mới), `frontend/src/pages/TeacherAnalyticsPage.jsx`,
+  `frontend/src/pages/TeacherDashboard.jsx`, `frontend/src/pages/ExamEditorPage.jsx`,
+  `frontend/src/pages/TeacherExamsPage.jsx`, `frontend/src/components/UiIcon.jsx`,
+  `frontend/src/index.css`, `frontend/src/i18n/uiEnglish.js`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-01 - Tài khoản học sinh = họ tên viết liền, không dấu (Bước 53)
 - Đã làm gì:

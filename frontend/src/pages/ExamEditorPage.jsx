@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { renderMath } from '../utils/mathRender';
+import { matchesSearch } from '../utils/searchText';
 import QuestionDiagram from '../components/QuestionDiagram';
 import AiRoadmapSettings from '../components/AiRoadmapSettings';
 import { confirmDialog, toast } from '../components/Notify';
@@ -702,12 +703,8 @@ export default function ExamEditorPage() {
 
   const filteredAssignStudents = useMemo(() => {
     return students.filter((s) => {
-      const matchesSearch =
-        s.name.toLowerCase().includes(assignSearch.toLowerCase()) ||
-        s.email.toLowerCase().includes(assignSearch.toLowerCase()) ||
-        (s.className && s.className.toLowerCase().includes(assignSearch.toLowerCase()));
-
-      if (!matchesSearch) return false;
+      // Tìm không phân biệt dấu: "khanh an" ra "Khánh An" (utils/searchText.js)
+      if (!matchesSearch(assignSearch, s.name, s.email, s.className ? `lop ${s.className}` : '')) return false;
       if (assignClassFilter === 'all') return true;
       if (assignClassFilter === 'unassigned') return !s.className;
       return s.className === assignClassFilter;

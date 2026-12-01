@@ -82,6 +82,10 @@ export const EXACT = {
   'Hướng dẫn sử dụng': 'User guide',
   // Quản lý học sinh: nhập Excel, đặt lại mật khẩu
   'Nhập từ Excel': 'Import from Excel',
+  'Tìm tên, tài khoản hoặc lớp…': 'Search name, username or class…',
+  'Tìm học sinh theo tên, tài khoản hoặc lớp': 'Search students by name, username or class',
+  'Xoá ô tìm kiếm': 'Clear search',
+  '↑↓ để chọn, Enter để xem': '↑↓ to move, Enter to open',
   'Tài khoản đăng nhập': 'Username',
   'Tự tạo từ họ tên: viết liền, không dấu. Có thể sửa.': 'Created from the full name: no spaces, no accents. You can edit it.',
   'Tìm tên hoặc tài khoản': 'Search name or username',
