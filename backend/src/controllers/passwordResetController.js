@@ -15,6 +15,7 @@ const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
 const mailService = require('../services/mailService');
 const loginGuard = require('../services/loginGuard');
+const { findUserByAccount } = require('../utils/accountName');
 
 const COLLECTION = 'password_resets';
 const TOKEN_TTL_MINUTES = 30;
@@ -32,8 +33,7 @@ function recoveryAddressOf(user) {
 }
 
 function findUserByLogin(identifier) {
-  const key = normalize(identifier);
-  return dataAccess.findAll('users').find((u) => normalize(u.email) === key);
+  return findUserByAccount(identifier);
 }
 
 function findUsableReset(token) {

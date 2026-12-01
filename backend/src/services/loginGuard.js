@@ -6,6 +6,7 @@
 // Đếm theo chuỗi tên đăng nhập người dùng gõ, kể cả tên không tồn tại, để
 // phản hồi giống hệt nhau - không ai dò được tài khoản nào có thật.
 const dataAccess = require('../models/dataAccess');
+const { accountKey } = require('../utils/accountName');
 
 const COLLECTION = 'login_attempts';
 const MAX_FAILED_LOGINS = 5;
@@ -13,7 +14,9 @@ const LOCK_MINUTES = 15;
 // Lần sai cũ hơn mốc này không tính là "liên tiếp" nữa.
 const FORGET_AFTER_MS = 24 * 60 * 60 * 1000;
 
-const keyOf = (identifier) => `la:${String(identifier || '').trim().toLowerCase()}`;
+// Khoá theo dạng chuẩn của tài khoản (bỏ dấu, khoảng trắng, chữ hoa) để gõ
+// "NguyenVanAn" hay "nguyễn văn an" vẫn tính chung 1 bộ đếm - không lách được.
+const keyOf = (identifier) => `la:${accountKey(identifier)}`;
 
 function lockState(record, now) {
   const until = record?.lockedUntil ? Date.parse(record.lockedUntil) : 0;

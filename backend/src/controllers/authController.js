@@ -5,6 +5,7 @@ const dataAccess = require('../models/dataAccess');
 const loginGuard = require('../services/loginGuard');
 const { EMAIL_RE } = require('./passwordResetController');
 const { MIN_PASSWORD_LENGTH, mustChangePassword } = require('../utils/passwordPolicy');
+const { findUserByAccount } = require('../utils/accountName');
 
 const SALT_ROUNDS = 10;
 
@@ -71,7 +72,8 @@ async function login(req, res) {
   const lock = loginGuard.checkLocked(email);
   if (lock.locked) return lockedResponse(res, lock.retryAfterSeconds);
 
-  const user = dataAccess.findOne('users', { email });
+  // Tài khoản gõ có dấu / hoa thường / dấu cách vẫn tìm ra (utils/accountName.js).
+  const user = findUserByAccount(email);
   const isMatch = user ? await bcrypt.compare(password, user.passwordHash) : false;
   if (!isMatch) {
     const failure = loginGuard.recordFailure(email);

@@ -214,8 +214,54 @@ ngay bằng tài khoản mẫu trong README.md.
   "Hướng dẫn sử dụng" ở menu và trang giới thiệu; gọn nội dung, lấp bìa
 - [x] Bước 52 (tài khoản học sinh): Nhập học sinh từ Excel, đặt lại mật khẩu,
   học sinh bắt buộc đổi mật khẩu ở lần đăng nhập đầu
+- [x] Bước 53 (tài khoản học sinh): Tài khoản tự tạo từ họ tên viết liền,
+  không dấu (VD nguyenvanan), không cần email
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Tài khoản học sinh = họ tên viết liền, không dấu (Bước 53)
+- Đã làm gì:
+  - Quy tắc tài khoản (`backend/src/utils/accountName.js`, bản giao diện trong
+    `frontend/src/utils/studentImport.js`): tự tạo từ họ tên, viết liền, không
+    dấu, chữ thường - "Nguyễn Văn An" -> `nguyenvanan`, "Đỗ Ngọc Lan" ->
+    `dongoclan`; trùng thì thêm số `nguyenvanan2`, `nguyenvanan3`. Giáo viên gõ
+    tay thì tự bỏ dấu, bỏ khoảng trắng, chữ thường; chỉ nhận chữ, số và . _ - @
+    (tài khoản cũ dạng email vẫn dùng được). Vẫn lưu ở trường `email` cũ.
+  - Thêm học sinh: ô "Tài khoản đăng nhập" tự điền theo họ tên khi gõ (đã trừ
+    tài khoản đang có), giáo viên sửa được; để trống thì máy chủ tự tạo.
+  - Nhập Excel: chỉ cần cột Họ và tên (và Lớp); cột Tài khoản không bắt buộc.
+    Bảng xem trước hiện tài khoản sẽ tạo kèm nhãn "tự tạo". File mẫu để trống
+    cột tài khoản. Máy chủ tạo lại theo cùng quy tắc, cùng thứ tự dòng.
+  - Sửa học sinh: sửa được tài khoản ngay trong bảng (VD đổi tài khoản cũ
+    `anguyen@gmail.com` thành `nguyenvana`), không cho trùng.
+  - Đăng nhập / quên mật khẩu: tìm tài khoản theo dạng chuẩn nên gõ hoa
+    thường, có dấu, có cách ("Nguyễn Văn An") vẫn vào `nguyenvanan` (khớp
+    đúng từng chữ được ưu tiên; dạng chuẩn chỉ nhận khi khớp đúng 1 tài khoản).
+    Bộ đếm khoá khi nhập sai (`loginGuard`) cũng theo dạng chuẩn nên đổi cách
+    gõ không lách được giới hạn 5 lần.
+  - Chữ trên giao diện: "Email / Tên đăng nhập" -> "Tài khoản", gợi ý
+    "VD: nguyenvanan" ở trang đăng nhập, tìm kiếm "Tìm tên hoặc tài khoản",
+    cột Excel xuất ra "Tài khoản"; trang hướng dẫn ghi quy tắc tài khoản.
+- Vì sao làm như vậy: Người dùng muốn tài khoản học sinh chỉ là họ tên viết
+  liền không dấu, không cần @gmail.com.
+- Kiểm tra: chạy thử bản sao dữ liệu mẫu: tạo không nhập tài khoản ->
+  `nguyenvanan`, trùng tên -> `nguyenvanan2`, gõ "Lê Thị Bé" -> `lethibe`, trùng
+  bị từ chối, ký tự lạ bị từ chối; nhập Excel chỉ có họ tên + lớp (5 dòng, 2
+  bạn trùng tên) tạo đủ 5 tài khoản; đăng nhập bằng "Nguyễn Văn An",
+  "NGUYENVANAN", " nguyen van an " đều được; sai 5 lần bằng 5 cách gõ khác
+  nhau thì bị khoá; đổi tài khoản trong bảng; chụp ảnh các màn hình.
+- File nào bị ảnh hưởng: `backend/src/utils/accountName.js` (mới),
+  `backend/src/controllers/studentAccountController.js`,
+  `backend/src/controllers/authController.js`,
+  `backend/src/controllers/passwordResetController.js`,
+  `backend/src/services/loginGuard.js`, `frontend/src/utils/studentImport.js`,
+  `frontend/src/components/StudentImportModal.jsx`,
+  `frontend/src/pages/TeacherDashboard.jsx`, `frontend/src/pages/SettingsPage.jsx`,
+  `frontend/src/utils/studentAccountsExport.js`, `frontend/src/i18n/publicText.js`,
+  `frontend/src/i18n/uiEnglish.js`, `frontend/src/index.css`,
+  `frontend/public/huong-dan-su-dung.html`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-01 - Nhập học sinh từ Excel, đặt lại mật khẩu, bắt buộc đổi mật khẩu (Bước 52)
 - Đã làm gì:

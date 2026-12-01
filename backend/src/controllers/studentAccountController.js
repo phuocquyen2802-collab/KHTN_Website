@@ -10,6 +10,9 @@ const loginGuard = require('../services/loginGuard');
 const gameHistory = require('../services/gameHistoryService');
 const { EMAIL_RE } = require('./passwordResetController');
 const { MIN_PASSWORD_LENGTH, mustChangePassword, generatePassword } = require('../utils/passwordPolicy');
+const {
+  ACCOUNT_RE, accountKey, accountFromName, uniqueAccount, takenAccounts,
+} = require('../utils/accountName');
 
 const SALT_ROUNDS = 10;
 const INVALID_RECOVERY_EMAIL = { message: 'Email khôi phục không hợp lệ' };
@@ -28,23 +31,37 @@ function publicStudent(student) {
   };
 }
 
+const INVALID_ACCOUNT = 'Tài khoản chỉ gồm chữ không dấu và số (VD: nguyenvanan)';
+
 // Kiểm tra 1 học sinh cần tạo. Trả về { error } hoặc { value } đã chuẩn hoá.
-// `takenEmails`: các tài khoản đã có (để báo trùng, kể cả trùng trong cùng file).
-function validateNewStudent(input, takenEmails) {
-  const name = String(input.name || '').trim();
-  const email = String(input.email || '').trim();
+// Tài khoản (lưu ở trường `email`) để trống hoặc `autoAccount` thì tự tạo từ
+// họ tên: viết liền, không dấu - trùng thì thêm số (utils/accountName.js).
+// Giáo viên tự gõ thì bỏ dấu, bỏ khoảng trắng, chữ thường.
+// `taken`: Set các tài khoản đã có (dạng chuẩn), kể cả các dòng trước trong cùng file.
+function validateNewStudent(input, taken) {
+  const name = String(input.name || '').trim().replace(/\s+/g, ' ');
+  const typedAccount = accountKey(input.email);
   const className = String(input.className || '').trim();
   const recoveryEmail = String(input.recoveryEmail || '').trim();
   const password = String(input.password || '').trim();
 
   if (!name) return { error: 'Thiếu họ và tên' };
-  if (!email) return { error: 'Thiếu tài khoản / email đăng nhập' };
-  if (/\s/.test(email)) return { error: 'Tài khoản không được có dấu cách' };
+
+  let email;
+  if (input.autoAccount || !typedAccount) {
+    const base = accountFromName(name);
+    if (!base) return { error: 'Họ tên phải có chữ cái để tạo tài khoản' };
+    email = uniqueAccount(base, taken);
+  } else {
+    if (!ACCOUNT_RE.test(typedAccount)) return { error: INVALID_ACCOUNT };
+    if (taken.has(typedAccount)) return { error: 'Tài khoản đã tồn tại' };
+    email = typedAccount;
+  }
+
   if (password && password.length < MIN_PASSWORD_LENGTH) {
     return { error: `Mật khẩu phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự` };
   }
   if (recoveryEmail && !EMAIL_RE.test(recoveryEmail)) return { error: INVALID_RECOVERY_EMAIL.message };
-  if (takenEmails.has(email.toLowerCase())) return { error: 'Tài khoản đã tồn tại' };
   return { value: { name, email, className, recoveryEmail, password } };
 }
 
@@ -66,20 +83,16 @@ async function buildStudent({ name, email, className, recoveryEmail, password })
   };
 }
 
-function takenEmailSet() {
-  return new Set(dataAccess.findAll('users').map((u) => String(u.email || '').toLowerCase()));
-}
-
 // Tạo tài khoản học sinh mới
 async function createStudent(req, res) {
   const body = req.body || {};
   if (!body.password) {
     return res.status(400).json({ message: 'Thiếu mật khẩu' });
   }
-  const checked = validateNewStudent(body, takenEmailSet());
+  const checked = validateNewStudent(body, takenAccounts());
   if (checked.error) {
     const conflict = checked.error === 'Tài khoản đã tồn tại';
-    return res.status(conflict ? 409 : 400).json({ message: conflict ? 'Email đã được sử dụng' : checked.error });
+    return res.status(conflict ? 409 : 400).json({ message: conflict ? 'Tài khoản này đã có người dùng, hãy chọn tài khoản khác' : checked.error });
   }
 
   const student = await buildStudent(checked.value);
@@ -100,7 +113,7 @@ async function bulkCreateStudents(req, res) {
     return res.status(400).json({ message: `Mỗi lần nhập tối đa ${MAX_BULK_STUDENTS} học sinh` });
   }
 
-  const taken = takenEmailSet();
+  const taken = takenAccounts();
   const created = [];
   const errors = [];
   for (let i = 0; i < rows.length; i += 1) {
@@ -115,7 +128,7 @@ async function bulkCreateStudents(req, res) {
     // eslint-disable-next-line no-await-in-loop
     const student = await buildStudent(value);
     dataAccess.insert('users', student);
-    taken.add(value.email.toLowerCase());
+    taken.add(accountKey(value.email));
     created.push({ row: rowNumber, ...publicStudent(student) });
   }
 
@@ -149,8 +162,8 @@ async function resetStudentPassword(req, res) {
   return res.json({ ...publicStudent(updated), password });
 }
 
-// Sửa thông tin học sinh (họ tên, lớp; đổi email nếu email mới chưa dùng;
-// đặt lại mật khẩu nếu giáo viên nhập mật khẩu mới)
+// Sửa thông tin học sinh (họ tên, lớp; đổi tài khoản nếu tài khoản mới chưa
+// ai dùng; đặt lại mật khẩu nếu giáo viên nhập mật khẩu mới)
 async function updateStudent(req, res) {
   const student = dataAccess.findById('users', req.params.studentId);
   if (!student || student.role !== 'student') {
@@ -167,12 +180,17 @@ async function updateStudent(req, res) {
     if (value && !EMAIL_RE.test(value)) return res.status(400).json(INVALID_RECOVERY_EMAIL);
     changes.recoveryEmail = value || null;
   }
-  if (email && email !== student.email) {
-    const emailTaken = dataAccess.findOne('users', { email });
-    if (emailTaken) {
-      return res.status(409).json({ message: 'Email đã được sử dụng bởi tài khoản khác' });
+  // Đổi tài khoản (VD tài khoản cũ dạng email -> họ tên không dấu).
+  if (email !== undefined && String(email).trim() !== student.email) {
+    const account = accountKey(email);
+    if (!account) return res.status(400).json({ message: 'Tài khoản không được để trống' });
+    if (!ACCOUNT_RE.test(account)) return res.status(400).json({ message: INVALID_ACCOUNT });
+    if (account !== student.email) {
+      if (takenAccounts(student.id).has(account)) {
+        return res.status(409).json({ message: 'Tài khoản này đã có người dùng, hãy chọn tài khoản khác' });
+      }
+      changes.email = account;
     }
-    changes.email = email;
   }
   if (password) {
     if (password.length < 6) {

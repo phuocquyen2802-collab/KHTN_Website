@@ -8,6 +8,8 @@ import { exportAccountsToXlsx, generatePassword } from '../utils/studentAccounts
 import { BuddyAvatar } from '../components/Buddy';
 import StudentImportModal from '../components/StudentImportModal';
 import ResetStudentPasswordModal from '../components/ResetStudentPasswordModal';
+import { useAuth } from '../context/AuthContext';
+import { accountFromName, accountKey, uniqueAccount } from '../utils/studentImport';
 
 const EMPTY_STUDENT_FORM = { name: '', email: '', password: '', className: '', recoveryEmail: '' };
 
@@ -44,11 +46,27 @@ export default function TeacherDashboard() {
 
   // Nhập file Excel tạo tài khoản hàng loạt / đặt lại mật khẩu 1 học sinh
   const [showImport, setShowImport] = useState(false);
+  // Tài khoản trong form "Thêm học sinh" tự điền theo họ tên cho tới khi giáo viên tự sửa
+  const [accountTouched, setAccountTouched] = useState(false);
+  const { user } = useAuth();
   const [resetTarget, setResetTarget] = useState(null);
+
+  // Các tài khoản đã dùng (dạng chuẩn) để gợi ý tài khoản không trùng: nguyenvanan, nguyenvanan2...
+  function takenAccountKeys() {
+    const keys = new Set(students.map((st) => accountKey(st.email)));
+    if (user?.email) keys.add(accountKey(user.email));
+    return keys;
+  }
+
+  function suggestAccount(name) {
+    const base = accountFromName(name);
+    return base ? uniqueAccount(base, takenAccountKeys()) : '';
+  }
 
   function openAddModal() {
     setAddError('');
     setAddSuccess('');
+    setAccountTouched(false);
     setShowAddModal(true);
   }
 
@@ -83,14 +101,16 @@ export default function TeacherDashboard() {
       const payload = {
         ...newStudent,
         name: newStudent.name.trim(),
-        email: newStudent.email.trim(),
+        // Để trống thì máy chủ tự tạo từ họ tên
+        email: accountKey(newStudent.email),
         className: newStudent.className.trim(),
         recoveryEmail: newStudent.recoveryEmail.trim(),
       };
       const { data } = await api.post('/teacher/students', payload);
       if (keepOpen) {
         setNewStudent({ ...EMPTY_STUDENT_FORM, className: payload.className });
-        setAddSuccess(`Đã tạo tài khoản cho ${data.name}. Nhập học sinh tiếp theo.`);
+        setAccountTouched(false);
+        setAddSuccess(`Đã tạo tài khoản ${data.email} cho ${data.name}. Nhập học sinh tiếp theo.`);
         setTimeout(() => document.getElementById('add-student-name')?.focus(), 0);
       } else {
         setNewStudent(EMPTY_STUDENT_FORM);
@@ -106,12 +126,18 @@ export default function TeacherDashboard() {
 
   function startEdit(student) {
     setEditingId(student.id);
-    setEditForm({ name: student.name, className: student.className || '', password: '', recoveryEmail: student.recoveryEmail || '' });
+    setEditForm({ name: student.name, email: student.email, className: student.className || '', password: '', recoveryEmail: student.recoveryEmail || '' });
+  }
+
+  function editingStudentEmail() {
+    return students.find((st) => st.id === editingId)?.email;
   }
 
   async function handleSaveEdit(studentId) {
     try {
       const payload = { name: editForm.name, className: editForm.className, recoveryEmail: (editForm.recoveryEmail || '').trim() };
+      const account = accountKey(editForm.email);
+      if (account && account !== editingStudentEmail()) payload.email = account;
       if (editForm.password && editForm.password.trim()) payload.password = editForm.password.trim();
       await api.put(`/teacher/students/${studentId}`, payload);
       setEditingId(null);
@@ -314,8 +340,8 @@ export default function TeacherDashboard() {
               <UiIcon name="search" size={16} />
               <input
                 type="search"
-                placeholder="Tìm tên hoặc email"
-                aria-label="Tìm học sinh theo tên hoặc email"
+                placeholder="Tìm tên hoặc tài khoản"
+                aria-label="Tìm học sinh theo tên hoặc tài khoản"
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
                 spellCheck={false}
@@ -410,7 +436,18 @@ export default function TeacherDashboard() {
                           />
                         </td>
                         <td className="text-muted-cell">
-                          {s.email}
+                          <input
+                            type="text"
+                            className="account-edit"
+                            aria-label="Tài khoản đăng nhập"
+                            placeholder="nguyenvanan"
+                            value={editForm.email || ''}
+                            onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                            onBlur={(e) => setEditForm((f) => ({ ...f, email: accountKey(e.target.value) || s.email }))}
+                            autoComplete="off"
+                            spellCheck={false}
+                            translate="no"
+                          />
                           <input
                             type="email"
                             className="recovery-edit"
@@ -694,7 +731,7 @@ export default function TeacherDashboard() {
 
       {showImport && (
         <StudentImportModal
-          existingAccounts={new Set(students.map((st) => String(st.email || '').toLowerCase()))}
+          existingAccounts={takenAccountKeys()}
           onClose={() => setShowImport(false)}
           onImported={loadData}
         />
@@ -743,7 +780,10 @@ export default function TeacherDashboard() {
                   type="text"
                   placeholder="Nguyễn Văn An…"
                   value={newStudent.name}
-                  onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setNewStudent((prev) => ({ ...prev, name, email: accountTouched ? prev.email : suggestAccount(name) }));
+                  }}
                   autoComplete="name"
                   required
                 />
@@ -751,17 +791,23 @@ export default function TeacherDashboard() {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label htmlFor="add-student-email">Email / Tên đăng nhập <span style={{ color: 'var(--danger)' }}>*</span></label>
+                  <label htmlFor="add-student-email">Tài khoản đăng nhập</label>
                   <input
                     id="add-student-email"
                     type="text"
-                    placeholder="an.nguyen hoặc an@email.com"
+                    placeholder="nguyenvanan"
                     value={newStudent.email}
-                    onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                    onChange={(e) => {
+                      setNewStudent({ ...newStudent, email: e.target.value });
+                      setAccountTouched(e.target.value.trim() !== '');
+                    }}
+                    onBlur={(e) => setNewStudent((prev) => ({ ...prev, email: accountKey(e.target.value) || suggestAccount(prev.name) }))}
                     autoComplete="off"
                     spellCheck={false}
-                    required
+                    translate="no"
+                    aria-describedby="add-student-email-hint"
                   />
+                  <p className="field-hint" id="add-student-email-hint">Tự tạo từ họ tên: viết liền, không dấu. Có thể sửa.</p>
                 </div>
                 <div className="form-group">
                   <label htmlFor="add-student-class">Lớp học</label>

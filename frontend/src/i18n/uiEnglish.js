@@ -82,6 +82,11 @@ export const EXACT = {
   'Hướng dẫn sử dụng': 'User guide',
   // Quản lý học sinh: nhập Excel, đặt lại mật khẩu
   'Nhập từ Excel': 'Import from Excel',
+  'Tài khoản đăng nhập': 'Username',
+  'Tự tạo từ họ tên: viết liền, không dấu. Có thể sửa.': 'Created from the full name: no spaces, no accents. You can edit it.',
+  'Tìm tên hoặc tài khoản': 'Search name or username',
+  'Họ tên phải có chữ cái': 'Name must contain letters',
+  'Tài khoản có ký tự không hợp lệ': 'Username has invalid characters',
   'Nhập học sinh từ file Excel': 'Import students from Excel',
   'Tạo nhiều tài khoản cùng lúc. Học sinh đăng nhập lần đầu sẽ phải đổi mật khẩu.': 'Create many accounts at once. Students must change their password at first login.',
   'Chọn file': 'Choose file',
@@ -689,6 +694,7 @@ export const EXACT = {
   'Danh sách học sinh': 'Students',
   'Tìm tên hoặc email': 'Search name or email',
   'Tìm học sinh theo tên hoặc email': 'Search students by name or email',
+  'Tìm học sinh theo tên hoặc tài khoản': 'Search students by name or username',
   'Tải danh sách đang hiển thị (họ tên, lớp, tài khoản, mật khẩu) dưới dạng file Excel':
     'Download the list shown (name, class, account, password) as an Excel file',
   'Tải Excel': 'Download Excel',

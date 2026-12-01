@@ -59,12 +59,15 @@ export default function StudentImportModal({ existingAccounts, onClose, onImport
   const validRows = rows.filter((r) => !r.error);
   const invalidCount = rows.length - validRows.length;
   const autoPasswordCount = validRows.filter((r) => !r.password).length;
+  const autoAccountCount = validRows.filter((r) => r.autoAccount).length;
 
   async function handleImport() {
     setImporting(true);
     try {
-      const payload = validRows.map(({ row, name, className, email, password, recoveryEmail }) => ({
-        row, name, className, email, password, recoveryEmail,
+      // Gửi kèm tài khoản đã xem trước; dòng tự tạo tài khoản thì máy chủ tạo lại
+      // theo cùng quy tắc (nếu vừa có người lấy mất tên thì tự thêm số).
+      const payload = validRows.map(({ row, name, className, account, autoAccount, password, recoveryEmail }) => ({
+        row, name, className, email: account, autoAccount, password, recoveryEmail,
       }));
       const { data } = await api.post('/teacher/students/bulk', { students: payload });
       setResult(data);
@@ -113,7 +116,7 @@ export default function StudentImportModal({ existingAccounts, onClose, onImport
             <div className="sim-template">
               <div>
                 <b>Bước 1: Tải file mẫu và điền danh sách</b>
-                <p>Các cột: <b>Họ và tên</b>, <b>Lớp</b>, <b>Tài khoản</b>, <b>Mật khẩu</b>, <b>Email khôi phục</b>. Để trống mật khẩu thì hệ thống tự tạo. Có thể dùng luôn file tải từ nút "Tải Excel".</p>
+                <p>Chỉ cần điền <b>Họ và tên</b> và <b>Lớp</b>. Tài khoản tự tạo từ họ tên, viết liền không dấu (Nguyễn Văn An → <b translate="no">nguyenvanan</b>); mật khẩu để trống thì hệ thống tự tạo. Các cột Tài khoản, Mật khẩu, Email khôi phục không bắt buộc.</p>
               </div>
               <button type="button" className="btn sm secondary" onClick={() => downloadImportTemplate()}>
                 <UiIcon name="download" size={15} /> Tải file mẫu
@@ -148,6 +151,7 @@ export default function StudentImportModal({ existingAccounts, onClose, onImport
               <span className="sim-file"><UiIcon name="file" size={15} /> {fileName}</span>
               <span className="sim-chip is-ok">{validRows.length} dòng hợp lệ</span>
               {invalidCount > 0 && <span className="sim-chip is-bad">{invalidCount} dòng lỗi (sẽ bỏ qua)</span>}
+              {autoAccountCount > 0 && <span className="sim-chip">{autoAccountCount} tài khoản tự tạo từ họ tên</span>}
               {autoPasswordCount > 0 && <span className="sim-chip">{autoPasswordCount} mật khẩu tự tạo</span>}
             </div>
 
@@ -169,7 +173,10 @@ export default function StudentImportModal({ existingAccounts, onClose, onImport
                       <td className="sim-rownum">{r.row}</td>
                       <td>{r.name || <i className="sim-empty">trống</i>}</td>
                       <td>{r.className}</td>
-                      <td translate="no">{r.email || <i className="sim-empty">trống</i>}</td>
+                      <td translate="no">
+                        {r.account ? <span className="sim-account">{r.account}</span> : <i className="sim-empty">trống</i>}
+                        {r.autoAccount && r.account && <span className="sim-auto" translate="yes">tự tạo</span>}
+                      </td>
                       <td translate="no">{r.password || <i className="sim-empty">tự tạo</i>}</td>
                       <td>
                         {r.error ? (

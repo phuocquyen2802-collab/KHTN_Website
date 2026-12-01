@@ -26,13 +26,13 @@ function sheetName(className) {
   return name.replace(/[[\]:*?/\\]/g, '-').slice(0, 31);
 }
 
-// Xuất file .xlsx gồm: STT, Họ và tên, Lớp, Tài khoản / Email, Mật khẩu.
+// Xuất file .xlsx gồm: STT, Họ và tên, Lớp, Tài khoản, Mật khẩu.
 // `className`: lớp đang xuất ('' nếu xuất tất cả) - dùng cho tên file.
 export async function exportAccountsToXlsx(accounts, className = '') {
   // Chỉ tải thư viện khi thật sự xuất file để trang không nặng thêm.
   const { default: writeExcelFile } = await import('write-excel-file/browser');
 
-  const header = ['STT', 'Họ và tên', 'Lớp', 'Tài khoản / Email', 'Mật khẩu'].map((value) => ({
+  const header = ['STT', 'Họ và tên', 'Lớp', 'Tài khoản', 'Mật khẩu'].map((value) => ({
     value,
     fontWeight: 'bold',
   }));

@@ -8177,6 +8177,12 @@ input.recovery-edit {
   margin-top: 6px;
 }
 
+input.account-edit {
+  display: block;
+  width: 100%;
+  font-weight: 600;
+}
+
 .label-optional {
   font-weight: 400;
   color: var(--text-light);
@@ -10931,6 +10937,22 @@ tr.qb-row-new > td {
 
 .sim-empty {
   color: var(--text-light);
+}
+
+.sim-account {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sim-auto {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary-strong);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .sim-status {

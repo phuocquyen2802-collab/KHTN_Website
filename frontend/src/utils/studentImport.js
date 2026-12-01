@@ -1,12 +1,42 @@
 // Nhập danh sách học sinh từ file Excel (.xlsx) để tạo tài khoản hàng loạt.
 //
 // Nhận ra cột theo TIÊU ĐỀ (không phân biệt hoa thường, có dấu hay không):
-//   Họ và tên | Lớp | Tài khoản (hoặc Email / Tên đăng nhập) | Mật khẩu | Email khôi phục
-// nên dùng được cả file mẫu lẫn file "Tải Excel" xuất từ trang Quản lý học sinh.
-// Không tìm thấy dòng tiêu đề thì đọc theo thứ tự cột của file mẫu.
+//   Họ và tên | Lớp | Tài khoản | Mật khẩu | Email khôi phục
+// Chỉ cột Họ và tên là bắt buộc. Tài khoản để trống thì tự tạo từ họ tên
+// (viết liền, không dấu: "Nguyễn Văn An" -> "nguyenvanan"); mật khẩu để
+// trống thì máy chủ tự tạo. Dùng được cả file "Tải Excel" của trang Quản lý
+// học sinh. Không tìm thấy dòng tiêu đề thì đọc theo thứ tự cột file mẫu.
 
 export const MAX_IMPORT_ROWS = 300;
 const TEMPLATE_COLUMNS = ['name', 'className', 'email', 'password', 'recoveryEmail'];
+
+// ---- Tài khoản học sinh: giống backend/src/utils/accountName.js ----
+function stripVietnamese(text) {
+  return String(text ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[đĐ]/g, 'd');
+}
+
+// Bỏ dấu, bỏ khoảng trắng, chữ thường (giáo viên gõ tay "Nguyễn An" -> "nguyenan").
+export function accountKey(text) {
+  return stripVietnamese(text).toLowerCase().replace(/\s+/g, '');
+}
+
+// Tự tạo từ họ tên: chỉ giữ chữ cái và số.
+export function accountFromName(name) {
+  return stripVietnamese(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+// Trùng thì thêm số: nguyenvanan, nguyenvanan2, nguyenvanan3...
+export function uniqueAccount(base, taken) {
+  if (!taken.has(base)) return base;
+  for (let i = 2; ; i += 1) {
+    if (!taken.has(`${base}${i}`)) return `${base}${i}`;
+  }
+}
+
+export const ACCOUNT_RE = /^[a-z0-9._@-]+$/;
 
 function normalize(text) {
   return String(text ?? '')
@@ -43,12 +73,12 @@ export async function parseStudentFile(file) {
   const { readSheet } = await import('read-excel-file/browser');
   const data = await readSheet(file);
 
-  // Tìm dòng tiêu đề trong 10 dòng đầu: dòng có cả cột họ tên và cột tài khoản.
+  // Tìm dòng tiêu đề trong 10 dòng đầu: dòng có cột "Họ và tên".
   let headerIndex = -1;
   let columns = null;
   for (let i = 0; i < Math.min(data.length, 10); i += 1) {
     const fields = data[i].map(fieldOfHeader);
-    if (fields.includes('name') && fields.includes('email')) {
+    if (fields.includes('name')) {
       headerIndex = i;
       columns = fields;
       break;
@@ -69,22 +99,30 @@ export async function parseStudentFile(file) {
   return { rows, usedHeader: headerIndex >= 0 };
 }
 
-// Kiểm tra trước ở trình duyệt để giáo viên sửa file trước khi tạo (máy chủ
-// vẫn kiểm tra lại). `existing`: tập tài khoản đã có (chữ thường).
+// Kiểm tra trước ở trình duyệt để giáo viên xem tài khoản sẽ tạo và sửa file
+// trước khi tạo (máy chủ kiểm tra lại theo đúng quy tắc này, cùng thứ tự dòng
+// nên ra cùng tài khoản). `existing`: Set tài khoản đã có (dạng accountKey).
 export function checkImportRows(rows, existing) {
-  const seen = new Set();
+  const taken = new Set(existing);
   return rows.map((r) => {
     let error = '';
-    const key = r.email.toLowerCase();
+    let account = '';
+    const autoAccount = !accountKey(r.email);
     if (!r.name) error = 'Thiếu họ và tên';
-    else if (!r.email) error = 'Thiếu tài khoản';
-    else if (/\s/.test(r.email)) error = 'Tài khoản có dấu cách';
-    else if (r.password && r.password.length < 6) error = 'Mật khẩu dưới 6 ký tự';
-    else if (r.recoveryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.recoveryEmail)) error = 'Email khôi phục sai';
-    else if (existing.has(key)) error = 'Tài khoản đã có trên hệ thống';
-    else if (seen.has(key)) error = 'Trùng tài khoản trong file';
-    if (r.email) seen.add(key);
-    return { ...r, error };
+    else if (autoAccount) {
+      const base = accountFromName(r.name);
+      if (!base) error = 'Họ tên phải có chữ cái';
+      else account = uniqueAccount(base, taken);
+    } else {
+      account = accountKey(r.email);
+      if (!ACCOUNT_RE.test(account)) error = 'Tài khoản có ký tự không hợp lệ';
+      else if (existing.has(account)) error = 'Tài khoản đã có trên hệ thống';
+      else if (taken.has(account)) error = 'Trùng tài khoản trong file';
+    }
+    if (!error && r.password && r.password.length < 6) error = 'Mật khẩu dưới 6 ký tự';
+    else if (!error && r.recoveryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.recoveryEmail)) error = 'Email khôi phục sai';
+    if (!error) taken.add(account);
+    return { ...r, account, autoAccount, error };
   });
 }
 
@@ -93,9 +131,10 @@ export async function downloadImportTemplate() {
   const { default: writeExcelFile } = await import('write-excel-file/browser');
   const head = ['Họ và tên', 'Lớp', 'Tài khoản', 'Mật khẩu', 'Email khôi phục'].map((value) => ({ value, fontWeight: 'bold' }));
   const text = (value) => ({ value, format: '@' });
+  // Tài khoản để trống = tự tạo từ họ tên (nguyenvanan, tranthibinh).
   const examples = [
-    [text('Nguyễn Văn An'), text('8A1'), text('an.nguyen'), text('an123456'), text('')],
-    [text('Trần Thị Bình'), text('8A1'), text('binh.tran'), text(''), text('binh@gmail.com')],
+    [text('Nguyễn Văn An'), text('8A1'), text(''), text('an123456'), text('')],
+    [text('Trần Thị Bình'), text('8A1'), text(''), text(''), text('binh@gmail.com')],
   ];
   await writeExcelFile([head, ...examples], {
     sheet: 'Danh sách học sinh',

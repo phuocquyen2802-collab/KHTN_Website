@@ -111,7 +111,7 @@ export default function SettingsPage() {
                 <td style={{ fontWeight: 600 }}>{profile.name}</td>
               </tr>
               <tr>
-                <td className="nowrap" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Email / Tên đăng nhập</td>
+                <td className="nowrap" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Tài khoản</td>
                 <td>{profile.email}</td>
               </tr>
               <tr>
