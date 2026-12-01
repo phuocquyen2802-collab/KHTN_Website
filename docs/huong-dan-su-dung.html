@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn sử dụng Science IQ - Giáo viên và Học sinh</title>
+<style>
+  :root {
+    --paper: #f3f5ff; --grid: rgba(79, 99, 247, 0.07); --surface: #fff;
+    --ink: #272a5b; --ink-2: #3c4070; --muted: #5d6190; --line: #e5e8fa; --line-strong: #cfd4f3;
+    --blue: #4f63f7; --blue-press: #3443c4; --blue-soft: #eef0ff; --blue-line: #c7cefd; --blue-text: #2c3aa8;
+    --sun: #ffb31f; --sun-soft: #fff3d6; --sun-line: #ffe1a1; --sun-text: #8a5300;
+    --mint: #12a06c; --mint-soft: #eafaf2; --mint-line: #a9ecd0; --mint-text: #0b6646;
+    --lilac: #8a5cf6; --lilac-soft: #f4efff; --lilac-line: #e0d4fd; --lilac-text: #5b2bc4;
+    --display: 'Baloo 2', 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+    --body: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--body); color: var(--ink); font-size: 15px; line-height: 1.55;
+    background-color: var(--paper);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 36px 24px 64px; }
+  h1, h2, h3, .lane-name, .step-title, .num { font-family: var(--display); }
+  header.top { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .logo { width: 46px; height: 46px; flex-shrink: 0; }
+  h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.1; }
+  .lead { color: var(--muted); max-width: 70ch; margin: 6px 0 28px; }
+  h2 { font-size: 25px; font-weight: 800; line-height: 1.2; margin-bottom: 4px; }
+  .section-hint { color: var(--muted); margin-bottom: 16px; max-width: 75ch; }
+  section { margin-bottom: 44px; }
+
+  /* ---------- Sơ đồ quy trình chia làn ---------- */
+  .flow {
+    position: relative; background: var(--surface); border: 2px solid var(--line);
+    border-radius: 22px; box-shadow: 0 3px 0 var(--line); padding: 14px;
+  }
+  .flow-grid {
+    position: relative; display: grid;
+    grid-template-columns: 118px repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(150px, auto));
+    column-gap: 18px; row-gap: 0;
+  }
+  .lane-bg { grid-column: 1 / -1; border-radius: 14px; z-index: 0; }
+  .lane-bg.t { grid-row: 1; background: var(--blue-soft); }
+  .lane-bg.s { grid-row: 2; background: var(--lilac-soft); }
+  .lane-bg.h { grid-row: 3; background: var(--sun-soft); }
+  .lane-name {
+    grid-column: 1; z-index: 1; align-self: center; padding: 0 6px 0 12px;
+    font-size: 17px; font-weight: 800; line-height: 1.15; display: flex; align-items: center; gap: 8px;
+  }
+  .lane-name small { display: block; font-family: var(--body); font-size: 12px; font-weight: 500; color: var(--muted); }
+  .lane-name.t { grid-row: 1; color: var(--blue-text); }
+  .lane-name.s { grid-row: 2; color: var(--lilac-text); }
+  .lane-name.h { grid-row: 3; color: var(--sun-text); }
+  .steps { display: contents; list-style: none; }
+  .step {
+    z-index: 2; align-self: center; margin: 12px 0; position: relative;
+    background: var(--surface); border: 2px solid var(--line-strong); border-radius: 16px;
+    box-shadow: 0 3px 0 var(--line-strong); padding: 10px 11px 11px; font-size: 13px; line-height: 1.45;
+    outline: none; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .step:focus-visible { box-shadow: 0 0 0 4px var(--blue-line); }
+  .step.t { grid-row: 1; border-color: var(--blue-line); box-shadow: 0 3px 0 var(--blue-line); }
+  .step.s { grid-row: 2; border-color: var(--lilac-line); box-shadow: 0 3px 0 var(--lilac-line); }
+  .step.h { grid-row: 3; border-color: var(--sun-line); box-shadow: 0 3px 0 var(--sun-line); }
+  .step.optional { border-style: dashed; }
+  .step-head { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+  .num {
+    width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0;
+    color: #fff; font-size: 14px; font-weight: 800; line-height: 1;
+  }
+  .t .num { background: var(--blue); } .s .num { background: var(--lilac); } .h .num { background: var(--sun); color: #5a3600; }
+  .step-title { font-size: 15.5px; font-weight: 700; line-height: 1.2; }
+  .where { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .where b { color: var(--ink-2); font-weight: 600; }
+  .lane-tag { display: none; }
+  svg.links { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+  svg.links path { fill: none; stroke: #9aa1d6; stroke-width: 2.2; }
+  svg.links path.dash { stroke-dasharray: 6 5; }
+  svg.links path.loop { stroke: var(--mint); }
+  svg.links text { font: 600 11.5px var(--body); fill: var(--muted); }
+  svg.links text.loop { fill: var(--mint-text); }
+  .flow-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 4px 2px; font-size: 13px; color: var(--muted); }
+  .flow-legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .flow-legend i { display: inline-block; width: 26px; border-top: 2.2px solid #9aa1d6; }
+  .flow-legend i.dash { border-top-style: dashed; }
+  .flow-legend i.loop { border-top-color: var(--mint); }
+
+  /* ---------- Bản đồ menu ---------- */
+  .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .role { background: var(--surface); border: 2px solid var(--line); border-radius: 22px; box-shadow: 0 3px 0 var(--line); padding: 20px 22px 14px; }
+  .role.t { border-top: 6px solid var(--blue); }
+  .role.h { border-top: 6px solid var(--sun); }
+  .role h3 { font-size: 21px; font-weight: 800; line-height: 1.2; }
+  .role .who { color: var(--muted); font-size: 13.5px; margin-bottom: 12px; }
+  .menu { list-style: none; }
+  .menu li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1.5px dashed var(--line); }
+  .menu li:first-child { border-top: none; }
+  .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); }
+  .role.h .ico { background: var(--sun-soft); color: var(--sun-text); }
+  .menu b { font-family: var(--display); font-size: 16px; font-weight: 700; line-height: 1.25; display: block; }
+  .menu p { font-size: 13.5px; color: var(--ink-2); }
+  .menu .main-tag {
+    display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; vertical-align: 2px;
+    font-family: var(--display); font-size: 12px; font-weight: 700; line-height: 1.6;
+    background: var(--mint-soft); color: var(--mint-text); border: 1.5px solid var(--mint-line);
+  }
+
+  /* ---------- Lưu ý ---------- */
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .note { background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; font-size: 14px; }
+  .note h3 { font-size: 16.5px; font-weight: 700; margin-bottom: 4px; }
+
+  /* ---------- Màn hình hẹp: sơ đồ chuyển thành danh sách dọc ---------- */
+  @media (max-width: 900px) {
+    .flow-grid { display: block; }
+    .lane-bg, .lane-name, svg.links, .flow-legend { display: none; }
+    .steps { display: block; counter-reset: none; }
+    .step { margin: 0 0 22px; }
+    .step:not(:last-child)::after {
+      content: ''; position: absolute; left: 22px; bottom: -22px; height: 20px; border-left: 2.2px solid #9aa1d6;
+    }
+    .step.optional::before {
+      content: 'Chỉ khi tắt "AI tự gửi"'; position: absolute; right: 10px; top: -10px;
+      font-size: 11.5px; font-weight: 600; background: var(--surface); padding: 0 6px; color: var(--muted);
+    }
+    .lane-tag {
+      display: inline-block; margin-left: auto; padding: 0 8px; border-radius: 999px;
+      font-family: var(--display); font-size: 12px; font-weight: 700; line-height: 1.6;
+    }
+    .t .lane-tag { background: var(--blue-soft); color: var(--blue-text); }
+    .s .lane-tag { background: var(--lilac-soft); color: var(--lilac-text); }
+    .h .lane-tag { background: var(--sun-soft); color: var(--sun-text); }
+    .roles, .notes { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .step:hover { transform: translateY(-2px); }
+  }
+  @media print {
+    body { background: #fff; }
+    .step:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#4f63f7"/>
+      <path d="M10.6 19H21.4L24 23.2Q25 25.5 22.4 25.5H9.6Q7 25.5 8 23.2Z" fill="#fff" fill-opacity=".24"/>
+      <path d="M14.2 6.5V13L8 23.2Q7 25.5 9.6 25.5H22.4Q25 25.5 24 23.2L17.8 13V6.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12.6 6.5H19.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="18.7" cy="21.5" r="2.4" fill="#ffb31f" stroke="#4f63f7" stroke-width="1.1"/>
+    </svg>
+    <h1>Hướng dẫn sử dụng Science IQ</h1>
+  </header>
+  <p class="lead">Science IQ giúp lớp 8 ôn Khoa học tự nhiên theo một vòng lặp: giáo viên giao đề, học sinh làm bài, hệ thống và AI tìm ra chủ đề còn yếu, học sinh ôn đúng phần đó rồi làm đề tiếp theo.</p>
+
+  <!-- 1. Quy trình -->
+  <section aria-labelledby="flow-title">
+    <h2 id="flow-title">Một vòng ôn tập diễn ra thế nào</h2>
+    <p class="section-hint">Mỗi ô là một việc, nằm trong làn của người làm việc đó. Đi theo số thứ tự từ 1 đến 7; ô viền nét đứt chỉ xảy ra khi giáo viên tắt chế độ AI tự gửi lộ trình.</p>
+
+    <div class="flow">
+      <div class="flow-grid" id="flowGrid">
+        <div class="lane-bg t" aria-hidden="true"></div>
+        <div class="lane-bg s" aria-hidden="true"></div>
+        <div class="lane-bg h" aria-hidden="true"></div>
+        <div class="lane-name t" aria-hidden="true"><span>Giáo viên<small>tài khoản giáo viên</small></span></div>
+        <div class="lane-name s" aria-hidden="true"><span>Hệ thống &amp; AI<small>tự động</small></span></div>
+        <div class="lane-name h" aria-hidden="true"><span>Học sinh<small>tài khoản do GV cấp</small></span></div>
+
+        <ol class="steps" aria-label="Các bước của một vòng ôn tập">
+          <li class="step t" id="s1" tabindex="0" style="grid-column:2">
+            <div class="step-head"><span class="num">1</span><span class="step-title">Cấp tài khoản</span><span class="lane-tag">Giáo viên</span></div>
+            Thêm học sinh: họ tên, lớp, tên đăng nhập, mật khẩu. Có thể gom nhóm để giao bài nhanh.
+            <span class="where"><b>Quản lý học sinh</b> &rsaquo; Thêm học sinh</span>
+          </li>
+          <li class="step t" id="s2" tabindex="0" style="grid-column:3">
+            <div class="step-head"><span class="num">2</span><span class="step-title">Tạo và giao đề</span><span class="lane-tag">Giáo viên</span></div>
+            Tải file Word (.docx) có đề trắc nghiệm, xem trước, đặt tên, thời gian rồi chọn lớp/nhóm được giao.
+            <span class="where"><b>Quản lý bài tập</b> &rsaquo; Tạo đề thi mới</span>
+          </li>
+          <li class="step h" id="s3" tabindex="0" style="grid-column:4">
+            <div class="step-head"><span class="num">3</span><span class="step-title">Làm bài</span><span class="lane-tag">Học sinh</span></div>
+            Bấm Bắt đầu, chọn đáp án trong thời gian cho phép rồi Nộp bài. Rời màn hình 3 lần thì bài tự nộp.
+            <span class="where"><b>Luyện đề</b> &rsaquo; Bắt đầu</span>
+          </li>
+          <li class="step s" id="s4" tabindex="0" style="grid-column:5">
+            <div class="step-head"><span class="num">4</span><span class="step-title">Chấm điểm ngay</span><span class="lane-tag">Hệ thống</span></div>
+            Tính điểm, đối chiếu từng câu và tỉ lệ sai theo từng chủ đề của đề.
+            <span class="where">Học sinh xem ở <b>Kết quả của tôi</b></span>
+          </li>
+          <li class="step s" id="s5" tabindex="0" style="grid-column:6">
+            <div class="step-head"><span class="num">5</span><span class="step-title">AI soạn lộ trình</span><span class="lane-tag">AI</span></div>
+            Đọc các câu sai, chỉ ra lỗ hổng kiến thức, cách khắc phục và soạn bài tập tương tự.
+            <span class="where">Chạy ngầm sau khi nộp bài</span>
+          </li>
+          <li class="step t optional" id="s6" tabindex="0" style="grid-column:7">
+            <div class="step-head"><span class="num">6</span><span class="step-title">Duyệt lộ trình</span><span class="lane-tag">Giáo viên</span></div>
+            Xem bài làm, sửa nội dung AI soạn nếu cần rồi gửi cho học sinh.
+            <span class="where"><b>Giám sát chất lượng</b> &rsaquo; Xem bài và AI</span>
+          </li>
+          <li class="step h" id="s7" tabindex="0" style="grid-column:8">
+            <div class="step-head"><span class="num">7</span><span class="step-title">Ôn đúng chỗ yếu</span><span class="lane-tag">Học sinh</span></div>
+            Đọc lý thuyết, lỗi hay mắc, làm bài tập tương tự; luyện thêm bằng Trò chơi.
+            <span class="where"><b>Lộ trình ôn tập</b>, <b>Trò chơi</b></span>
+          </li>
+        </ol>
+        <svg class="links" id="links" aria-hidden="true"></svg>
+      </div>
+      <div class="flow-legend" aria-hidden="true">
+        <span><i></i>bước tiếp theo</span>
+        <span><i class="dash"></i>khi tắt "AI tự gửi lộ trình" (bật/tắt ở bước 2)</span>
+        <span><i class="loop"></i>làm đề mới, vòng lặp lại</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Bản đồ menu -->
+  <section aria-labelledby="menu-title">
+    <h2 id="menu-title">Mỗi mục trong menu dùng để làm gì</h2>
+    <p class="section-hint">Menu nằm ở cột bên trái (trên điện thoại bấm nút ☰). Mục có nhãn "dùng nhiều" là nơi làm việc hằng ngày.</p>
+    <div class="roles">
+      <article class="role t" aria-labelledby="role-t">
+        <h3 id="role-t">Trang giáo viên</h3>
+        <p class="who">Đăng nhập bằng tài khoản giáo viên (mặc định: nguyenkimchi).</p>
+        <ul class="menu">
+          <li><span class="ico" aria-hidden="true">📣</span><div><b>Thông tin chung</b><p>Đăng thông báo cho cả lớp, một lớp hoặc một nhóm; học sinh bình luận bên dưới.</p></div></li>
+          <li><span class="ico" aria-hidden="true">👥</span><div><b>Quản lý học sinh<span class="main-tag">dùng nhiều</span></b><p>Thêm, sửa, xoá tài khoản học sinh; xem mật khẩu; tải danh sách ra Excel; tạo nhóm học sinh.</p></div></li>
+          <li><span class="ico" aria-hidden="true">📝</span><div><b>Quản lý bài tập<span class="main-tag">dùng nhiều</span></b><p>Tạo đề từ file Word, chỉnh cỡ công thức, giao đề, thêm file đáp án chi tiết, xem ai đã nộp.</p></div></li>
+          <li><span class="ico" aria-hidden="true">🔍</span><div><b>Giám sát chất lượng<span class="main-tag">dùng nhiều</span></b><p>Chọn từng học sinh: lịch sử bài làm, chủ đề cần phụ đạo; mở "Xem bài và AI" để duyệt lộ trình.</p></div></li>
+          <li><span class="ico" aria-hidden="true">📊</span><div><b>Thống kê điểm số</b><p>So sánh điểm giữa các học sinh theo lớp, theo nhóm hoặc theo từng đề.</p></div></li>
+          <li><span class="ico" aria-hidden="true">🗂️</span><div><b>Ngân hàng đề</b><p>Tải đề Word theo từng chủ đề để học sinh luyện trong trò chơi Đường đua Khoa học.</p></div></li>
+          <li><span class="ico" aria-hidden="true">✨</span><div><b>Trợ lý AI Gemini</b><p>Hỏi AI để soạn câu hỏi, giải thích kiến thức KHTN 8, gợi ý bài giảng.</p></div></li>
+          <li><span class="ico" aria-hidden="true">⚙️</span><div><b>Cài đặt</b><p>Đổi mật khẩu, thêm email khôi phục. Góc dưới menu có công tắc giao diện tối và tiếng Anh.</p></div></li>
+        </ul>
+      </article>
+
+      <article class="role h" aria-labelledby="role-h">
+        <h3 id="role-h">Trang học sinh</h3>
+        <p class="who">Đăng nhập bằng tài khoản giáo viên cấp. Mỗi em có một "bạn đồng hành" linh vật riêng.</p>
+        <ul class="menu">
+          <li><span class="ico" aria-hidden="true">📣</span><div><b>Thông tin chung</b><p>Đọc thông báo của giáo viên và bình luận.</p></div></li>
+          <li><span class="ico" aria-hidden="true">✏️</span><div><b>Luyện đề<span class="main-tag">dùng nhiều</span></b><p>Danh sách đề được giao: Bắt đầu, Làm lại, xem lịch sử từng lần làm. Linh vật nhắc đề còn chưa làm.</p></div></li>
+          <li><span class="ico" aria-hidden="true">🎯</span><div><b>Kết quả của tôi<span class="main-tag">dùng nhiều</span></b><p>Điểm từng lần làm, đối chiếu đáp án, các chủ đề cần chú ý (tỉ lệ sai theo chủ đề).</p></div></li>
+          <li><span class="ico" aria-hidden="true">🧭</span><div><b>Lộ trình ôn tập</b><p>Lý thuyết cần nắm, lỗi hay mắc, cách khắc phục và bài tập tương tự do AI soạn.</p></div></li>
+          <li><span class="ico" aria-hidden="true">🎮</span><div><b>Trò chơi</b><p>Đường đua Khoa học: chọn chủ đề, nhân vật, số câu; trả lời đúng để về đích.</p></div></li>
+          <li><span class="ico" aria-hidden="true">✨</span><div><b>Trợ lý AI - Chatbot</b><p>Hỏi bài Vật lí, Hoá học, Sinh học; AI giải từng bước, giải thích thí nghiệm.</p></div></li>
+          <li><span class="ico" aria-hidden="true">⚙️</span><div><b>Cài đặt</b><p>Đổi mật khẩu, thêm email để tự khôi phục khi quên mật khẩu.</p></div></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3. Lưu ý -->
+  <section aria-labelledby="note-title">
+    <h2 id="note-title">Lưu ý nhanh</h2>
+    <div class="notes">
+      <div class="note"><h3>Tin nhắn</h3>Nút tròn ở góc phải dưới mở khung chat giữa giáo viên và học sinh. Chấm xanh: có người online; số đỏ: tin chưa đọc.</div>
+      <div class="note"><h3>Quên mật khẩu</h3>Học sinh bấm "Quên mật khẩu?" nếu đã có email khôi phục; nếu không, nhờ giáo viên đặt lại trong Quản lý học sinh.</div>
+      <div class="note"><h3>Khi làm bài</h3>Đáp án tự lưu. Rời trang làm bài được tính 1 lần vi phạm; đủ 3 lần bài tự nộp. Hết giờ cũng tự nộp.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+// Vẽ đường nối giữa các ô (chỉ khi sơ đồ đang ở dạng chia làn - màn hình rộng).
+(function () {
+  const grid = document.getElementById('flowGrid');
+  const svg = document.getElementById('links');
+  const NS = 'http://www.w3.org/2000/svg';
+  const box = (id) => {
+    const g = grid.getBoundingClientRect(), r = document.getElementById(id).getBoundingClientRect();
+    return { l: r.left - g.left, r: r.right - g.left, t: r.top - g.top, b: r.bottom - g.top, cx: (r.left + r.right) / 2 - g.left, cy: (r.top + r.bottom) / 2 - g.top };
+  };
+  function path(d, cls) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); if (cls) p.setAttribute('class', cls); svg.appendChild(p); return p; }
+  function arrow(x, y, dir, cls) { // đầu mũi tên tam giác
+    const s = 7, pts = { r: [[x, y], [x - s, y - s * 0.6], [x - s, y + s * 0.6]], d: [[x, y], [x - s * 0.6, y - s], [x + s * 0.6, y - s]], u: [[x, y], [x - s * 0.6, y + s], [x + s * 0.6, y + s]] }[dir];
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M' + pts.map((q) => q.join(' ')).join(' L') + ' Z');
+    p.setAttribute('style', 'fill:' + (cls === 'loop' ? 'var(--mint)' : '#9aa1d6') + ';stroke:none');
+    svg.appendChild(p);
+  }
+  function label(x, y, txt, cls) { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle'); if (cls) t.setAttribute('class', cls); t.textContent = txt; svg.appendChild(t); }
+  // Nối từ cạnh phải ô a tới ô b: đi ngang rồi bẻ góc lên/xuống nếu khác làn.
+  function link(a, b, cls) {
+    const A = box(a), B = box(b);
+    if (Math.abs(A.cy - B.cy) < 4) { path(`M${A.r} ${A.cy} H${B.l - 2}`, cls); arrow(B.l, B.cy, 'r', cls); return; }
+    const midX = (A.r + B.l) / 2;
+    const down = B.cy > A.cy;
+    path(`M${A.r} ${A.cy} H${midX} V${B.cy} H${B.l - 2}`, cls);
+    arrow(B.l, B.cy, 'r', cls);
+    return { midX, down };
+  }
+  function draw() {
+    svg.innerHTML = '';
+    if (getComputedStyle(svg).display === 'none') return;
+    link('s1', 's2'); link('s2', 's3'); link('s3', 's4'); link('s4', 's5');
+    // 5 -> 7 (AI tự gửi, mặc định): đi thẳng xuống làn học sinh
+    const A5 = box('s5'), B7 = box('s7');
+    const x = A5.cx;
+    path(`M${x} ${A5.b} V${B7.cy} H${B7.l - 2}`); arrow(B7.l, B7.cy, 'r');
+    label((x + B7.l) / 2 + 6, B7.cy - 8, 'AI tự gửi');
+    // 5 -> 6 -> 7 (chờ giáo viên duyệt)
+    const S6 = box('s6');
+    path(`M${A5.r} ${A5.cy} H${(A5.r + S6.l) / 2} V${S6.cy} H${S6.l - 2}`, 'dash'); arrow(S6.l, S6.cy, 'r');
+    const yMid = (S6.b + B7.t) / 2;
+    path(`M${S6.cx} ${S6.b} V${yMid} H${B7.cx} V${B7.t - 2}`, 'dash'); arrow(B7.cx, B7.t, 'd');
+    // 7 -> 3: vòng lặp làm đề mới, chạy dọc mép dưới làn học sinh
+    const A7 = box('s7'), S3 = box('s3');
+    const yLoop = Math.max(A7.b, S3.b) + 16;
+    path(`M${A7.cx} ${A7.b} V${yLoop} H${S3.cx} V${S3.b + 2}`, 'loop'); arrow(S3.cx, S3.b, 'u', 'loop');
+    label((A7.cx + S3.cx) / 2, yLoop - 5, 'Làm đề mới', 'loop');
+  }
+  window.addEventListener('resize', draw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  draw();
+})();
+</script>
+</body>
+</html>

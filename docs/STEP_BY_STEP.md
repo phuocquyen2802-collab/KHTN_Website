@@ -202,8 +202,27 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 46 (thông tin trường ở đầu trang): Đổi dòng "Trường THCS Nguyễn
   Bỉnh Khiêm" và "Giáo viên thực hiện: Nguyễn Kim Chi" dưới menu trang giới
   thiệu thành 2 nhãn kiểu sticker nằm cạnh nhau
+- [x] Bước 47 (tài liệu hướng dẫn): Thêm trang hướng dẫn sử dụng cho giáo
+  viên và học sinh `docs/huong-dan-su-dung.html`
 
 ## Lịch sử cập nhật
+
+### 2026-12-01 - Trang hướng dẫn sử dụng cho giáo viên và học sinh (Bước 47)
+- Đã làm gì: Tạo `docs/huong-dan-su-dung.html` - 1 file HTML tự chứa (mở thẳng
+  bằng trình duyệt, không cần mạng), gồm: (1) sơ đồ quy trình chia 3 làn
+  Giáo viên / Hệ thống & AI / Học sinh cho 1 vòng ôn tập 7 bước (cấp tài
+  khoản -> tạo và giao đề -> làm bài -> chấm điểm -> AI soạn lộ trình -> giáo
+  viên duyệt (chỉ khi tắt "AI tự gửi lộ trình") -> học sinh ôn, rồi quay lại
+  làm đề mới), mỗi bước ghi rõ mục menu và nút cần bấm; (2) bản đồ menu của
+  trang giáo viên và trang học sinh, đánh dấu các mục dùng nhiều; (3) lưu ý
+  nhanh về tin nhắn, quên mật khẩu, quy định khi làm bài (rời màn hình 3 lần
+  thì tự nộp). Màn hình hẹp tự chuyển sơ đồ thành danh sách dọc.
+- Vì sao làm như vậy: Người dùng cần bản tóm tắt cách dùng website cho cả
+  giáo viên và học sinh. Nội dung đối chiếu với mã nguồn (tên menu, tên nút,
+  chế độ AI tự gửi mặc định bật, `MAX_EXAM_VIOLATIONS = 3`).
+- Kiểm tra: chụp ảnh ở màn rộng 1366px và điện thoại 390px.
+- File nào bị ảnh hưởng: `docs/huong-dan-su-dung.html` (mới), `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: không có.
 
 ### 2026-12-01 - Làm đẹp nhãn trường và giáo viên ở đầu trang giới thiệu (Bước 46)
 - Đã làm gì: Dòng thông tin dưới logo và menu (`lp-header-credits` trong
