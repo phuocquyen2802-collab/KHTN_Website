@@ -6597,7 +6597,34 @@ body.exam-lock .exam-hide {
 
 /* Mở đầu */
 .lp-hero {
-  padding: clamp(48px, 7vw, 88px) 0 24px;
+  padding: clamp(20px, 3.2vw, 40px) 0 24px;
+}
+
+.lp-hero-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin-bottom: clamp(24px, 4vw, 44px);
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
+  border: 1px solid var(--primary-border);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.lp-hero-school {
+  font-weight: 700;
+  color: var(--primary-strong);
+}
+
+.lp-hero-authors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
 }
 
 .lp-hero-inner {
@@ -6625,24 +6652,6 @@ body.exam-lock .exam-hide {
 .lp-lockup-tag {
   font-size: 13px;
   color: var(--text-muted);
-}
-
-.lp-hero-credits {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: 20px;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  background: var(--primary-light);
-  border: 1px solid var(--primary-border);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.lp-hero-school {
-  font-weight: 700;
-  color: var(--primary-strong);
 }
 
 .lp-hero h1 {
@@ -9288,13 +9297,13 @@ tr.qb-row-new > td {
 
 @media (prefers-reduced-motion: no-preference) {
   /* ---- Trang giới thiệu: phần mở đầu ---- */
+  .lp-hero-credits,
   .lp-hero-copy > * {
     animation: mi-rise 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
   }
-  .lp-hero-copy > :nth-child(2) { animation-delay: 0.06s; }
-  .lp-hero-copy > :nth-child(3) { animation-delay: 0.12s; }
-  .lp-hero-copy > :nth-child(4) { animation-delay: 0.18s; }
-  .lp-hero-copy > :nth-child(5) { animation-delay: 0.24s; }
+  .lp-hero-copy > :nth-child(2) { animation-delay: 0.08s; }
+  .lp-hero-copy > :nth-child(3) { animation-delay: 0.16s; }
+  .lp-hero-copy > :nth-child(4) { animation-delay: 0.24s; }
 
   .lp-window {
     animation: lp-slide-in 0.9s 0.15s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;

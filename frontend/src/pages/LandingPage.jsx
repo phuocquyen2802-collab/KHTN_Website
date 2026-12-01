@@ -143,19 +143,12 @@ export default function LandingPage() {
       <main>
         {/* Mở đầu */}
         <section className="lp-hero">
-          <div className="lp-wrap lp-hero-inner">
-            <div className="lp-hero-copy">
-              <div className="lp-lockup">
-                <BrandMark size={40} />
-                <div>
-                  <div className="lp-lockup-name">{APP_NAME}</div>
-                  <div className="lp-lockup-tag">{tagline}</div>
-                </div>
-              </div>
-              <div className="lp-hero-credits">
-                {PROJECT_CREDITS.school && (
-                  <div className="lp-hero-school">{PROJECT_CREDITS.school}</div>
-                )}
+          <div className="lp-wrap">
+            <div className="lp-hero-credits">
+              {PROJECT_CREDITS.school && (
+                <div className="lp-hero-school">{PROJECT_CREDITS.school}</div>
+              )}
+              <div className="lp-hero-authors">
                 <div className="lp-credit">
                   <span className="lp-credit-label">{t.creditTeacher}:</span>
                   <span className="lp-credit-names">{PROJECT_CREDITS.teacher}</span>
@@ -167,16 +160,27 @@ export default function LandingPage() {
                   </div>
                 )}
               </div>
-              <h1>{t.heroTitle}</h1>
-              <p>{t.heroText}</p>
-              <div className="lp-hero-actions">
-                <Link to={ctaTo} className="btn btn-lg">{ctaLabel}</Link>
-                <a href="#cach-hoat-dong" className="btn btn-lg secondary" onClick={scrollToId('cach-hoat-dong')}>
-                  {t.heroSecondary}
-                </a>
-              </div>
             </div>
-            <ProductCollage text={t.collage} />
+            <div className="lp-hero-inner">
+              <div className="lp-hero-copy">
+                <div className="lp-lockup">
+                  <BrandMark size={40} />
+                  <div>
+                    <div className="lp-lockup-name">{APP_NAME}</div>
+                    <div className="lp-lockup-tag">{tagline}</div>
+                  </div>
+                </div>
+                <h1>{t.heroTitle}</h1>
+                <p>{t.heroText}</p>
+                <div className="lp-hero-actions">
+                  <Link to={ctaTo} className="btn btn-lg">{ctaLabel}</Link>
+                  <a href="#cach-hoat-dong" className="btn btn-lg secondary" onClick={scrollToId('cach-hoat-dong')}>
+                    {t.heroSecondary}
+                  </a>
+                </div>
+              </div>
+              <ProductCollage text={t.collage} />
+            </div>
           </div>
 
           <div className="lp-explore">
