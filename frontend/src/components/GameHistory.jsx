@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import LevelBadge from './LevelBadge';
 import { Link } from 'react-router-dom';
 import UiIcon, { scoreLevel } from './UiIcon';
 import GameCharacter, { CHARACTERS } from './GameCharacters';
@@ -56,7 +57,10 @@ function HistoryRow({ item, to }) {
         <GameCharacter id={item.characterId || undefined} size={36} />
       </span>
       <div className="game-history-main">
-        <span className="game-history-topic">{item.bankTitle}</span>
+        <span className="game-history-topic">
+          {item.bankTitle}
+          <LevelBadge level={item.level} className="game-history-level" />
+        </span>
         <span className="game-history-meta">
           <span><UiIcon name="clock" size={13} /> {formatPlayedAt(item.finishedAt)}</span>
           <span>{formatDuration(item.durationSeconds)}</span>

@@ -8,6 +8,7 @@ import QuestionDiagram from '../components/QuestionDiagram';
 import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
 import { formatDuration, AUTO_SUBMIT_TEXT } from '../utils/examTime';
 import AiExplainPanel from '../components/AiExplainPanel';
+import LevelBadge, { LevelResults } from '../components/LevelBadge';
 
 // Từ mức điểm này trở lên (thang 10) là làm bài xuất sắc: hiện cúp vàng,
 // lời chúc mừng và pháo giấy ngay sau khi nộp bài.
@@ -148,6 +149,8 @@ export default function ResultPage() {
           </dl>
         </div>
 
+        <LevelResults answers={answers} />
+
         {AUTO_SUBMIT_TEXT[submission.submitReason] && (
           <div className="notice is-warning">
             <UiIcon name={submission.submitReason === 'timeout' ? 'clock' : 'alert'} size={18} />
@@ -260,6 +263,7 @@ export default function ResultPage() {
                   <div className={`question-card ${a.isCorrect ? 'is-correct' : 'is-wrong'}`}>
                     <div className="question-header">
                       <span className="question-num">Câu {displayQNum}</span>
+                      <LevelBadge level={a.level} className="question-level" />
                       <span className={`status-pill ${a.isCorrect ? 'approved' : 'rejected'}`}>
                         <UiIcon name={a.isCorrect ? 'check' : 'close'} size={13} />
                         {a.isCorrect ? 'Đúng' : a.selectedAnswer ? 'Sai' : 'Bỏ trống'}

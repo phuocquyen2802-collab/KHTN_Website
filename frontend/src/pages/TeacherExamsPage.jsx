@@ -8,6 +8,8 @@ import { renderMath } from '../utils/mathRender';
 import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
 import { confirmDialog, toast } from '../components/Notify';
 import { matchesSearch } from '../utils/searchText';
+import { LevelSelect, LevelCounts } from '../components/LevelBadge';
+import { countLevels } from '../utils/questionLevel';
 import {
   FORMULA_SIZE_PRESETS,
   valignForHeightEm,
@@ -397,6 +399,8 @@ export default function TeacherExamsPage() {
         correctAnswer: q.suggestedAnswer || 'A',
         tags: q.tag ? [q.tag] : (q.topic ? [q.topic] : ['Kiến thức chung']),
         difficulty: 'medium',
+        // Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (nhận từ đề mục trong file Word)
+        level: q.level || null,
         warnings: q.warnings || [],
       }));
 
@@ -416,6 +420,14 @@ export default function TeacherExamsPage() {
     setParsedQuestions((prev) => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], tags: [newTag] };
+      return updated;
+    });
+  }
+
+  function updateParsedQuestionLevel(idx, newLevel) {
+    setParsedQuestions((prev) => {
+      const updated = [...prev];
+      updated[idx] = { ...updated[idx], level: newLevel || null };
       return updated;
     });
   }
@@ -711,6 +723,7 @@ export default function TeacherExamsPage() {
           correctAnswer: q.correctAnswer || 'A',
           tags: q.tags && q.tags.length > 0 ? q.tags : ['Kiến thức chung'],
           difficulty: q.difficulty || 'medium',
+          level: q.level || null,
         }));
 
         await api.post(`/exams/${createdExam.id}/questions/bulk`, { questions: payload });
@@ -992,6 +1005,7 @@ export default function TeacherExamsPage() {
                           {parsedQuestions.length} câu hỏi
                           {totalFormulaCount > 0 ? `, ${totalFormulaCount} ảnh công thức` : ''}
                         </span>
+                        <LevelCounts counts={countLevels(parsedQuestions)} />
                       </div>
                       <button type="button" className="btn sm secondary" onClick={() => wordInputRef.current?.click()} disabled={creating}>
                         Đổi file
@@ -1102,6 +1116,10 @@ export default function TeacherExamsPage() {
                                         Chọn công thức
                                       </button>
                                     )}
+                                    <label className="ce-inline-field">
+                                      <span>Mức độ</span>
+                                      <LevelSelect value={q.level} onChange={(v) => updateParsedQuestionLevel(idx, v)} />
+                                    </label>
                                     <label className="ce-inline-field ce-answer-field">
                                       <span>Đáp án đúng</span>
                                       <select value={q.correctAnswer || 'A'} onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}>

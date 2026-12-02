@@ -7,6 +7,7 @@ import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIco
 import QuestionDiagram from '../components/QuestionDiagram';
 import { toast } from '../components/Notify';
 import { formatDuration, AUTO_SUBMIT_TEXT } from '../utils/examTime';
+import LevelBadge, { LevelResults } from '../components/LevelBadge';
 
 const ACTIVE_JOB = ['queued', 'running'];
 const isJobActive = (job) => Boolean(job && ACTIVE_JOB.includes(job.status));
@@ -383,6 +384,8 @@ export default function TeacherSubmissionDetailPage() {
           </dl>
         </div>
 
+        <LevelResults answers={submission.answers} />
+
         {history.length > 1 && (
           <div className="attempt-strip">
             <span className="attempt-strip-label">Các lần làm</span>
@@ -693,6 +696,7 @@ export default function TeacherSubmissionDetailPage() {
                   <div className={`question-card ${isCorrect ? 'is-correct' : 'is-wrong'}`}>
                     <div className="question-header">
                       <span className="question-num">Câu {displayQNum}</span>
+                      <LevelBadge level={ans.level} className="question-level" />
                       <span className={`status-pill ${isCorrect ? 'approved' : 'rejected'}`}>
                         <UiIcon name={isCorrect ? 'check' : 'close'} size={13} />
                         {isCorrect ? 'Làm đúng' : 'Làm sai'}

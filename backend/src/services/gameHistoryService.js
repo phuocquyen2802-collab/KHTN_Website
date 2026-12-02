@@ -37,7 +37,7 @@ function pruneSessions(studentId, now) {
   if (ids.size) dataAccess.removeMany(SESSIONS, (s) => ids.has(s.id));
 }
 
-function createSession({ studentId, bank, questionIds, characterId }) {
+function createSession({ studentId, bank, questionIds, characterId, level = null }) {
   const now = Date.now();
   pruneSessions(studentId, now);
   const iso = new Date(now).toISOString();
@@ -46,6 +46,8 @@ function createSession({ studentId, bank, questionIds, characterId }) {
     studentId,
     bankId: bank.id,
     bankTitle: bank.title,
+    // Mức độ học sinh chọn khi chơi ('nb' | 'th' | 'vd' | 'vdc'), null = tất cả mức
+    level,
     characterId: CHARACTER_RE.test(String(characterId || '')) ? characterId : null,
     questionIds,
     answers: [],
@@ -94,6 +96,7 @@ function recordAnswer({ sessionId, studentId, bankId, question, answer }) {
     studentId,
     bankId: session.bankId,
     bankTitle: session.bankTitle,
+    level: session.level || null,
     characterId: session.characterId,
     totalQuestions: total,
     correctCount,
@@ -122,6 +125,7 @@ function summaryOf(record) {
     id: record.id,
     bankId: record.bankId,
     bankTitle: record.bankTitle,
+    level: record.level || null,
     characterId: record.characterId,
     totalQuestions: record.totalQuestions,
     correctCount: record.correctCount,

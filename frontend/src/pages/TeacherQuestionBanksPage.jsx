@@ -3,6 +3,8 @@ import api from '../services/api';
 import UiIcon from '../components/UiIcon';
 import { confirmDialog, toast } from '../components/Notify';
 import { renderMath } from '../utils/mathRender';
+import LevelBadge, { LevelCounts } from '../components/LevelBadge';
+import { LEVELS, countLevels, hasLevels } from '../utils/questionLevel';
 
 // Ngân hàng đề: giáo viên tải nhiều file Word, mỗi file đặt 1 tên chủ đề.
 // Câu hỏi trong đó dùng cho trò chơi "Đường đua Khoa học" của học sinh.
@@ -22,6 +24,12 @@ function formatDate(iso) {
 
 let uploadSeq = 0;
 
+// "NB 20 · TH 20 · VD 10 · VDC 10" để ghi vào dòng trạng thái tải lên.
+function levelText(counts) {
+  if (!hasLevels(counts)) return '';
+  return LEVELS.filter((l) => counts[l.id] > 0).map((l) => `${l.short} ${counts[l.id]}`).join(' · ');
+}
+
 export default function TeacherQuestionBanksPage() {
   const [banks, setBanks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +43,7 @@ export default function TeacherQuestionBanksPage() {
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [preview, setPreview] = useState(null); // { bank, questions } | { loading: true }
+  const [previewLevel, setPreviewLevel] = useState('all'); // lọc câu hỏi theo mức độ khi xem
   // Kết quả lượt tải gần nhất, hiện thành hộp thoại: { done: [...], failed: [...] }
   const [summary, setSummary] = useState(null);
   // Chủ đề vừa thêm được tô sáng vài giây trong danh sách.
@@ -97,11 +106,12 @@ export default function TeacherQuestionBanksPage() {
         form.append('fileName', item.file.name);
         const { data } = await api.post('/teacher/question-banks', form, { timeout: 300000 });
         done.push(data);
+        const levels = levelText(data.levelCounts);
         updateUpload(item.key, {
           status: 'done',
-          message: data.skippedCount
+          message: (data.skippedCount
             ? `Đã nhập ${data.questionCount} câu, bỏ qua ${data.skippedCount} câu thiếu đáp án`
-            : `Đã nhập ${data.questionCount} câu`,
+            : `Đã nhập ${data.questionCount} câu`) + (levels ? ` (${levels})` : ''),
         });
       } catch (err) {
         const message = err.response?.data?.message || 'Tải lên thất bại';
@@ -152,6 +162,7 @@ export default function TeacherQuestionBanksPage() {
   }
 
   async function openPreview(bank) {
+    setPreviewLevel('all');
     setPreview({ loading: true, bank });
     try {
       const { data } = await api.get(`/teacher/question-banks/${bank.id}/questions`);
@@ -179,6 +190,10 @@ export default function TeacherQuestionBanksPage() {
           <div className="card-title-group">
             <h2>Tải đề lên ngân hàng</h2>
             <p className="card-hint">Mỗi file Word là một chủ đề. Chỉ những câu có đủ 4 đáp án A, B, C, D và có trong bảng đáp án mới được đưa vào trò chơi.</p>
+            <p className="card-hint">
+              Mức độ của từng câu được nhận tự động theo đề mục trong file: <b>I. NHẬN BIẾT</b>, <b>II. THÔNG HIỂU</b>, <b>III. VẬN DỤNG</b>, <b>IV. VẬN DỤNG CAO</b>
+              {' '}(hoặc dòng "Câu 1–20: Nhận biết; 21–40: Thông hiểu…", hoặc ghi ngay ở câu như "Câu 5 (NB).").
+            </p>
           </div>
         </div>
 
@@ -278,6 +293,7 @@ export default function TeacherQuestionBanksPage() {
                 <tr>
                   <th>Chủ đề</th>
                   <th style={{ width: 110 }}>Số câu</th>
+                  <th>Mức độ</th>
                   <th>File gốc</th>
                   <th style={{ width: 120 }}>Ngày tải</th>
                   <th style={{ textAlign: 'right', width: 150 }}>Thao tác</th>
@@ -312,6 +328,7 @@ export default function TeacherQuestionBanksPage() {
                         </span>
                       )}
                     </td>
+                    <td><LevelCounts counts={b.levelCounts} emptyText="Chưa phân mức" /></td>
                     <td className="text-muted-cell qb-file" title={b.fileName || ''}>{b.fileName || '—'}</td>
                     <td className="text-muted-cell">{formatDate(b.createdAt)}</td>
                     <td>
@@ -362,6 +379,7 @@ export default function TeacherQuestionBanksPage() {
                       <span className="qb-summary-meta">
                         {b.questionCount} câu{b.skippedCount > 0 ? ` · bỏ qua ${b.skippedCount}` : ''}
                       </span>
+                      <LevelCounts counts={b.levelCounts} />
                     </li>
                   ))}
                 </ul>
@@ -407,13 +425,42 @@ export default function TeacherQuestionBanksPage() {
                 <UiIcon name="close" size={16} />
               </button>
             </div>
+            {!preview.loading && hasLevels(countLevels(preview.questions)) && (() => {
+              const counts = countLevels(preview.questions);
+              return (
+                <div className="segmented qb-level-filter" role="group" aria-label="Lọc theo mức độ">
+                  <button
+                    type="button"
+                    className={`segmented-btn${previewLevel === 'all' ? ' is-active' : ''}`}
+                    aria-pressed={previewLevel === 'all'}
+                    onClick={() => setPreviewLevel('all')}
+                  >
+                    Tất cả <span className="segmented-count">{preview.questions.length}</span>
+                  </button>
+                  {LEVELS.filter((l) => counts[l.id] > 0).map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      className={`segmented-btn${previewLevel === l.id ? ' is-active' : ''}`}
+                      aria-pressed={previewLevel === l.id}
+                      onClick={() => setPreviewLevel(l.id)}
+                    >
+                      {l.label} <span className="segmented-count">{counts[l.id]}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
             <div className="qb-preview-body">
               {preview.loading ? (
                 <p className="qb-muted">Đang tải…</p>
               ) : (
                 <ol className="qb-preview-list">
-                  {preview.questions.map((q) => (
-                    <li key={q.id}>
+                  {preview.questions.map((q, i) => ({ q, n: i + 1 }))
+                    .filter(({ q }) => previewLevel === 'all' || q.level === previewLevel)
+                    .map(({ q, n }) => (
+                    <li key={q.id} value={n}>
+                      <LevelBadge level={q.level} className="qb-preview-level" />
                       <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(q.content) }} />
                       <ul className="qb-preview-options">
                         {q.options.map((o) => (

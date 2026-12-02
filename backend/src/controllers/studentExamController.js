@@ -1,4 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
+const { normalizeLevel } = require('../utils/questionLevel');
 const dataAccess = require('../models/dataAccess');
 const weaknessAnalysisService = require('../services/weaknessAnalysisService');
 const roadmapJobService = require('../services/roadmapJobService');
@@ -413,6 +414,7 @@ function getSubmissionDetail(req, res) {
       content: question.content,
       options: question.options || [],
       tags: question.tags || [],
+      level: normalizeLevel(question.level),
       diagram: question.diagram || null,
     };
   });

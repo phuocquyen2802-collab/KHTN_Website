@@ -82,6 +82,17 @@ export const EXACT = {
   'Hướng dẫn sử dụng': 'User guide',
   // Quản lý học sinh: nhập Excel, đặt lại mật khẩu
   'Nhập từ Excel': 'Import from Excel',
+  // Mức độ câu hỏi
+  'Mức độ': 'Level',
+  'Mức độ:': 'Level:',
+  'Nhận biết': 'Recognition',
+  'Thông hiểu': 'Comprehension',
+  'Vận dụng': 'Application',
+  'Vận dụng cao': 'Advanced application',
+  'Chưa phân mức': 'No level',
+  'Kết quả theo mức độ': 'Results by level',
+  'Tất cả mức': 'All levels',
+  'Khác': 'Other',
   'Tìm tên, tài khoản hoặc lớp…': 'Search name, username or class…',
   'Tìm học sinh theo tên, tài khoản hoặc lớp': 'Search students by name, username or class',
   'Xoá ô tìm kiếm': 'Clear search',

@@ -218,8 +218,69 @@ ngay bằng tài khoản mẫu trong README.md.
   không dấu (VD nguyenvanan), không cần email
 - [x] Bước 54 (tìm học sinh): Ô chọn học sinh có thanh tìm kiếm ở trang Giám
   sát chất lượng; tìm học sinh không cần gõ dấu ở mọi ô tìm kiếm
+- [x] Bước 55 (mức độ câu hỏi): Nhận biết - Thông hiểu - Vận dụng - Vận dụng
+  cao khi nhập đề Word (ngân hàng đề và đề thi), chơi theo mức, kết quả theo mức
 
 ## Lịch sử cập nhật
+
+### 2026-12-02 - Phân biệt mức độ Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (Bước 55)
+- Đã làm gì:
+  - Định dạng ngân hàng đề của người dùng (thư mục `Nganhangde`, 3 file Bài 5, 6,
+    7, mỗi file 60 câu): đề mục "I. NHẬN BIẾT (20 câu)", "II. THÔNG HIỂU",
+    "III. VẬN DỤNG", "IV. VẬN DỤNG CAO", bảng đáp án, dòng cuối "Câu 1–20: Nhận
+    biết; 21–40: Thông hiểu; 41–50: Vận dụng; 51–60: Vận dụng cao."
+  - `backend/src/utils/questionLevel.js` (mới): nhận mức độ theo 3 cách (ưu tiên
+    từ trên xuống): ghi ngay ở câu ("Câu 5 (NB).", "Câu 5 [Vận dụng cao]:", dòng
+    "Mức độ: ..." trong câu); đề mục phía trên nhóm câu (có/không số La Mã, "PHẦN
+    II – THÔNG HIỂU", "Mức độ: Vận dụng"...); dòng tóm tắt "Câu 1–20: Nhận biết...".
+    Đề mục đánh số bằng chữ A-D chỉ nhận khi viết hoa (tránh nhầm với phương án).
+  - `docxImportService.js`: gắn `level` ('nb' | 'th' | 'vd' | 'vdc' | null) cho từng
+    câu. Sửa 2 lỗi cũ với định dạng này: đề mục mức độ bị dính vào phương án D của
+    câu đứng trước (câu 20, 40, 50) và dòng tóm tắt "Câu 1–20: ..." bị hiểu nhầm
+    thành câu hỏi thứ 61 (thiếu đáp án, bị bỏ qua). Phần mới không có đề mục riêng
+    thì không dùng tiếp mức của phần trước; chủ đề mới thì bắt đầu lại.
+  - Ngân hàng đề: lưu mức của từng câu và số câu mỗi mức (`levelCounts`); bảng chủ
+    đề có cột "Mức độ" (NB 20 · TH 20 · VD 10 · VDC 10); dòng trạng thái tải lên và
+    hộp thoại kết quả ghi số câu mỗi mức; xem câu hỏi có nhãn mức và lọc theo mức.
+  - Trò chơi: bước "Mức độ" (Tất cả mức / Nhận biết / ... / Vận dụng cao, kèm số
+    câu, mức không có câu thì tắt); số câu tối đa tính theo mức đã chọn; câu hỏi
+    và thanh trên cùng hiện mức; lịch sử chơi ghi mức đã chọn.
+  - Đề thi từ Word (tạo đề mới và nạp thêm vào đề có sẵn): xem trước có ô chọn mức
+    độ từng câu (sửa được) và số câu mỗi mức; mức được lưu cùng câu hỏi; trang đề
+    hiện nhãn mức, bật chỉnh sửa đề thì đổi mức ngay (lưu luôn).
+  - Kết quả: trang kết quả của học sinh và trang giáo viên xem bài có phần "Kết
+    quả theo mức độ" (đúng x/y câu mỗi mức, thanh tỉ lệ) và nhãn mức ở từng câu.
+  - Giao diện dùng chung: `frontend/src/utils/questionLevel.js`,
+    `frontend/src/components/LevelBadge.jsx` (LevelBadge, LevelCounts, LevelSelect,
+    LevelResults); mỗi mức 1 màu (NB xanh lá, TH xanh dương, VD cam, VDC đỏ), có
+    giao diện tối; bản dịch tiếng Anh; trang hướng dẫn ghi thêm.
+- Vì sao làm như vậy: Người dùng muốn khi đưa ngân hàng đề lên thì phân biệt được
+  câu nào Nhận biết - Thông hiểu - Vận dụng - Vận dụng cao.
+- Kiểm tra: đọc 3 file của người dùng: mỗi file 60 câu, 20/20/10/10, đủ đáp án,
+  không câu nào dính đề mục, không câu thứ 61; thử thêm các kiểu: chỉ có dòng tóm
+  tắt, ghi "(NB)" ở câu, dòng "Mức độ:" trong câu, file không ghi mức, 2 phần.
+  Chạy thử bản sao dữ liệu mẫu: tải 3 ngân hàng (không bỏ câu nào), xem lọc Vận
+  dụng cao (10 câu, từ câu 51), tạo đề 60 câu từ Bài 5, học sinh nộp bài (NB 20/20,
+  TH 15/20, VD 5/10, VDC 2/10 hiện đúng ở cả 2 trang kết quả), đổi mức trong chế
+  độ sửa đề (tải lại vẫn giữ), chơi trò chơi mức Vận dụng cao (10 câu, nút 20 câu
+  tự tắt).
+- Ghi chú: ngân hàng / đề đã tải lên trước đây không có mức độ ("Chưa phân mức");
+  muốn có thì tải lại file, hoặc với đề thi thì đổi mức từng câu trong chế độ sửa.
+  Thư mục `Nganhangde` là file của người dùng, không đưa lên git.
+- File nào bị ảnh hưởng: `backend/src/utils/questionLevel.js` (mới),
+  `backend/src/services/docxImportService.js`, `backend/src/services/gameHistoryService.js`,
+  `backend/src/controllers/questionBankController.js`,
+  `backend/src/controllers/importController.js`, `backend/src/controllers/examController.js`,
+  `backend/src/controllers/studentExamController.js`,
+  `frontend/src/utils/questionLevel.js` (mới), `frontend/src/components/LevelBadge.jsx` (mới),
+  `frontend/src/pages/TeacherQuestionBanksPage.jsx`, `frontend/src/pages/StudentGamesPage.jsx`,
+  `frontend/src/components/GameHistory.jsx`, `frontend/src/pages/TeacherExamsPage.jsx`,
+  `frontend/src/pages/ExamEditorPage.jsx`, `frontend/src/pages/ResultPage.jsx`,
+  `frontend/src/pages/TeacherSubmissionDetailPage.jsx`, `frontend/src/index.css`,
+  `frontend/src/i18n/uiEnglish.js`, `frontend/public/huong-dan-su-dung.html`,
+  `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-01 - Ô chọn học sinh có thanh tìm kiếm, tìm không cần dấu (Bước 54)
 - Đã làm gì:

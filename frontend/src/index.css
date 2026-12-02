@@ -11444,3 +11444,183 @@ tr.qb-row-new > td {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Mức độ câu hỏi: Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao
+   (components/LevelBadge.jsx, utils/questionLevel.js).
+   ========================================================================== */
+.level-badge {
+  --lv: var(--ink-soft);
+  --lv-bg: var(--bg-subtle);
+  --lv-line: var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border: 1.5px solid var(--lv-line);
+  border-radius: 999px;
+  background: var(--lv-bg);
+  color: var(--lv);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.level-badge b {
+  font-weight: 800;
+}
+
+.level-badge.is-nb { --lv: #0b6646; --lv-bg: #eafaf2; --lv-line: #a9ecd0; }
+.level-badge.is-th { --lv: #2c3aa8; --lv-bg: #eef0ff; --lv-line: #c7cefd; }
+.level-badge.is-vd { --lv: #8a4b00; --lv-bg: #fff3d6; --lv-line: #ffd98a; }
+.level-badge.is-vdc { --lv: #9b1739; --lv-bg: #fff0f3; --lv-line: #ffc9d5; }
+
+:root[data-theme='dark'] .level-badge.is-nb { --lv: #7ee0b5; --lv-bg: #10302a; --lv-line: #1f5a47; }
+:root[data-theme='dark'] .level-badge.is-th { --lv: #b8c1ff; --lv-bg: #1f2557; --lv-line: #36408a; }
+:root[data-theme='dark'] .level-badge.is-vd { --lv: #ffd27a; --lv-bg: #3a2c10; --lv-line: #6b5220; }
+:root[data-theme='dark'] .level-badge.is-vdc { --lv: #ff9db4; --lv-bg: #351a2a; --lv-line: #6b2c45; }
+
+.level-counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.level-counts-empty {
+  font-size: 12.5px;
+  color: var(--text-light);
+}
+
+.level-select {
+  width: auto;
+  min-width: 140px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.level-select.is-small {
+  min-width: 120px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.level-select.is-nb { color: #0b6646; border-color: #a9ecd0; }
+.level-select.is-th { color: #2c3aa8; border-color: #c7cefd; }
+.level-select.is-vd { color: #8a4b00; border-color: #ffd98a; }
+.level-select.is-vdc { color: #9b1739; border-color: #ffc9d5; }
+
+/* Nhãn mức độ đứng ngay sau "Câu N" trong thẻ câu hỏi */
+.question-header .question-level {
+  margin: 0 auto 0 8px;
+}
+
+.game-question-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-question-head .level-badge {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.game-history-topic .game-history-level {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.qb-level-filter {
+  margin: 0 0 10px;
+}
+
+.qb-preview-level {
+  margin-bottom: 4px;
+}
+
+.qb-summary-list .level-counts {
+  flex-basis: 100%;
+  margin-left: 26px;
+}
+
+.game-levels .segmented-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Kết quả theo mức độ (trang kết quả / giáo viên xem bài) */
+.level-results {
+  margin: 16px 0 4px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.level-results-title {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.level-results ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level-results li {
+  --lv: var(--primary);
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.level-results li.is-nb { --lv: var(--success); }
+.level-results li.is-th { --lv: var(--primary); }
+.level-results li.is-vd { --lv: var(--warning); }
+.level-results li.is-vdc { --lv: var(--danger); }
+
+.level-results-name {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.level-results-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.level-results-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lv);
+}
+
+.level-results-value {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.level-results-value b {
+  color: var(--ink);
+}
+
+/* Số thứ tự 2-3 chữ số (câu 51, 52...) không bị cắt khi xem câu hỏi ngân hàng đề */
+.qb-preview-list {
+  padding-left: 36px;
+}

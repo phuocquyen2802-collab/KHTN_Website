@@ -13,6 +13,9 @@
 //    <strong>C.</strong> ... <strong>D.</strong> ...</p>   chứa 4 đáp án
 
 const crypto = require('crypto');
+const {
+  levelFromHeading, inlineLevel, stripInlineLevel, levelLegend, levelFromRanges,
+} = require('../utils/questionLevel');
 const JSZip = require('jszip');
 const mammoth = require('mammoth');
 const sharp = require('sharp');
@@ -261,12 +264,40 @@ function parseQuestionsFromHtml(html) {
     return /^[.\s]*Câu\s*\d+/i.test(text);
   };
 
+  // Đa số đáp án A/B/C/D được in đậm trong file gốc, nhưng một số phần lại
+  // gõ dạng chữ thường - thử nhận diện kiểu in đậm trước, nếu không đủ 4 thì thử chữ thường.
+  const OPTION_MARKER_STRICT = /<strong>\s*([ABCD])\s*[.:)]\s*<\/strong>/g;
+  const OPTION_MARKER_LOOSE = /(?<=^|[\s>])([ABCD])\s*[.:)](?=\s|<)/g;
+  const CAU_PREFIX_RE = /^(<p[^>]*>)?[.\s]*(?:<strong>)?\s*Câu\s*\d+\s*[.:]?\s*(?:<\/strong>)?/i;
+
+  function findMarkers(groupHtml, regex) {
+    regex.lastIndex = 0;
+    const found = [];
+    let m;
+    while ((m = regex.exec(groupHtml)) !== null) {
+      found.push({ key: m[1].toUpperCase(), start: m.index, end: m.index + m[0].length });
+    }
+    return found;
+  }
+
+  // Số phương án A/B/C/D đã có trong 1 câu (để biết câu đã đủ phương án chưa).
+  function countOptionMarkers(groupHtml) {
+    return Math.max(findMarkers(groupHtml, OPTION_MARKER_STRICT).length, findMarkers(groupHtml, OPTION_MARKER_LOOSE).length);
+  }
+
+  // Mức độ (Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao) - utils/questionLevel.js.
+  // currentLevel: mức của đề mục gần nhất ("I. NHẬN BIẾT (20 câu)").
+  // levelFresh: vừa gặp đề mục mức độ mới kể từ câu hỏi trước.
+  let currentLevel = null;
+  let levelFresh = false;
+
   const sections = [];
   let currentSection = {
     topic: 'Kiến thức chung',
     questions: [],
     answerKeyBlocks: [],
     inAnswerKey: false,
+    levelRanges: [],
   };
 
   function finishCurrentSection() {
@@ -279,6 +310,31 @@ function parseQuestionsFromHtml(html) {
     const text = stripTags(block);
     if (!text && !block.includes('<img') && !block.includes('<table')) continue;
 
+    if (!block.startsWith('<table')) {
+      // 0a. Dòng tóm tắt mức độ: "Câu 1–20: Nhận biết; 21–40: Thông hiểu; ..."
+      // (trước đây bị hiểu nhầm thành 1 câu hỏi mới "Câu 1").
+      const legend = levelLegend(text);
+      if (legend) {
+        currentSection.levelRanges.push(...legend);
+        continue;
+      }
+
+      // 0b. Đề mục mức độ: "I. NHẬN BIẾT (20 câu)", "PHẦN II – THÔNG HIỂU", "Mức độ: Vận dụng"
+      // (trước đây bị dính vào phương án D của câu đứng trước).
+      const heading = isQuestionStart(block, text) ? null : levelFromHeading(text);
+      if (heading && heading.level) {
+        const lastQ = currentSection.questions[currentSection.questions.length - 1];
+        if (heading.explicit && lastQ && !currentSection.inAnswerKey && countOptionMarkers(lastQ.blocks.join(' ')) < 4) {
+          // Dòng "Mức độ: ..." nằm trong 1 câu chưa đủ phương án: mức của riêng câu đó.
+          lastQ.level = heading.level;
+        } else {
+          currentLevel = heading.level;
+          levelFresh = true;
+        }
+        continue;
+      }
+    }
+
     // 1. Tiêu đề chủ đề / chuyên đề / dạng toán
     const topicHeadingMatch = text.match(/^(?:CHỦ\s*ĐỀ|CHUYÊN\s*ĐỀ|DẠNG\s*TOÁN|DẠNG|PHẦN|BÀI)\s*\d*\s*[:.-]?\s*(.*)/i);
     if (topicHeadingMatch && !isQuestionStart(block, text)) {
@@ -290,7 +346,11 @@ function parseQuestionsFromHtml(html) {
           questions: [],
           answerKeyBlocks: [],
           inAnswerKey: false,
+          levelRanges: [],
         };
+        // Chủ đề mới: mức độ bắt đầu lại theo đề mục của chủ đề này.
+        currentLevel = null;
+        levelFresh = false;
       } else {
         currentSection.topic = extracted || 'Kiến thức chung';
       }
@@ -317,11 +377,16 @@ function parseQuestionsFromHtml(html) {
           questions: [],
           answerKeyBlocks: [],
           inAnswerKey: false,
+          levelRanges: [],
         };
+        // Phần mới không có đề mục mức độ riêng thì không dùng tiếp mức của phần trước.
+        if (!levelFresh) currentLevel = null;
       }
 
       currentSection.inAnswerKey = false;
-      currentSection.questions.push({ qNum, blocks: [block] });
+      // Mức ghi ngay ở câu ("Câu 5 (NB).") được ưu tiên hơn đề mục.
+      currentSection.questions.push({ qNum, blocks: [block], level: inlineLevel(text) || currentLevel });
+      levelFresh = false;
       continue;
     }
 
@@ -342,22 +407,6 @@ function parseQuestionsFromHtml(html) {
     }
   }
   finishCurrentSection();
-
-  // Đa số đáp án A/B/C/D được in đậm trong file gốc, nhưng một số phần lại
-  // gõ dạng chữ thường - thử nhận diện kiểu in đậm trước, nếu không đủ 4 thì thử chữ thường.
-  const OPTION_MARKER_STRICT = /<strong>\s*([ABCD])\s*[.:)]\s*<\/strong>/g;
-  const OPTION_MARKER_LOOSE = /(?<=^|[\s>])([ABCD])\s*[.:)](?=\s|<)/g;
-  const CAU_PREFIX_RE = /^(<p[^>]*>)?[.\s]*(?:<strong>)?\s*Câu\s*\d+\s*[.:]?\s*(?:<\/strong>)?/i;
-
-  function findMarkers(groupHtml, regex) {
-    regex.lastIndex = 0;
-    const found = [];
-    let m;
-    while ((m = regex.exec(groupHtml)) !== null) {
-      found.push({ key: m[1].toUpperCase(), start: m.index, end: m.index + m[0].length });
-    }
-    return found;
-  }
 
   const finalQuestions = [];
   let globalIndex = 0;
@@ -382,7 +431,7 @@ function parseQuestionsFromHtml(html) {
       if (markers.length >= 4) {
         // Nội dung câu hỏi là phần trước marker đáp án đầu tiên
         contentHtml = groupHtml.slice(0, markers[0].start);
-        contentHtml = contentHtml.replace(CAU_PREFIX_RE, '');
+        contentHtml = stripInlineLevel(contentHtml.replace(CAU_PREFIX_RE, ''));
 
         const seenKeys = new Set();
         markers.forEach((marker, i) => {
@@ -399,7 +448,7 @@ function parseQuestionsFromHtml(html) {
           warnings.push('Số đáp án tách được khác 4, vui lòng kiểm tra lại.');
         }
       } else {
-        contentHtml = contentHtml.replace(CAU_PREFIX_RE, '');
+        contentHtml = stripInlineLevel(contentHtml.replace(CAU_PREFIX_RE, ''));
         warnings.push('Không tách được đủ 4 đáp án A/B/C/D, vui lòng nhập tay.');
       }
 
@@ -430,6 +479,8 @@ function parseQuestionsFromHtml(html) {
             ? options
             : ['A', 'B', 'C', 'D'].map((key) => options.find((o) => o.key === key) || { key, html: '' }),
         suggestedAnswer: suggestedAnswer || null,
+        // 'nb' | 'th' | 'vd' | 'vdc' | null: ghi ở câu > đề mục > dòng tóm tắt "Câu 1–20: Nhận biết"
+        level: rq.level || levelFromRanges(section.levelRanges, rq.qNum) || null,
         warnings,
       });
 

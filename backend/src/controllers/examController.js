@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { normalizeLevel } = require('../utils/questionLevel');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
@@ -455,6 +456,7 @@ function getSubmissionDetailForTeacher(req, res) {
       selectedAnswer: ans ? ans.selectedAnswer : null,
       isCorrect: ans ? ans.isCorrect : false,
       tags: q.tags || [],
+      level: normalizeLevel(q.level),
       diagram: q.diagram || null,
     };
   });
@@ -495,7 +497,7 @@ function addQuestion(req, res) {
     return res.status(403).json({ message: 'Bạn không có quyền sửa đề thi này' });
   }
 
-  const { content, options, correctAnswer, tags, difficulty } = req.body;
+  const { content, options, correctAnswer, tags, difficulty, level } = req.body;
 
   if (!content || !Array.isArray(options) || options.length < 2 || !correctAnswer) {
     return res.status(400).json({ message: 'Thiếu content, options (>=2 lựa chọn) hoặc correctAnswer' });
@@ -516,6 +518,7 @@ function addQuestion(req, res) {
     correctAnswer,
     tags,
     difficulty: difficulty || 'medium',
+    level: normalizeLevel(level),
     createdAt: new Date().toISOString(),
   };
 
@@ -538,8 +541,10 @@ function updateQuestion(req, res) {
     return res.status(404).json({ message: 'Không tìm thấy câu hỏi trong đề thi này' });
   }
 
-  const { content, options, correctAnswer, tags, difficulty } = req.body;
+  const { content, options, correctAnswer, tags, difficulty, level } = req.body;
   const changes = {};
+  // Đổi mức độ (gửi '' hoặc null để bỏ mức độ)
+  if (level !== undefined) changes.level = normalizeLevel(level);
   if (content) changes.content = content;
   if (options) changes.options = options;
   if (correctAnswer) changes.correctAnswer = correctAnswer;

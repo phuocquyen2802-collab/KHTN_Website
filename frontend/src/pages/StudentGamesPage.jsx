@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import LevelBadge from '../components/LevelBadge';
+import { LEVELS, levelOf, hasLevels } from '../utils/questionLevel';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import UiIcon from '../components/UiIcon';
@@ -19,6 +21,12 @@ const CHARACTER_KEY = 'mi-game-character';
 // Đi được từ chừng này % quãng đường trở lên thì chúc mừng (cúp vàng + pháo giấy).
 const CELEBRATE_PERCENT = 80;
 const COUNT_OPTIONS = [10, 20, 0]; // 0 = tất cả
+
+// Số câu chơi được của 1 chủ đề ở mức độ đã chọn ('all' = mọi mức).
+function availableOf(bank, level) {
+  if (!bank) return 0;
+  return level === 'all' ? bank.questionCount : (bank.levelCounts?.[level] || 0);
+}
 
 function loadCharacter() {
   try {
@@ -76,6 +84,8 @@ export default function StudentGamesPage() {
   const [bankId, setBankId] = useState(null);
   const [characterId, setCharacterId] = useState(loadCharacter);
   const [count, setCount] = useState(10);
+  // Mức độ câu hỏi muốn luyện: 'all' | 'nb' | 'th' | 'vd' | 'vdc'
+  const [level, setLevel] = useState('all');
   // Báo khi đổi sang chủ đề ít câu hơn số câu đang chọn (tự chuyển sang "Tất cả").
   const [countNote, setCountNote] = useState('');
 
@@ -117,8 +127,12 @@ export default function StudentGamesPage() {
     try {
       const bank = banks.find((b) => b.id === targetBankId);
       // Phòng hờ: số câu vượt quá chủ đề thì chơi tất cả.
-      const safeCount = bank && count > bank.questionCount ? 0 : count;
-      const { data } = await api.post(`/student/games/${targetBankId}/start`, { count: safeCount, characterId });
+      const safeCount = bank && count > availableOf(bank, level) ? 0 : count;
+      const { data } = await api.post(`/student/games/${targetBankId}/start`, {
+        count: safeCount,
+        characterId,
+        level: level === 'all' ? undefined : level,
+      });
       setGame(data);
       setIndex(0);
       setAnswers([]);
@@ -200,7 +214,10 @@ export default function StudentGamesPage() {
         <div className="game-bar">
           <div className="game-bar-title">
             <span className="game-bar-topic">{game.bank.title}</span>
-            <span className="game-bar-meta">Câu {index + 1}/{total} · Đúng {correctCount}</span>
+            <span className="game-bar-meta">
+              Câu {index + 1}/{total} · Đúng {correctCount}
+              {levelOf(game.level) ? ` · ${levelOf(game.level).label}` : ''}
+            </span>
           </div>
           <button type="button" className="btn secondary sm" onClick={quit}>
             <UiIcon name="close" size={15} /> Thoát
@@ -210,7 +227,10 @@ export default function StudentGamesPage() {
         <RaceTrack total={total} position={correctCount} characterId={characterId} mood={mood} />
 
         <div className="card game-question">
-          <div className="game-question-head">Câu {index + 1}</div>
+          <div className="game-question-head">
+            Câu {index + 1}
+            <LevelBadge level={question.level} />
+          </div>
           <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(question.content) }} />
           <div className="game-options">
             {question.options.map((o) => {
@@ -351,17 +371,38 @@ export default function StudentGamesPage() {
 
   // ---------- Chọn chủ đề & nhân vật ----------
   const selectedBank = banks.find((b) => b.id === bankId);
-  // Số câu vượt quá số câu của chủ đề đang chọn thì không cho chọn.
-  const tooMany = (n) => Boolean(selectedBank) && n > 0 && n > selectedBank.questionCount;
+  const bankHasLevels = hasLevels(selectedBank?.levelCounts);
+  const available = selectedBank ? availableOf(selectedBank, level) : 0;
+  const scopeText = selectedBank
+    ? (level === 'all' ? `Chủ đề "${selectedBank.title}"` : `Mức ${levelOf(level).label} của chủ đề "${selectedBank.title}"`)
+    : '';
+  // Số câu vượt quá số câu đang có (theo chủ đề và mức độ đã chọn) thì không cho chọn.
+  const tooMany = (n) => Boolean(selectedBank) && n > 0 && n > available;
   const blockedCounts = COUNT_OPTIONS.filter(tooMany);
+
+  // Đổi chủ đề hoặc mức độ: số câu đang chọn vượt quá thì chuyển sang "Tất cả".
+  function fitCount(bank, nextLevel, label) {
+    const max = availableOf(bank, nextLevel);
+    if (count > 0 && count > max) {
+      setCount(0);
+      setCountNote(`${label} chỉ có ${max} câu nên đã chuyển sang chơi tất cả ${max} câu.`);
+    } else {
+      setCountNote('');
+    }
+  }
 
   function chooseBank(bank) {
     setBankId(bank.id);
-    if (count > 0 && count > bank.questionCount) {
-      setCount(0);
-      setCountNote(`Chủ đề "${bank.title}" chỉ có ${bank.questionCount} câu nên đã chuyển sang chơi tất cả ${bank.questionCount} câu.`);
-    } else {
-      setCountNote('');
+    // Chủ đề mới không có câu ở mức đang chọn: quay về "Tất cả mức".
+    const nextLevel = level !== 'all' && !(bank.levelCounts?.[level] > 0) ? 'all' : level;
+    setLevel(nextLevel);
+    fitCount(bank, nextLevel, nextLevel === 'all' ? `Chủ đề "${bank.title}"` : `Mức ${levelOf(nextLevel).label} của chủ đề "${bank.title}"`);
+  }
+
+  function chooseLevel(nextLevel) {
+    setLevel(nextLevel);
+    if (selectedBank) {
+      fitCount(selectedBank, nextLevel, nextLevel === 'all' ? `Chủ đề "${selectedBank.title}"` : `Mức ${levelOf(nextLevel).label} của chủ đề "${selectedBank.title}"`);
     }
   }
 
@@ -434,9 +475,42 @@ export default function StudentGamesPage() {
       </div>
 
       <div className="card game-start">
+        {bankHasLevels && (
+          <div className="game-count-wrap">
+            <div className="game-count">
+              <span className="game-count-label"><span className="game-step">3</span> Mức độ</span>
+              <div className="segmented game-levels" role="group" aria-label="Mức độ câu hỏi">
+                <button
+                  type="button"
+                  className={`segmented-btn${level === 'all' ? ' is-active' : ''}`}
+                  aria-pressed={level === 'all'}
+                  onClick={() => chooseLevel('all')}
+                >
+                  Tất cả mức
+                </button>
+                {LEVELS.map((l) => {
+                  const n = selectedBank.levelCounts?.[l.id] || 0;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      className={`segmented-btn is-level-${l.id}${level === l.id ? ' is-active' : ''}`}
+                      aria-pressed={level === l.id}
+                      disabled={n === 0}
+                      title={n === 0 ? 'Chủ đề này chưa có câu ở mức này' : `${n} câu`}
+                      onClick={() => chooseLevel(l.id)}
+                    >
+                      {l.label} <span className="segmented-count">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
         <div className="game-count-wrap">
           <div className="game-count">
-            <span className="game-count-label"><span className="game-step">3</span> Số câu hỏi</span>
+            <span className="game-count-label"><span className="game-step">{bankHasLevels ? 4 : 3}</span> Số câu hỏi</span>
             <div className="segmented" role="group" aria-label="Số câu hỏi">
               {COUNT_OPTIONS.map((n) => (
                 <button
@@ -445,10 +519,10 @@ export default function StudentGamesPage() {
                   className={`segmented-btn${count === n ? ' is-active' : ''}`}
                   aria-pressed={count === n}
                   disabled={tooMany(n)}
-                  title={tooMany(n) ? `Chủ đề này chỉ có ${selectedBank.questionCount} câu` : undefined}
+                  title={tooMany(n) ? `${scopeText} chỉ có ${available} câu` : undefined}
                   onClick={() => { setCount(n); setCountNote(''); }}
                 >
-                  {n === 0 ? `Tất cả${selectedBank ? ` (${selectedBank.questionCount})` : ''}` : `${n} câu`}
+                  {n === 0 ? `Tất cả${selectedBank ? ` (${available})` : ''}` : `${n} câu`}
                 </button>
               ))}
             </div>
@@ -457,7 +531,7 @@ export default function StudentGamesPage() {
             <p className="game-count-hint" role="status" aria-live="polite">
               <UiIcon name="alert" size={15} />
               <span>
-                {countNote || `Chủ đề "${selectedBank.title}" chỉ có ${selectedBank.questionCount} câu nên không chọn được ${blockedCounts.join(' và ')} câu.`}
+                {countNote || `${scopeText} chỉ có ${available} câu nên không chọn được ${blockedCounts.join(' và ')} câu.`}
               </span>
             </p>
           )}

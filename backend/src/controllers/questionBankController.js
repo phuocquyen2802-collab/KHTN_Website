@@ -13,12 +13,19 @@ const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
 const { importExamFromDocx } = require('../services/docxImportService');
 const gameHistory = require('../services/gameHistoryService');
+const { LEVEL_IDS, normalizeLevel, countLevels } = require('../utils/questionLevel');
 
 const BANKS = 'question_banks';
 const BANK_QUESTIONS = 'bank_questions';
 const MAX_GAME_QUESTIONS = 50;
 
 const isBlank = (html) => !String(html || '').replace(/<(?!img)[^>]*>/gi, '').replace(/&nbsp;/g, ' ').trim();
+
+// Số câu theo mức độ { nb, th, vd, vdc, none } - ngân hàng tải lên trước khi
+// có tính năng này thì đếm lại từ câu hỏi (toàn bộ là "none").
+function levelCountsOf(bank) {
+  return bank.levelCounts || countLevels(dataAccess.findMany(BANK_QUESTIONS, { bankId: bank.id }));
+}
 
 function bankSummary(bank) {
   return {
@@ -27,6 +34,7 @@ function bankSummary(bank) {
     fileName: bank.fileName,
     questionCount: bank.questionCount,
     skippedCount: bank.skippedCount || 0,
+    levelCounts: levelCountsOf(bank),
     createdAt: bank.createdAt,
   };
 }
@@ -74,6 +82,8 @@ async function createBank(req, res) {
       options,
       correctAnswer: q.suggestedAnswer,
       topic: q.topic || title,
+      // Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao theo đề mục trong file Word
+      level: normalizeLevel(q.level),
       createdAt: now,
     });
   });
@@ -93,6 +103,7 @@ async function createBank(req, res) {
     fileName: String(req.body.fileName || req.file.originalname || '').slice(0, 200) || null,
     questionCount: questions.length,
     skippedCount,
+    levelCounts: countLevels(questions),
     createdBy: req.user.id,
     createdAt: now,
   };
@@ -130,7 +141,9 @@ function listGameBanks(req, res) {
   const banks = dataAccess.findAll(BANKS)
     .filter((b) => b.questionCount > 0)
     .sort((a, b) => a.title.localeCompare(b.title, 'vi'));
-  return res.json(banks.map((b) => ({ id: b.id, title: b.title, questionCount: b.questionCount })));
+  return res.json(banks.map((b) => ({
+    id: b.id, title: b.title, questionCount: b.questionCount, levelCounts: levelCountsOf(b),
+  })));
 }
 
 function shuffle(list) {
@@ -143,21 +156,30 @@ function shuffle(list) {
 }
 
 // Bắt đầu 1 lượt chơi: lấy ngẫu nhiên `count` câu (0 = tất cả), không kèm đáp án đúng.
+// `level`: chỉ lấy câu ở 1 mức độ ('nb' | 'th' | 'vd' | 'vdc'); bỏ trống = mọi mức.
 // Tạo phiên chơi để máy chủ tự ghi kết quả vào lịch sử khi chơi xong.
 function startGame(req, res) {
   const bank = dataAccess.findById(BANKS, req.params.bankId);
   if (!bank) return res.status(404).json({ message: 'Không tìm thấy ngân hàng đề' });
-  const all = dataAccess.findMany(BANK_QUESTIONS, { bankId: bank.id });
+  const level = LEVEL_IDS.includes(req.body?.level) ? req.body.level : null;
+  const all = dataAccess.findMany(BANK_QUESTIONS, { bankId: bank.id })
+    .filter((q) => !level || normalizeLevel(q.level) === level);
+  if (all.length === 0) {
+    return res.status(400).json({ message: 'Chủ đề này chưa có câu hỏi ở mức độ đã chọn' });
+  }
   const wanted = Number(req.body?.count) || 0;
   const count = Math.min(all.length, wanted > 0 ? wanted : all.length, MAX_GAME_QUESTIONS);
-  const questions = shuffle(all).slice(0, count).map((q) => ({ id: q.id, content: q.content, options: q.options }));
+  const questions = shuffle(all).slice(0, count).map((q) => ({
+    id: q.id, content: q.content, options: q.options, level: normalizeLevel(q.level),
+  }));
   const session = gameHistory.createSession({
     studentId: req.user.id,
     bank,
     questionIds: questions.map((q) => q.id),
     characterId: req.body?.characterId,
+    level,
   });
-  return res.json({ sessionId: session.id, bank: { id: bank.id, title: bank.title }, questions });
+  return res.json({ sessionId: session.id, bank: { id: bank.id, title: bank.title }, level, questions });
 }
 
 // Chấm 1 câu. Có sessionId thì ghi vào phiên chơi; trả lời xong câu cuối

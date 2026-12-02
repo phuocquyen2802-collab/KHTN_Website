@@ -6,6 +6,8 @@ import { matchesSearch } from '../utils/searchText';
 import QuestionDiagram from '../components/QuestionDiagram';
 import AiRoadmapSettings from '../components/AiRoadmapSettings';
 import { confirmDialog, toast } from '../components/Notify';
+import LevelBadge, { LevelSelect, LevelCounts } from '../components/LevelBadge';
+import { countLevels } from '../utils/questionLevel';
 import {
   FORMULA_SIZE_PRESETS,
   valignForHeightEm,
@@ -149,6 +151,8 @@ export default function ExamEditorPage() {
           correctAnswer: q.suggestedAnswer || 'A',
           tags: q.tag ? [q.tag] : (q.topic ? [q.topic] : ['Kiến thức chung']),
           difficulty: 'medium',
+          // Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (nhận từ đề mục trong file Word)
+          level: q.level || null,
           warnings: q.warnings || [],
         }));
 
@@ -175,6 +179,32 @@ export default function ExamEditorPage() {
     });
   }
 
+  // Đổi mức độ của 1 câu đã có trong đề: cập nhật ngay trên màn hình rồi lưu.
+  async function handleChangeQuestionLevel(question, newLevel) {
+    const level = newLevel || null;
+    setExam((prev) => (prev ? {
+      ...prev,
+      questions: prev.questions.map((x) => (x.id === question.id ? { ...x, level } : x)),
+    } : prev));
+    try {
+      await api.put(`/exams/${examId}/questions/${question.id}`, { level: level || '' });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Chưa lưu được mức độ, thử lại nhé');
+      setExam((prev) => (prev ? {
+        ...prev,
+        questions: prev.questions.map((x) => (x.id === question.id ? { ...x, level: question.level || null } : x)),
+      } : prev));
+    }
+  }
+
+  function updateParsedQuestionLevel(idx, newLevel) {
+    setParsedQuestions((prev) => {
+      const updated = [...prev];
+      updated[idx] = { ...updated[idx], level: newLevel || null };
+      return updated;
+    });
+  }
+
   function updateParsedQuestionAnswer(idx, newAns) {
     setParsedQuestions((prev) => {
       const updated = [...prev];
@@ -195,6 +225,7 @@ export default function ExamEditorPage() {
         correctAnswer: q.correctAnswer || 'A',
         tags: q.tags && q.tags.length > 0 ? q.tags : ['Kiến thức chung'],
         difficulty: q.difficulty || 'medium',
+        level: q.level || null,
       }));
 
       const res = await api.post(`/exams/${examId}/questions/bulk`, { questions: payload });
@@ -896,7 +927,7 @@ export default function ExamEditorPage() {
                 />
               </div>
               <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
-                Hệ thống tự động nhận diện tiêu đề chủ đề, công thức MathType và bảng đáp án.
+                Hệ thống tự động nhận diện tiêu đề chủ đề, mức độ (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao), công thức MathType và bảng đáp án.
               </small>
 
               {uploadingWord && (
@@ -934,6 +965,7 @@ export default function ExamEditorPage() {
                     <strong style={{ fontSize: 14, color: 'var(--primary)' }}>
                       Xem trước {parsedQuestions.length} câu hỏi nhận diện từ file:
                     </strong>
+                    <div style={{ marginTop: 4 }}><LevelCounts counts={countLevels(parsedQuestions)} /></div>
                     <p style={{ fontSize: 11.5, color: 'var(--text-muted)', margin: '2px 0 0 0' }}>
                       💡 Bấm vào công thức nào chưa vừa cỡ để chỉnh tay ngay tại đây, trước khi nạp vào đề
                     </p>
@@ -970,6 +1002,8 @@ export default function ExamEditorPage() {
                             onChange={(e) => updateParsedQuestionTag(idx, e.target.value)}
                             style={{ padding: '2px 8px', fontSize: 12, width: 160 }}
                           />
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>Mức độ:</span>
+                          <LevelSelect value={q.level} onChange={(v) => updateParsedQuestionLevel(idx, v)} small />
                           <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>Đáp án đúng:</span>
                           <select
                             value={q.correctAnswer || 'A'}
@@ -1173,6 +1207,11 @@ export default function ExamEditorPage() {
                             >
                               🏷️ {q.tags.join(', ')}
                             </span>
+                          )}
+                          {isEditMode ? (
+                            <LevelSelect value={q.level} onChange={(v) => handleChangeQuestionLevel(q, v)} small label="Mức độ của câu này" />
+                          ) : (
+                            <LevelBadge level={q.level} />
                           )}
                         </div>
 

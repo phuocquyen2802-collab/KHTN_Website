@@ -1,4 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
+const { normalizeLevel } = require('../utils/questionLevel');
 const dataAccess = require('../models/dataAccess');
 const { importExamFromDocx } = require('../services/docxImportService');
 
@@ -85,6 +86,8 @@ function addQuestionsBulk(req, res) {
       correctAnswer: q.correctAnswer,
       tags: q.tags,
       difficulty: q.difficulty || 'medium',
+      // Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (utils/questionLevel.js)
+      level: normalizeLevel(q.level),
       createdAt: new Date().toISOString(),
     };
     dataAccess.insert('questions', question);
