@@ -16,6 +16,7 @@ const {
   listGameBanks, startGame, checkGameAnswer, abandonGame,
 } = require('../controllers/questionBankController');
 const { listMyGameHistory, getMyGameHistoryDetail } = require('../controllers/gameHistoryController');
+const goldMine = require('../controllers/goldMineController');
 
 const router = express.Router();
 
@@ -34,6 +35,17 @@ router.get('/submissions/:submissionId', getSubmissionDetail);
 router.get('/me/weak-topics', getMyWeakTopics);
 router.get('/me/roadmaps', getMyApprovedRoadmaps);
 router.get('/me/groups', listMyGroups);
+
+// Trò chơi "Đào vàng tri thức" + bảng xếp hạng. Phải khai báo TRƯỚC các route
+// /games/:bankId/... của Đường đua (nếu không "/games/gold/start" bị hiểu là
+// bankId = "gold").
+router.get('/games/gold', goldMine.lobby);
+router.get('/games/gold/leaderboard', goldMine.leaderboard);
+router.post('/games/gold/start', goldMine.start);
+router.post('/games/gold/:sessionId/grab', goldMine.grab);
+router.post('/games/gold/:sessionId/answer', goldMine.answer);
+router.post('/games/gold/:sessionId/next', goldMine.next);
+router.post('/games/gold/:sessionId/finish', goldMine.finish);
 
 // Trò chơi "Đường đua Khoa học" từ ngân hàng đề
 router.get('/games/banks', listGameBanks);

@@ -220,8 +220,82 @@ ngay bằng tài khoản mẫu trong README.md.
   sát chất lượng; tìm học sinh không cần gõ dấu ở mọi ô tìm kiếm
 - [x] Bước 55 (mức độ câu hỏi): Nhận biết - Thông hiểu - Vận dụng - Vận dụng
   cao khi nhập đề Word (ngân hàng đề và đề thi), chơi theo mức, kết quả theo mức
+- [x] Bước 56 (trò chơi Đào vàng tri thức): thả móc trúng đá / vàng nhỏ / vàng
+  lớn / kim cương thì trả lời câu Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao
+  (5 / 25 / 100 / 200 điểm); bảng xếp hạng bục vinh danh ở trang học sinh và giáo viên
 
 ## Lịch sử cập nhật
+
+### 2026-12-02 - Trò chơi Đào vàng tri thức và bảng xếp hạng (Bước 56)
+- Đã làm gì:
+  - Trò chơi mới "Đào vàng tri thức" trong mục Trò chơi (`/student/games/dao-vang`),
+    cùng thể loại thả móc kéo vật nhưng hình vẽ tự làm bằng SVG (bãi đất nhiều lớp có
+    hoá thạch, trạm tời có nhân vật học sinh chọn, xe goòng), không chép hình của
+    trò chơi khác. Đầu trang Trò chơi có thanh chọn trò chơi (`GameTabs`): Đường
+    đua Khoa học / Đào vàng tri thức.
+  - Thể lệ theo yêu cầu: đá = câu Nhận biết (5 điểm), vàng nhỏ = Thông hiểu (25),
+    vàng lớn = Vận dụng (100), kim cương = Vận dụng cao (200). Câu hỏi lấy ngẫu
+    nhiên từ MỌI chủ đề trong ngân hàng đề theo mức độ của vật (câu chưa phân mức
+    không dùng; mức nào chưa có câu thì bãi đào không có loại vật đó).
+  - Cách chơi: móc tự đung đưa (70° mỗi bên); phím cách / mũi tên xuống / chạm vào
+    bãi đào / nút "Thả móc" để thả. Móc trúng vật thì hiện câu hỏi (chọn bằng chuột
+    hoặc phím A-D, 1-4): đúng thì kéo vật lên (đá, vàng lớn nặng nên kéo chậm, kim
+    cương nhẹ kéo nhanh), điểm cộng khi vật về tới nơi; sai thì vật vỡ, hiện đáp án
+    đúng. Mỗi màn 60 giây đào, đồng hồ dừng khi đang trả lời, khi tạm dừng (nút /
+    phím P) và khi chuyển tab. Mục tiêu điểm cộng dồn qua các màn (màn 1 khoảng 30%
+    tổng điểm bãi đào, mỗi màn sau thêm 4%, tối đa 50%); đạt mục tiêu thì sang màn
+    mới (đạt sớm có nút "Kết thúc màn"), hết giờ chưa đạt thì kết thúc lượt.
+  - Máy chủ (`backend/src/services/goldMineService.js`, `goldMineController.js`):
+    tạo bãi đào (vật không chồng nhau, nằm trong góc móc với tới), chỉ gửi câu hỏi
+    khi móc trúng và không kèm đáp án, tự chấm và cộng điểm (mỗi vật chấm 1 lần), kiểm
+    tra đủ điểm mới cho sang màn. Lượt đang chơi ở `gold_sessions`, lượt xong ở
+    `gold_results` (gọn, dùng cho bảng xếp hạng; 2 file này trong .gitignore). Bắt
+    đầu lượt mới thì lượt cũ tự kết thúc (điểm vẫn giữ); rời trang giữa chừng thì
+    trình duyệt báo kết thúc (keepalive), lượt bỏ dở quá 6 giờ tự kết thúc. Route
+    `/student/games/gold...` khai báo trước route `/games/:bankId` của Đường đua.
+  - Bảng xếp hạng: mỗi học sinh 1 dòng với lượt có điểm cao nhất (bằng điểm thì ai
+    đạt trước xếp trên), lọc Tuần này / Tháng này (theo giờ Việt Nam) / Tất cả. Bục
+    vinh danh theo hình mẫu: khối 3 xanh dương bên trái, khối 1 vàng ở giữa có vương
+    miện, khối 2 xanh lá bên phải trên dải ruy băng đỏ, hiện ảnh nhân vật, tên và
+    điểm. Học sinh xem ở sảnh trò chơi và trang kết quả (top 10 + dòng "Bạn" nếu ngoài
+    top). Giáo viên có mục menu mới "Bảng xếp hạng" (`/teacher/leaderboard`): bục
+    vinh danh, số học sinh đã chơi, tổng lượt chơi, bảng đủ mọi học sinh (điểm cao
+    nhất, màn, số lượt, tỉ lệ trả lời đúng, lần chơi gần nhất), lọc lớp, tìm tên không
+    cần dấu, bấm tên mở hồ sơ học sinh.
+  - Trang kết quả lượt đào: điểm, số màn đã qua, câu đúng, hạng, "Kết quả theo mức
+    độ", pháo giấy khi lập kỷ lục mới. Xoá học sinh thì xoá luôn điểm trò chơi này.
+  - Khung chơi tự thu nhỏ cho vừa chiều cao màn hình (laptop 1366x768 thấy trọn bãi
+    đào và nút Thả móc); đang chơi thì ẩn nút chat nổi; có giao diện tối, điện thoại,
+    tiếng Anh, giảm chuyển động. Trang hướng dẫn và dòng mô tả Ngân hàng đề ghi thêm.
+- Vì sao làm như vậy: Người dùng muốn thêm trò chơi "Đào vàng tri thức" với giao
+  diện như hình gửi kèm, mỗi loại vật ứng với 1 mức độ câu hỏi của mọi chương trong
+  ngân hàng đề, và bảng xếp hạng (tên, điểm) kiểu bục vinh danh ở cả trang học sinh
+  và giáo viên. Điểm do máy chủ chấm để bảng xếp hạng đáng tin.
+- Kiểm tra: chạy bản sao dữ liệu mẫu (cổng 5055/5175) với 3 file ngân hàng đề của
+  người dùng (mỗi file 60 câu, 20/20/10/10) và 12 học sinh thử. API: chưa có ngân
+  hàng thì báo chưa chơi được; không lộ đáp án trước khi trả lời; trả lời lại 1 vật
+  không cộng điểm 2 lần; chưa móc không trả lời được; chưa đủ điểm không sang màn;
+  phiên của bạn khác báo lượt đã kết thúc; học sinh / giáo viên không gọi được API
+  của nhau; lọc lớp xếp hạng lại đúng. Giao diện (trình duyệt tự động): thả móc trúng
+  vàng lớn trả lời đúng (đồng hồ dừng khi hỏi, điểm cộng khi vật về), trúng đá trả lời
+  sai (vật vỡ), tạm dừng, đạt mục tiêu -> qua màn 1 -> màn 2, kết thúc -> trang kết
+  quả + bảng xếp hạng; để hết 60 giây -> "Hết giờ! Chưa đạt mục tiêu"; rời trang giữa
+  lượt vẫn lưu; laptop 1366x768, điện thoại 390px, giao diện tối, tiếng Anh, trang giáo
+  viên. Không có lỗi trong console. `vite build` chạy được.
+- File nào bị ảnh hưởng: `backend/src/services/goldMineService.js` (mới),
+  `backend/src/controllers/goldMineController.js` (mới), `backend/src/routes/studentRoutes.js`,
+  `backend/src/routes/teacherRoutes.js`, `backend/src/controllers/studentAccountController.js`,
+  `frontend/src/utils/goldMine.js` (mới), `frontend/src/components/GoldMineArt.jsx` (mới),
+  `frontend/src/components/GoldMineGame.jsx` (mới), `frontend/src/components/GoldLeaderboard.jsx` (mới),
+  `frontend/src/components/GameTabs.jsx` (mới), `frontend/src/pages/StudentGoldMinePage.jsx` (mới),
+  `frontend/src/pages/TeacherLeaderboardPage.jsx` (mới), `frontend/src/pages/StudentGamesPage.jsx`,
+  `frontend/src/pages/TeacherQuestionBanksPage.jsx`, `frontend/src/App.jsx`,
+  `frontend/src/components/Sidebar.jsx`, `frontend/src/components/UiIcon.jsx`,
+  `frontend/src/index.css`, `frontend/src/i18n/uiEnglish.js`,
+  `frontend/public/huong-dan-su-dung.html`, `.gitignore`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`). Ngân hàng đề tải lên
+  trước Bước 55 chưa có mức độ nên không dùng được cho trò chơi này: tải lại file.
 
 ### 2026-12-02 - Phân biệt mức độ Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (Bước 55)
 - Đã làm gì:

@@ -50,6 +50,9 @@ data/password_resets.json
 # Lịch sử chơi và lượt chơi đang dở của học sinh: dữ liệu lúc chạy
 data/game_history.json
 data/game_sessions.json
+# Trò chơi Đào vàng tri thức: lượt đang chơi và điểm của học sinh
+data/gold_sessions.json
+data/gold_results.json
 temp/
 tmp/
 

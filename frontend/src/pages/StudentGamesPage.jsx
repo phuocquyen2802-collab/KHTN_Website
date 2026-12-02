@@ -9,6 +9,7 @@ import Celebration from '../components/Celebration';
 import { confirmDialog, toast } from '../components/Notify';
 import { renderMath } from '../utils/mathRender';
 import { EmptyBuddy } from '../components/Buddy';
+import GameTabs from '../components/GameTabs';
 
 // Trò chơi "Đường đua Khoa học": chọn chủ đề (ngân hàng đề giáo viên tải lên)
 // và nhân vật; mỗi câu trả lời đúng nhân vật vui vẻ tiến 1 bước về đích, sai
@@ -411,7 +412,7 @@ export default function StudentGamesPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Trò chơi</h1>
-          <p className="page-subtitle">Đường đua Khoa học: trả lời đúng để đưa nhân vật của bạn về đích</p>
+          <p className="page-subtitle">Chọn trò chơi rồi trả lời đúng để ghi điểm</p>
         </div>
         <div className="header-actions">
           <Link to="/student/games/history" className="btn secondary">
@@ -419,6 +420,8 @@ export default function StudentGamesPage() {
           </Link>
         </div>
       </div>
+
+      <GameTabs />
 
       <div className="card">
         <div className="card-header">

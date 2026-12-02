@@ -26,6 +26,8 @@ import TeacherQuestionBanksPage from './pages/TeacherQuestionBanksPage';
 import StudentGamesPage from './pages/StudentGamesPage';
 import StudentGameHistoryPage from './pages/StudentGameHistoryPage';
 import GameHistoryDetailPage from './pages/GameHistoryDetailPage';
+import StudentGoldMinePage from './pages/StudentGoldMinePage';
+import TeacherLeaderboardPage from './pages/TeacherLeaderboardPage';
 
 export default function App() {
   return (
@@ -131,6 +133,14 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/teacher/leaderboard"
+        element={
+          <ProtectedRoute role="teacher">
+            <TeacherLeaderboardPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Student Routes */}
       <Route
@@ -195,6 +205,14 @@ export default function App() {
         element={
           <ProtectedRoute role="student">
             <StudentGamesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/games/dao-vang"
+        element={
+          <ProtectedRoute role="student">
+            <StudentGoldMinePage />
           </ProtectedRoute>
         }
       />

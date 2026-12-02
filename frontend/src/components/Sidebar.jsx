@@ -86,6 +86,13 @@ const ICONS = {
       <circle cx="18" cy="13.8" r="1" fill="currentColor" />
     </>
   ),
+  trophy: (
+    <>
+      <path d="M8 4h8v5.5a4 4 0 0 1-8 0Z" />
+      <path d="M8 6H5.2a2.8 2.8 0 0 0 3 3.6M16 6h2.8a2.8 2.8 0 0 1-3 3.6" />
+      <path d="M12 13.5V17M8.5 20.5h7M9.5 17h5v3.5h-5z" />
+    </>
+  ),
   guide: (
     <>
       <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5Z" />
@@ -139,6 +146,7 @@ const TEACHER_MENU = [
   { to: '/teacher/analytics', icon: 'analytics', label: 'Giám sát chất lượng' },
   { to: '/teacher/score-stats', icon: 'scores', label: 'Thống kê điểm số' },
   { to: '/teacher/question-banks', icon: 'bank', label: 'Ngân hàng đề' },
+  { to: '/teacher/leaderboard', icon: 'trophy', label: 'Bảng xếp hạng' },
   { to: '/teacher/ai-assistant', icon: 'ai', label: 'Trợ lý AI Gemini' },
 ];
 

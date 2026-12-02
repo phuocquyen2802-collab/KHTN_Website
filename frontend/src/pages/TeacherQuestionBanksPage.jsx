@@ -7,7 +7,8 @@ import LevelBadge, { LevelCounts } from '../components/LevelBadge';
 import { LEVELS, countLevels, hasLevels } from '../utils/questionLevel';
 
 // Ngân hàng đề: giáo viên tải nhiều file Word, mỗi file đặt 1 tên chủ đề.
-// Câu hỏi trong đó dùng cho trò chơi "Đường đua Khoa học" của học sinh.
+// Câu hỏi trong đó dùng cho trò chơi "Đường đua Khoa học" và "Đào vàng tri thức"
+// (lấy câu theo mức độ từ mọi chủ đề) của học sinh.
 
 // Gợi ý tên chủ đề từ tên file: "Luc_day_Archimedes-8A.docx" -> "Luc day Archimedes 8A"
 function topicFromFileName(name) {
@@ -181,7 +182,7 @@ export default function TeacherQuestionBanksPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Ngân hàng đề</h1>
-          <p className="page-subtitle">Tải đề Word theo từng chủ đề để học sinh luyện tập qua trò chơi Đường đua Khoa học</p>
+          <p className="page-subtitle">Tải đề Word theo từng chủ đề để học sinh luyện tập qua trò chơi Đường đua Khoa học và Đào vàng tri thức</p>
         </div>
       </div>
 

@@ -19,6 +19,7 @@ const {
   listBanks, createBank, renameBank, deleteBank, getBankQuestions,
 } = require('../controllers/questionBankController');
 const { listStudentGameHistory, getStudentGameHistoryDetail } = require('../controllers/gameHistoryController');
+const { teacherLeaderboard } = require('../controllers/goldMineController');
 
 const router = express.Router();
 
@@ -56,5 +57,8 @@ router.post('/question-banks', bankUpload.single('file'), createBank);
 router.put('/question-banks/:bankId', renameBank);
 router.delete('/question-banks/:bankId', deleteBank);
 router.get('/question-banks/:bankId/questions', getBankQuestions);
+
+// Bảng xếp hạng trò chơi "Đào vàng tri thức"
+router.get('/games/gold/leaderboard', teacherLeaderboard);
 
 module.exports = router;

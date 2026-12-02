@@ -8,6 +8,7 @@ const dataAccess = require('../models/dataAccess');
 const { encryptPassword, decryptPassword } = require('../utils/passwordVault');
 const loginGuard = require('../services/loginGuard');
 const gameHistory = require('../services/gameHistoryService');
+const goldMine = require('../services/goldMineService');
 const { EMAIL_RE } = require('./passwordResetController');
 const { MIN_PASSWORD_LENGTH, mustChangePassword, generatePassword } = require('../utils/passwordPolicy');
 const {
@@ -233,6 +234,7 @@ function deleteStudent(req, res) {
     .forEach((record) => dataAccess.removeById('generated_exercises', record.id));
 
   gameHistory.removeStudentData(student.id);
+  goldMine.removeStudentData(student.id);
 
   dataAccess.findAll('exams').forEach((exam) => {
     if (exam.assignedTo.includes(student.id)) {
