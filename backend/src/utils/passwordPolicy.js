@@ -1,4 +1,4 @@
-// Quy định mật khẩu của học sinh.
+// Quy định mật khẩu.
 //
 // Mật khẩu do giáo viên đặt (tạo tài khoản, nhập từ Excel, đặt lại) là mật
 // khẩu tạm: giáo viên xem được và thường gửi cho cả lớp. Vì vậy học sinh PHẢI
@@ -6,13 +6,20 @@
 // Cờ passwordChangedByStudent = true khi học sinh tự đổi (trang đổi mật khẩu,
 // Cài đặt hoặc link khôi phục qua email); giáo viên đặt lại thì về false.
 // Tài khoản cũ chưa có cờ này cũng phải đổi.
+//
+// Giáo viên: tài khoản do giáo viên quản trị tạo hoặc đặt lại mật khẩu mang
+// cờ passwordSetByAdmin = true, cũng phải đổi mật khẩu ở lần đăng nhập tới.
+// Tài khoản giáo viên không có cờ này (VD tài khoản chính) không bị bắt đổi.
 
 const crypto = require('crypto');
 
 const MIN_PASSWORD_LENGTH = 6;
 
 function mustChangePassword(user) {
-  return Boolean(user && user.role === 'student' && !user.passwordChangedByStudent);
+  if (!user) return false;
+  if (user.role === 'student') return !user.passwordChangedByStudent;
+  if (user.role === 'teacher') return user.passwordSetByAdmin === true;
+  return false;
 }
 
 // Mật khẩu ngẫu nhiên 8 ký tự, bỏ các ký tự dễ nhầm (0/O, 1/l/I) - giống

@@ -31,6 +31,14 @@ const ICONS = {
       <path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" />
     </>
   ),
+  teacherAccounts: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="9" cy="10.5" r="2.4" />
+      <path d="M5.4 16.5a3.7 3.7 0 0 1 7.2 0" />
+      <path d="M14.5 9.5h4M14.5 13h3" />
+    </>
+  ),
   analytics: (
     <>
       <path d="M3.5 3.5v17h17" />
@@ -142,6 +150,8 @@ function Icon({ name }) {
 const TEACHER_MENU = [
   { to: '/announcements', icon: 'announcements', label: 'Thông tin chung' },
   { to: '/teacher', icon: 'students', label: 'Quản lý học sinh', end: true },
+  // Chỉ tài khoản quản trị (giáo viên chính) thấy - xem backend/src/utils/teacherAdmin.js
+  { to: '/teacher/accounts', icon: 'teacherAccounts', label: 'Tài khoản giáo viên', adminOnly: true },
   { to: '/teacher/exams', icon: 'exams', label: 'Quản lý bài tập' },
   { to: '/teacher/analytics', icon: 'analytics', label: 'Giám sát chất lượng' },
   { to: '/teacher/score-stats', icon: 'scores', label: 'Thống kê điểm số' },
@@ -192,7 +202,7 @@ export default function Sidebar() {
   const closeMenu = () => setMenuOpen(false);
 
   const isTeacher = user.role === 'teacher';
-  const menu = isTeacher ? TEACHER_MENU : STUDENT_MENU;
+  const menu = (isTeacher ? TEACHER_MENU : STUDENT_MENU).filter((item) => !item.adminOnly || user.isAdmin);
 
   async function handleLogout() {
     await logout();
@@ -265,7 +275,7 @@ export default function Sidebar() {
           <div className="sidebar-user-info">
             <div className="sidebar-user-name" title={user.name}>{user.name}</div>
             <div className="sidebar-user-role">
-              {isTeacher ? 'Giáo viên' : (user.className ? `Lớp ${user.className}` : 'Học sinh')}
+              {isTeacher ? (user.isAdmin ? 'Giáo viên · Quản trị' : 'Giáo viên') : (user.className ? `Lớp ${user.className}` : 'Học sinh')}
             </div>
           </div>
         </div>

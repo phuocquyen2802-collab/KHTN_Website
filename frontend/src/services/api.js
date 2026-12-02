@@ -28,6 +28,8 @@ api.interceptors.request.use((config) => {
 // Tài khoản bị giáo viên xoá (máy chủ trả mã ACCOUNT_DELETED): đăng xuất
 // ngay, về trang đăng nhập và báo lý do. Trang có tín hiệu "đang online" gửi
 // lên mỗi 15 giây (ChatWidget) nên kể cả đang ngồi yên cũng bị đăng xuất sớm.
+let redirectingToLogin = false;
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -47,8 +49,9 @@ api.interceptors.response.use(
         }
         // Trang làm bài đang chặn rời trang (beforeunload) - cho phép đi luôn.
         window.__miForceNavigation = true;
+        redirectingToLogin = true;
         if (window.location.pathname !== '/login') window.location.replace('/login');
-      } else if (window.location.pathname !== '/' && window.location.pathname !== '/login') {
+      } else if (!redirectingToLogin && window.location.pathname !== '/' && window.location.pathname !== '/login') {
         window.location.href = '/';
       }
     }

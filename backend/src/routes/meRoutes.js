@@ -5,6 +5,7 @@ const { changePassword, updateRecoveryEmail } = require('../controllers/authCont
 const { recoveryAddressOf } = require('../controllers/passwordResetController');
 const dataAccess = require('../models/dataAccess');
 const { mustChangePassword } = require('../utils/passwordPolicy');
+const { checkTeacherAdmin } = require('../utils/teacherAdmin');
 
 const router = express.Router();
 
@@ -24,6 +25,7 @@ router.get('/', verifyToken, (req, res) => {
     // Email thực sự nhận link khôi phục (tên đăng nhập là email thì dùng luôn).
     effectiveRecoveryEmail: recoveryAddressOf(user),
     mustChangePassword: mustChangePassword(user),
+    isAdmin: checkTeacherAdmin(user),
   });
 });
 

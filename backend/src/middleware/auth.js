@@ -3,6 +3,7 @@
 const jwt = require('jsonwebtoken');
 const dataAccess = require('../models/dataAccess');
 const { mustChangePassword, allowedWhileMustChange } = require('../utils/passwordPolicy');
+const { checkTeacherAdmin } = require('../utils/teacherAdmin');
 
 // Kiểm tra token JWT gửi kèm header Authorization: Bearer <token>
 function verifyToken(req, res, next) {
@@ -51,4 +52,14 @@ function requireRole(...allowedRoles) {
   };
 }
 
-module.exports = { verifyToken, requireRole };
+// Chỉ tài khoản giáo viên quản trị (giáo viên chính) - dùng sau verifyToken.
+// Xem utils/teacherAdmin.js.
+function requireTeacherAdmin(req, res, next) {
+  const user = req.user ? dataAccess.findById('users', req.user.id) : null;
+  if (!checkTeacherAdmin(user)) {
+    return res.status(403).json({ message: 'Chỉ tài khoản quản trị (giáo viên chính) mới quản lý được tài khoản giáo viên' });
+  }
+  return next();
+}
+
+module.exports = { verifyToken, requireRole, requireTeacherAdmin };

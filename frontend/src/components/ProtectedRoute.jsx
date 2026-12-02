@@ -11,9 +11,11 @@ export default function ProtectedRoute({ role, children }) {
   const location = useLocation();
 
   if (!user) return <Navigate to="/" replace />;
-  // Học sinh phải đổi mật khẩu giáo viên cấp trước khi dùng website. Trừ trang
-  // đang làm bài: để em nộp xong bài dở (máy chủ vẫn cho nộp), rồi mới chuyển.
-  if (user.mustChangePassword && user.role === 'student' && !location.pathname.startsWith('/student/exams/')) {
+  // Còn dùng mật khẩu tạm (học sinh: giáo viên cấp; giáo viên: quản trị viên
+  // cấp) thì phải đổi trước khi dùng website. Trừ trang học sinh đang làm bài:
+  // để em nộp xong bài dở (máy chủ vẫn cho nộp), rồi mới chuyển.
+  const doingExam = user.role === 'student' && location.pathname.startsWith('/student/exams/');
+  if (user.mustChangePassword && !doingExam) {
     return <Navigate to="/doi-mat-khau" replace />;
   }
   if (role && user.role !== role) {

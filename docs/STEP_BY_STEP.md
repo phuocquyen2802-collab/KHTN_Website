@@ -223,8 +223,69 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 56 (trò chơi Đào vàng tri thức): thả móc trúng đá / vàng nhỏ / vàng
   lớn / kim cương thì trả lời câu Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao
   (5 / 25 / 100 / 200 điểm); bảng xếp hạng bục vinh danh ở trang học sinh và giáo viên
+- [x] Bước 57 (tài khoản giáo viên): tài khoản chính nguyenkimchi là quản trị,
+  thêm / sửa / đặt lại mật khẩu / xoá tài khoản giáo viên khác; đóng API tự đăng ký
 
 ## Lịch sử cập nhật
+
+### 2026-12-02 - Tài khoản giáo viên: quản trị viên thêm, sửa, xoá (Bước 57)
+- Đã làm gì:
+  - Quyền quản trị (`backend/src/utils/teacherAdmin.js`): cờ `isAdmin: true` trên tài
+    khoản. Dữ liệu cũ chưa ai có cờ thì tài khoản giáo viên đầu tiên (u-teacher-1 =
+    nguyenkimchi, không có thì giáo viên tạo sớm nhất) tự thành quản trị lúc máy chủ
+    khởi động (và lúc đăng nhập / gọi API quản trị). Đăng nhập và `/api/me` trả về
+    `isAdmin`; middleware `requireTeacherAdmin` chặn giáo viên thường, học sinh.
+  - Mục mới "Tài khoản giáo viên" (`/teacher/accounts`, chỉ quản trị viên thấy trên
+    menu; menu ghi "Giáo viên · Quản trị"): danh sách giáo viên (tài khoản, email khôi
+    phục, trạng thái "Chờ đổi mật khẩu" / "Đang hoạt động", số đề thi / nhóm / thông báo
+    đã tạo, lần đăng nhập gần nhất), tìm không cần dấu; thêm giáo viên (tài khoản tự
+    tạo từ họ tên - để trống thì máy chủ tự tạo, tránh trùng cả với học sinh; mật khẩu
+    tạm tự tạo; email khôi phục không bắt buộc), sau khi tạo hiện tài khoản + mật khẩu
+    kèm nút Sao chép (có đường dẫn trang đăng nhập); sửa họ tên / tài khoản / email
+    khôi phục (kể cả của chính mình); đặt lại mật khẩu (mở khoá luôn nếu đang bị khoá);
+    xoá (không xoá được tài khoản quản trị / chính mình).
+  - Mật khẩu giáo viên do quản trị viên đặt là mật khẩu tạm, chỉ hiện 1 lần (máy chủ
+    không lưu bản xem lại được như của học sinh). Cờ `passwordSetByAdmin` -> giáo viên
+    phải đổi mật khẩu ở lần đăng nhập tới (màn hình đổi mật khẩu bắt buộc có lời nhắn
+    riêng cho giáo viên, đổi xong vào trang giáo viên); tự đổi trong Cài đặt hoặc qua
+    email thì bỏ cờ. Tài khoản giáo viên cũ không bị bắt đổi.
+  - Xoá giáo viên: đề thi (kể cả đề luyện tập AI), nhóm học sinh, ngân hàng đề và thông
+    báo của giáo viên đó chuyển sang tài khoản quản trị viên đang xoá (học sinh không mất
+    đề đã giao, kết quả, lộ trình); hộp xác nhận ghi rõ số dữ liệu sẽ chuyển. Giáo viên
+    bị xoá đang đăng nhập thì bị đăng xuất, trang đăng nhập báo tài khoản đã bị xoá.
+    `dataAccess.updateMany` sửa nhiều dòng trong 1 lần ghi file.
+  - Bảo mật: đóng `POST /api/auth/register` (trước đây ai gọi API này cũng tự tạo được
+    tài khoản giáo viên dù trang đăng ký đã ẩn). Sửa lỗi nhỏ: nhiều yêu cầu cùng bị 401
+    khi tài khoản bị xoá không còn chuyển nhầm về trang giới thiệu.
+  - Trang hướng dẫn, bản dịch tiếng Anh ghi thêm.
+- Vì sao làm như vậy: Người dùng muốn tài khoản nguyenkimchi tạo được thêm tài khoản
+  giáo viên, có mục "Tài khoản giáo viên" để thêm, xoá, sửa.
+- Kiểm tra: máy chủ thử (bản sao dữ liệu): khởi động thì nguyenkimchi được gắn quyền
+  quản trị; 39 kiểm tra API đều đạt (đăng ký công khai bị chặn; tạo tài khoản tự từ họ
+  tên, trùng học sinh thì báo hoặc tự thêm số; tài khoản / mật khẩu / email sai bị báo;
+  giáo viên mới bị chặn tới khi đổi mật khẩu, không dùng lại mật khẩu cũ; giáo viên
+  thường và học sinh không gọi được API quản trị; sửa tài khoản rồi đăng nhập bằng tài
+  khoản mới; đặt lại mật khẩu thì mật khẩu cũ hết dùng và lại phải đổi; quản trị viên
+  không tự xoá; xoá giáo viên thì đề / nhóm / thông báo chuyển sang quản trị viên và
+  phiên của giáo viên đó bị đăng xuất). Giao diện (trình duyệt tự động): menu và trang
+  của quản trị viên, thêm -> hộp tài khoản + mật khẩu, sửa, đặt lại mật khẩu, hộp xác
+  nhận xoá; giáo viên mới đăng nhập bằng form -> màn hình đổi mật khẩu -> trang giáo
+  viên (không có mục quản trị, mở thẳng đường dẫn thì báo không có quyền); xoá -> bị
+  đăng xuất về trang đăng nhập có lời báo; tiếng Anh. Không lỗi console; `vite build` chạy.
+- File nào bị ảnh hưởng: `backend/src/utils/teacherAdmin.js` (mới),
+  `backend/src/controllers/teacherAccountController.js` (mới), `backend/src/middleware/auth.js`,
+  `backend/src/utils/passwordPolicy.js`, `backend/src/controllers/authController.js`,
+  `backend/src/controllers/passwordResetController.js`, `backend/src/routes/meRoutes.js`,
+  `backend/src/routes/teacherRoutes.js`, `backend/src/models/dataAccess.js`, `backend/src/server.js`,
+  `frontend/src/pages/TeacherAccountsPage.jsx` (mới), `frontend/src/App.jsx`,
+  `frontend/src/components/Sidebar.jsx`, `frontend/src/components/ProtectedRoute.jsx`,
+  `frontend/src/context/AuthContext.jsx`, `frontend/src/pages/ForcePasswordChangePage.jsx`,
+  `frontend/src/services/api.js`, `frontend/src/i18n/publicText.js`, `frontend/src/i18n/uiEnglish.js`,
+  `frontend/src/index.css`, `frontend/public/huong-dan-su-dung.html`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`), đăng nhập nguyenkimchi
+  mở "Tài khoản giáo viên" kiểm tra danh sách: nếu có tài khoản giáo viên lạ (có thể
+  được tạo qua API đăng ký cũ) thì xoá.
 
 ### 2026-12-02 - Trò chơi Đào vàng tri thức và bảng xếp hạng (Bước 56)
 - Đã làm gì:

@@ -1046,6 +1046,55 @@ export const EXACT = {
   'Chơi lại': 'Play again',
   'Xem lại các câu sai': 'Review wrong answers',
 
+  // ---- Tài khoản giáo viên (giáo viên quản trị) ----
+  'Tài khoản giáo viên': 'Teacher accounts',
+  'Thêm, sửa, đặt lại mật khẩu và xoá tài khoản cho các giáo viên cùng dạy': 'Add, edit, reset passwords for and delete your fellow teachers\' accounts',
+  'Thêm giáo viên': 'Add teacher',
+  'Chỉ tài khoản quản trị (bạn) thấy mục này. Giáo viên mới đăng nhập bằng tài khoản và mật khẩu bạn cấp, lần đầu phải đổi sang mật khẩu riêng. Mỗi giáo viên có đề thi và nhóm học sinh riêng; danh sách học sinh, ngân hàng đề, thông báo và bảng xếp hạng dùng chung.': 'Only the admin account (you) sees this section. New teachers sign in with the username and password you give them and must switch to their own password the first time. Each teacher has their own tests and student groups; the student list, question bank, announcements and leaderboard are shared.',
+  'Danh sách giáo viên': 'Teachers',
+  'Tìm giáo viên theo tên hoặc tài khoản': 'Search teachers by name or username',
+  'Email khôi phục': 'Recovery email',
+  'Dữ liệu đã tạo': 'Created content',
+  'Đã tạo': 'Created',
+  'Đăng nhập gần nhất': 'Last sign-in',
+  'Quản trị': 'Admin',
+  'Tạo ngày': 'Created',
+  'Chờ đổi mật khẩu': 'Waiting for password change',
+  'Giáo viên chưa đăng nhập để đổi mật khẩu tạm': 'The teacher has not signed in to change the temporary password yet',
+  'Chưa đăng nhập': 'Never signed in',
+  'Đổi mật khẩu của bạn trong Cài đặt': 'Change your password in Settings',
+  'Không thể xoá tài khoản quản trị': 'The admin account cannot be deleted',
+  'Chưa có tài khoản giáo viên nào.': 'No teacher accounts yet.',
+  'Chưa có giáo viên nào khác. Bấm': 'There are no other teachers yet. Click',
+  'để tạo tài khoản cho đồng nghiệp.': 'to create an account for a colleague.',
+  'Tạo tài khoản đăng nhập cho giáo viên cùng dạy': 'Create a sign-in account for a fellow teacher',
+  'Sửa tài khoản giáo viên': 'Edit teacher account',
+  'Đổi tài khoản thì giáo viên đăng nhập bằng tài khoản mới (mật khẩu giữ nguyên).': 'If you change the username, the teacher signs in with the new one (the password stays the same).',
+  'Giáo viên quên mật khẩu sẽ nhận đường dẫn đặt lại qua email này.': 'If the teacher forgets the password, a reset link is sent to this email.',
+  'Mật khẩu tạm': 'Temporary password',
+  'Lần đăng nhập đầu, giáo viên phải đổi sang mật khẩu riêng.': 'At first sign-in, the teacher must switch to their own password.',
+  'Tạo tài khoản': 'Create account',
+  'Đã tạo tài khoản giáo viên': 'Teacher account created',
+  'Gửi tài khoản và mật khẩu này cho giáo viên (mật khẩu chỉ hiện lần này). Lần đăng nhập đầu, giáo viên sẽ phải đổi sang mật khẩu riêng.': 'Send this username and password to the teacher (the password is shown only this once). At first sign-in, the teacher must switch to their own password.',
+  'Mật khẩu cũ sẽ không dùng được nữa. Giáo viên đăng nhập bằng mật khẩu này rồi bắt buộc đổi sang mật khẩu riêng.': 'The old password will stop working. The teacher signs in with this password and must then switch to their own.',
+  'Gửi mật khẩu này cho giáo viên. Khi đăng nhập, giáo viên sẽ phải đặt mật khẩu mới của riêng mình. Nếu tài khoản đang bị khoá do nhập sai nhiều lần thì cũng đã được mở khoá.': 'Send this password to the teacher. When signing in, the teacher must set a new password of their own. If the account was locked after too many wrong attempts, it has been unlocked too.',
+  'Nhập họ và tên giáo viên': 'Enter the teacher\'s full name',
+  'Không tạo được tài khoản': 'Could not create the account',
+  'Không lưu được thay đổi': 'Could not save the changes',
+  'Không tải được danh sách giáo viên': 'Could not load the teacher list',
+  'Không xoá được tài khoản': 'Could not delete the account',
+  'Chỉ tài khoản quản trị (giáo viên chính) mới quản lý được tài khoản giáo viên.': 'Only the admin account (the main teacher) can manage teacher accounts.',
+  'Chỉ tài khoản quản trị (giáo viên chính) mới quản lý được tài khoản giáo viên': 'Only the admin account (the main teacher) can manage teacher accounts',
+  'Giáo viên · Quản trị': 'Teacher · Admin',
+  'Không thể xoá tài khoản bạn đang dùng': 'You cannot delete the account you are using',
+  'Đổi mật khẩu của chính bạn trong mục Cài đặt': 'Change your own password in Settings',
+  'Không tìm thấy tài khoản giáo viên': 'Teacher account not found',
+  'Họ và tên không được để trống': 'The full name cannot be empty',
+  'Tài khoản không được để trống': 'The username cannot be empty',
+  'Họ tên phải có chữ cái để tạo tài khoản': 'The name must contain letters to create a username',
+  'Tài khoản này đã có người dùng, hãy chọn tài khoản khác': 'This username is already taken, please choose another',
+  'Tài khoản chỉ gồm chữ không dấu và số (VD: nguyenvanan)': 'The username may only contain plain letters and numbers (e.g. nguyenvanan)',
+
   // ---- Trò chơi Đào vàng tri thức + bảng xếp hạng ----
   'Chọn trò chơi': 'Choose a game',
   'Chọn trò chơi rồi trả lời đúng để ghi điểm': 'Choose a game, then answer correctly to score',
@@ -1333,6 +1382,20 @@ export const EXACT = {
 const t = (s) => (Object.prototype.hasOwnProperty.call(EXACT, s) ? EXACT[s] : s);
 const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 
+// "3 đề thi, 1 nhóm học sinh" -> "3 tests, 1 student group" (trang Tài khoản giáo viên).
+const OWNED_WORDS = {
+  'đề thi': ['test', 'tests'],
+  'nhóm': ['group', 'groups'],
+  'nhóm học sinh': ['student group', 'student groups'],
+  'ngân hàng đề': ['question bank', 'question banks'],
+  'thông báo': ['announcement', 'announcements'],
+};
+const ownedEn = (text, sep = ', ') => String(text).split(sep).map((part) => {
+  const m = /^(\d+) (.+)$/.exec(part);
+  const words = m && OWNED_WORDS[m[2]];
+  return words ? plural(m[1], words[0], words[1]) : part;
+}).join(sep);
+
 // [biểu thức chính quy, chuỗi thay thế hoặc hàm]. Thứ tự quan trọng: mẫu cụ
 // thể đặt trước mẫu chung.
 export const PATTERNS = [
@@ -1352,6 +1415,19 @@ export const PATTERNS = [
   [/^Hoạt động (\d+)([hd]) trước$/, 'Active $1$2 ago'],
   [/^Hoạt động (.+)$/, (m, x) => `Active ${t(x)}`],
 
+  // Tài khoản giáo viên
+  [/^Sửa tài khoản (.+)$/, 'Edit account $1'],
+  [/^Xoá tài khoản (.+)$/, 'Delete account $1'],
+  [/^Đã lưu thông tin (.+)\.$/, 'Saved the details of $1.'],
+  [/^Xoá tài khoản giáo viên "(.+)"\?$/, 'Delete the teacher account "$1"?'],
+  [/^Không có giáo viên nào khớp “(.*)”\.$/, 'No teacher matches “$1”.'],
+  [/^\d+ (?:đề thi|nhóm học sinh|ngân hàng đề|thông báo)(?:, \d+ (?:đề thi|nhóm học sinh|ngân hàng đề|thông báo))*$/, (m) => ownedEn(m)],
+  [/^\d+ (?:đề thi|nhóm|thông báo)(?: · \d+ (?:đề thi|nhóm|thông báo))*$/, (m) => ownedEn(m, ' · ')],
+  [/^Tạo ngày (.+)$/, 'Created $1'],
+  [/^(.+) sẽ không đăng nhập được nữa\. Dữ liệu giáo viên này đã tạo \((.+)\) sẽ chuyển sang tài khoản của bạn, học sinh không mất bài\.$/, (m, name, owned) => `${name} will no longer be able to sign in. Everything this teacher created (${ownedEn(owned)}) will move to your account, so students lose nothing.`],
+  [/^(.+) sẽ không đăng nhập được nữa\. Giáo viên này chưa tạo đề thi, nhóm học sinh hay thông báo nào\.$/, '$1 will no longer be able to sign in. This teacher has not created any tests, student groups or announcements.'],
+  [/^Đã xoá tài khoản (.+) và chuyển (.+) sang tài khoản của bạn\.$/, (m, name, owned) => `Deleted ${name}'s account and moved ${ownedEn(owned)} to your account.`],
+  [/^Đã xoá tài khoản (.+)\.$/, 'Deleted $1\'s account.'],
   // Trò chơi Đào vàng tri thức
   [/^Lớp (.+) · Màn (\d+)$/, 'Class $1 · Round $2'],
   [/^Màn (\d+)$/, 'Round $1'],

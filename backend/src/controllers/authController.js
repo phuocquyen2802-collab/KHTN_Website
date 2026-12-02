@@ -1,54 +1,23 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
 const loginGuard = require('../services/loginGuard');
 const { EMAIL_RE } = require('./passwordResetController');
 const { MIN_PASSWORD_LENGTH, mustChangePassword } = require('../utils/passwordPolicy');
 const { findUserByAccount } = require('../utils/accountName');
+const { checkTeacherAdmin } = require('../utils/teacherAdmin');
 
 const SALT_ROUNDS = 10;
 
-// Đăng ký tài khoản GIÁO VIÊN qua trang công khai. Tài khoản học sinh KHÔNG
-// được tự đăng ký ở đây - phải do giáo viên tạo (xem studentAccountController.js),
-// để giáo viên kiểm soát được ai thuộc lớp mình và tránh học sinh tự tạo
-// nhiều tài khoản ảo.
-async function register(req, res) {
-  const { name, email, password } = req.body;
-
-  if (!name || !email || !password) {
-    return res.status(400).json({ message: 'Thiếu thông tin bắt buộc (name, email, password)' });
-  }
-  if (req.body.role && req.body.role !== 'teacher') {
-    return res.status(403).json({
-      message: 'Không thể tự đăng ký tài khoản học sinh. Vui lòng liên hệ giáo viên để được cấp tài khoản.',
-    });
-  }
-
-  const existing = dataAccess.findOne('users', { email });
-  if (existing) {
-    return res.status(409).json({ message: 'Email đã được sử dụng' });
-  }
-
-  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = {
-    id: `u-${uuidv4()}`,
-    name,
-    email,
-    passwordHash,
-    role: 'teacher',
-    className: null,
-    createdAt: new Date().toISOString(),
-  };
-
-  dataAccess.insert('users', user);
-
-  return res.status(201).json({
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    className: user.className,
+// Không tự đăng ký tài khoản qua trang công khai nữa. Trước đây ai gọi được
+// API này cũng tự tạo được tài khoản GIÁO VIÊN (xem được dữ liệu cả lớp).
+// Nay tài khoản giáo viên do giáo viên quản trị tạo trong mục "Tài khoản giáo
+// viên" (teacherAccountController.js), tài khoản học sinh do giáo viên tạo
+// (studentAccountController.js).
+function register(req, res) {
+  return res.status(403).json({
+    code: 'REGISTER_CLOSED',
+    message: 'Không tự đăng ký được tài khoản. Tài khoản giáo viên do giáo viên quản trị tạo, tài khoản học sinh do giáo viên tạo.',
   });
 }
 
@@ -104,8 +73,11 @@ async function login(req, res) {
       role: user.role,
       className: user.className,
       lastActiveAt: nowIso,
-      // Học sinh còn dùng mật khẩu giáo viên đặt: giao diện mở màn hình đổi mật khẩu.
+      // Còn dùng mật khẩu tạm (học sinh: giáo viên đặt; giáo viên: quản trị viên
+      // đặt): giao diện mở màn hình đổi mật khẩu.
       mustChangePassword: mustChangePassword(user),
+      // Giáo viên quản trị: thấy mục "Tài khoản giáo viên" (utils/teacherAdmin.js).
+      isAdmin: checkTeacherAdmin(user),
     },
   });
 }
@@ -145,6 +117,11 @@ async function changePassword(req, res) {
   if (user.role === 'student') {
     changes.passwordEnc = null;
     changes.passwordChangedByStudent = true;
+    changes.passwordChangedAt = new Date().toISOString();
+  }
+  // Giáo viên đổi xong mật khẩu tạm do quản trị viên cấp.
+  if (user.role === 'teacher' && user.passwordSetByAdmin) {
+    changes.passwordSetByAdmin = false;
     changes.passwordChangedAt = new Date().toISOString();
   }
   const updated = dataAccess.updateById('users', user.id, changes);

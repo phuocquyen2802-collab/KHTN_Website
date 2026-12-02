@@ -148,6 +148,8 @@ async function resetPassword(req, res) {
     changes.passwordEnc = null;
     changes.passwordChangedByStudent = true;
   }
+  // Giáo viên tự đặt mật khẩu qua email: không còn là mật khẩu tạm của quản trị viên.
+  if (user.role === 'teacher') changes.passwordSetByAdmin = false;
   dataAccess.updateById('users', user.id, changes);
   dataAccess.updateById(COLLECTION, record.id, { usedAt: new Date().toISOString() });
   loginGuard.clearFailures(user.email);

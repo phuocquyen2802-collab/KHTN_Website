@@ -69,6 +69,15 @@ function removeMany(collectionName, predicate) {
   db.remove(predicate).write();
 }
 
+// Sửa mọi dòng khớp điều kiện trong 1 lần ghi file. Trả về số dòng đã sửa.
+function updateMany(collectionName, predicate, changes) {
+  const db = getDb(collectionName);
+  const items = db.filter(predicate).value();
+  items.forEach((item) => Object.assign(item, changes));
+  if (items.length) db.write();
+  return items.length;
+}
+
 module.exports = {
   findAll,
   findById,
@@ -78,4 +87,5 @@ module.exports = {
   updateById,
   removeById,
   removeMany,
+  updateMany,
 };

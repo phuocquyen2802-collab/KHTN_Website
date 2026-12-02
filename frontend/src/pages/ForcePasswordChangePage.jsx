@@ -9,7 +9,8 @@ import { launchConfetti } from '../utils/confetti';
 
 // Học sinh đăng nhập bằng mật khẩu giáo viên cấp (tài khoản mới, nhập từ
 // Excel hoặc vừa được đặt lại) phải đặt mật khẩu của riêng mình trước khi
-// dùng website. Máy chủ chặn các chức năng khác cho tới khi đổi xong
+// dùng website. Giáo viên đăng nhập bằng mật khẩu tạm do giáo viên quản trị
+// cấp cũng vậy. Máy chủ chặn các chức năng khác cho tới khi đổi xong
 // (backend/src/utils/passwordPolicy.js). Đổi xong vẫn giữ phiên đăng nhập.
 
 const MIN_LENGTH = 6;
@@ -41,6 +42,19 @@ const TEXT = {
     countdown: (s) => `Tự chuyển sau ${s} giây…`,
     showPassword: 'Hiện mật khẩu',
     hidePassword: 'Ẩn mật khẩu',
+  },
+  viTeacher: {
+    title: 'Đặt mật khẩu của riêng bạn',
+    intro: 'Mật khẩu bạn vừa dùng là mật khẩu tạm do giáo viên quản trị cấp. Để bảo vệ tài khoản, hãy đặt một mật khẩu mới mà chỉ bạn biết.',
+    network: 'Không kết nối được máy chủ. Bạn thử lại nhé.',
+    failed: 'Chưa đổi được mật khẩu. Bạn thử lại nhé.',
+    doneText: 'Từ lần sau, bạn đăng nhập bằng mật khẩu mới. Bây giờ bạn không cần đăng nhập lại.',
+    doneTip: 'Hãy ghi mật khẩu ở nơi an toàn và không chia sẻ cho người khác.',
+    goNow: 'Vào trang giáo viên',
+  },
+  enTeacher: {
+    intro: 'The password you just used is a temporary one from the administrator. To keep your account safe, set a new password that only you know.',
+    goNow: 'Go to the teacher page',
   },
   en: {
     title: 'Set your own password',
@@ -87,7 +101,11 @@ function Rule({ ok, label, t }) {
 export default function ForcePasswordChangePage() {
   const { user, updateUser, logout } = useAuth();
   const { lang } = usePreferences();
-  const t = TEXT[lang] || TEXT.vi;
+  const isTeacher = user?.role === 'teacher';
+  const base = TEXT[lang] || TEXT.vi;
+  // Giáo viên: lời nhắn xưng "bạn", mật khẩu tạm do quản trị viên cấp.
+  const t = isTeacher ? { ...base, ...(lang === 'en' ? TEXT.enTeacher : TEXT.viTeacher) } : base;
+  const home = isTeacher ? '/teacher' : '/student';
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -106,8 +124,8 @@ export default function ForcePasswordChangePage() {
     return () => { clearInterval(timer); stop?.(); };
   }, [done]);
   useEffect(() => {
-    if (done && countdown <= 0) navigate('/student', { replace: true });
-  }, [done, countdown, navigate]);
+    if (done && countdown <= 0) navigate(home, { replace: true });
+  }, [done, countdown, navigate, home]);
 
   if (!user) return <Navigate to="/login" replace />;
   if (!user.mustChangePassword && !done) {
@@ -156,7 +174,7 @@ export default function ForcePasswordChangePage() {
           <p className="auth-subtitle" role="status" aria-live="polite">{t.doneText}</p>
           <p className="pwd-done-tip">{t.doneTip}</p>
         </div>
-        <button type="button" className="btn auth-submit" onClick={() => navigate('/student', { replace: true })} autoFocus>
+        <button type="button" className="btn auth-submit" onClick={() => navigate(home, { replace: true })} autoFocus>
           {t.goNow}
         </button>
         <p className="pwd-countdown" aria-live="polite">{t.countdown(Math.max(countdown, 0))}</p>
@@ -167,7 +185,13 @@ export default function ForcePasswordChangePage() {
   return (
     <AuthLayout back={back}>
       <div className="auth-brand pwd-head">
-        <BuddyAvatar userId={user.id} size={64} />
+        {isTeacher ? (
+          <span className="user-avatar teacher pwd-teacher-avatar" aria-hidden="true">
+            {String(user.name || '?').trim().charAt(0).toUpperCase()}
+          </span>
+        ) : (
+          <BuddyAvatar userId={user.id} size={64} />
+        )}
         <div>
           <p className="pwd-hello">{t.hello(givenName(user.name) || user.name)}</p>
           <h2>{t.title}</h2>

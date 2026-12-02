@@ -30,12 +30,18 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('app:password-change-required', onRequired);
   }, [updateUser]);
 
-  // Mở lại trang khi đã đăng nhập từ trước: hỏi máy chủ cờ đổi mật khẩu mới nhất
-  // (VD giáo viên vừa đặt lại mật khẩu, hoặc phiên đăng nhập có từ trước khi có tính năng này).
+  // Mở lại trang khi đã đăng nhập từ trước: hỏi máy chủ cờ đổi mật khẩu, quyền
+  // quản trị, họ tên và tài khoản mới nhất (VD vừa được đặt lại mật khẩu / đổi
+  // tên, hoặc phiên đăng nhập có từ trước khi có các tính năng này).
   useEffect(() => {
     if (!localStorage.getItem('token')) return;
     api.get('/me')
-      .then(({ data }) => updateUser({ mustChangePassword: Boolean(data.mustChangePassword) }))
+      .then(({ data }) => updateUser({
+        mustChangePassword: Boolean(data.mustChangePassword),
+        isAdmin: Boolean(data.isAdmin),
+        name: data.name,
+        email: data.email,
+      }))
       .catch(() => {});
   }, [updateUser]);
 

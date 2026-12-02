@@ -28,6 +28,7 @@ import StudentGameHistoryPage from './pages/StudentGameHistoryPage';
 import GameHistoryDetailPage from './pages/GameHistoryDetailPage';
 import StudentGoldMinePage from './pages/StudentGoldMinePage';
 import TeacherLeaderboardPage from './pages/TeacherLeaderboardPage';
+import TeacherAccountsPage from './pages/TeacherAccountsPage';
 
 export default function App() {
   return (
@@ -130,6 +131,14 @@ export default function App() {
         element={
           <ProtectedRoute role="teacher">
             <TeacherQuestionBanksPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/teacher/accounts"
+        element={
+          <ProtectedRoute role="teacher">
+            <TeacherAccountsPage />
           </ProtectedRoute>
         }
       />

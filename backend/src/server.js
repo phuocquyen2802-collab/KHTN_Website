@@ -2,6 +2,7 @@ const app = require('./app');
 const wmfConvertService = require('./services/wmfConvertService');
 const mailService = require('./services/mailService');
 const roadmapJobService = require('./services/roadmapJobService');
+const { ensureTeacherAdmin } = require('./utils/teacherAdmin');
 
 const PORT = process.env.PORT || 5000;
 
@@ -25,6 +26,14 @@ process.on('uncaughtException', (err) => {
 app.listen(PORT, () => {
   console.log(`Server đang chạy tại http://localhost:${PORT}`);
   console.log(`[Email] ${mailService.describeConfig()}`);
+  // Dữ liệu cũ chưa có quản trị viên: tài khoản giáo viên đầu tiên được quyền
+  // quản lý tài khoản giáo viên (utils/teacherAdmin.js).
+  try {
+    const adminId = ensureTeacherAdmin();
+    if (adminId) console.log(`[Tài khoản] Đặt quyền quản trị cho tài khoản giáo viên ${adminId}`);
+  } catch (err) {
+    console.error('Không kiểm tra được quyền quản trị:', err.message);
+  }
   // Chạy tiếp các bài AI đang phân tích dở trước khi máy chủ khởi động lại.
   roadmapJobService.resumePending();
   // Khởi động sẵn LibreOffice ở chế độ nền để lần tải file Word đầu tiên

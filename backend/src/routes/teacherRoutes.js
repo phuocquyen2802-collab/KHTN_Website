@@ -1,6 +1,6 @@
 const express = require('express');
 const multer = require('multer');
-const { verifyToken, requireRole } = require('../middleware/auth');
+const { verifyToken, requireRole, requireTeacherAdmin } = require('../middleware/auth');
 const { listStudents, getStudentStats, getClassWeakTopics, listAllSubmissions } = require('../controllers/statsController');
 const {
   generateForSubmission,
@@ -20,6 +20,7 @@ const {
 } = require('../controllers/questionBankController');
 const { listStudentGameHistory, getStudentGameHistoryDetail } = require('../controllers/gameHistoryController');
 const { teacherLeaderboard } = require('../controllers/goldMineController');
+const teacherAccounts = require('../controllers/teacherAccountController');
 
 const router = express.Router();
 
@@ -60,5 +61,12 @@ router.get('/question-banks/:bankId/questions', getBankQuestions);
 
 // Bảng xếp hạng trò chơi "Đào vàng tri thức"
 router.get('/games/gold/leaderboard', teacherLeaderboard);
+
+// Tài khoản giáo viên - chỉ giáo viên quản trị (tài khoản chính)
+router.get('/accounts', requireTeacherAdmin, teacherAccounts.listTeachers);
+router.post('/accounts', requireTeacherAdmin, teacherAccounts.createTeacher);
+router.put('/accounts/:teacherId', requireTeacherAdmin, teacherAccounts.updateTeacher);
+router.post('/accounts/:teacherId/reset-password', requireTeacherAdmin, teacherAccounts.resetTeacherPassword);
+router.delete('/accounts/:teacherId', requireTeacherAdmin, teacherAccounts.deleteTeacher);
 
 module.exports = router;
