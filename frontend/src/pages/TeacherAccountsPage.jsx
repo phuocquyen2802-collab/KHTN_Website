@@ -10,6 +10,8 @@ import { matchesSearch } from '../utils/searchText';
 
 // Mục "Tài khoản giáo viên" - chỉ tài khoản quản trị (giáo viên chính, VD
 // nguyenkimchi) thấy: thêm, sửa, đặt lại mật khẩu, xoá tài khoản giáo viên khác.
+// Mỗi tài khoản giáo viên là 1 lớp học riêng (backend/src/utils/teacherScope.js):
+// giáo viên mới bắt đầu với danh sách học sinh, đề thi, thông báo... trống.
 // Máy chủ: backend/src/controllers/teacherAccountController.js.
 // Mật khẩu giáo viên chỉ hiện 1 lần ngay sau khi tạo / đặt lại (máy chủ không
 // lưu bản xem lại được); giáo viên phải đổi sang mật khẩu riêng khi đăng nhập.
@@ -26,20 +28,22 @@ function formatDate(iso, withTime = false) {
     : { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-// Bản gọn cho bảng: "3 đề thi · 1 nhóm · 2 thông báo" (ngân hàng đề dùng chung nên không ghi).
+// Bản gọn cho bảng: "30 học sinh · 3 đề thi · 1 nhóm · 2 thông báo".
 function ownedShort(counts) {
   if (!counts) return '';
   return [
+    counts.students ? `${counts.students} học sinh` : null,
     counts.exams ? `${counts.exams} đề thi` : null,
     counts.groups ? `${counts.groups} nhóm` : null,
     counts.announcements ? `${counts.announcements} thông báo` : null,
   ].filter(Boolean).join(' · ');
 }
 
-// "3 đề thi, 1 nhóm học sinh, 2 thông báo" (bỏ mục bằng 0).
+// "30 học sinh, 3 đề thi, 1 nhóm học sinh, 2 thông báo" (bỏ mục bằng 0).
 function ownedText(counts) {
   if (!counts) return '';
   return [
+    counts.students ? `${counts.students} học sinh` : null,
     counts.exams ? `${counts.exams} đề thi` : null,
     counts.groups ? `${counts.groups} nhóm học sinh` : null,
     counts.banks ? `${counts.banks} ngân hàng đề` : null,
@@ -388,8 +392,8 @@ export default function TeacherAccountsPage() {
     const ok = await confirmDialog({
       title: `Xoá tài khoản giáo viên "${teacher.name}"?`,
       message: `${teacher.name} sẽ không đăng nhập được nữa. ${owned
-        ? `Dữ liệu giáo viên này đã tạo (${owned}) sẽ chuyển sang tài khoản của bạn, học sinh không mất bài.`
-        : 'Giáo viên này chưa tạo đề thi, nhóm học sinh hay thông báo nào.'}`,
+        ? `Lớp của giáo viên này (${owned}) sẽ chuyển sang tài khoản của bạn, học sinh không mất tài khoản và bài làm.`
+        : 'Giáo viên này chưa có học sinh, đề thi hay thông báo nào.'}`,
       confirmText: 'Xoá tài khoản',
       cancelText: 'Huỷ',
       tone: 'danger',
@@ -441,8 +445,8 @@ export default function TeacherAccountsPage() {
         <UiIcon name="key" size={18} />
         <div className="notice-body">
           Chỉ tài khoản quản trị (bạn) thấy mục này. Giáo viên mới đăng nhập bằng tài khoản và mật khẩu bạn cấp,
-          lần đầu phải đổi sang mật khẩu riêng. Mỗi giáo viên có đề thi và nhóm học sinh riêng; danh sách học sinh,
-          ngân hàng đề, thông báo và bảng xếp hạng dùng chung.
+          lần đầu phải đổi sang mật khẩu riêng. Mỗi tài khoản giáo viên là một lớp học riêng, bắt đầu hoàn toàn trống:
+          học sinh, đề thi, nhóm, thông báo, ngân hàng đề, trò chơi và bảng xếp hạng không dùng chung với giáo viên khác.
         </div>
       </div>
 

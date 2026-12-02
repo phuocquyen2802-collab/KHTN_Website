@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
+const { teacherIdOfStudent } = require('../utils/teacherScope');
 
 // Thư mục lưu ảnh/tệp đính kèm thông báo - giống cơ chế file đính kèm chat
 // (chatController.js): tên file trên đĩa là UUID ngẫu nhiên, tên gốc lưu
@@ -105,14 +106,19 @@ function isStudentInAudience(announcement, student) {
 // viên xem được TẤT CẢ bài (kể cả bài chỉ nhắm tới lớp/nhóm khác) để quản lý;
 // học sinh CHỈ thấy bài đăng cho "Tất cả", đúng lớp mình, hoặc nhóm mình có
 // trong danh sách thành viên.
+// Mỗi giáo viên là 1 lớp riêng: giáo viên chỉ thấy thông báo của mình, học
+// sinh chỉ thấy thông báo của giáo viên phụ trách mình.
 function listAnnouncements(req, res) {
-  const users = dataAccess.findAll('users');
-  let announcements = dataAccess.findAll('announcements');
-
+  let announcements;
   if (req.user.role === 'student') {
-    const student = users.find((u) => u.id === req.user.id) || req.user;
-    announcements = announcements.filter((a) => isStudentInAudience(a, student));
+    const teacherId = teacherIdOfStudent(req.user.id);
+    const student = dataAccess.findById('users', req.user.id) || req.user;
+    announcements = dataAccess.findMany('announcements', (a) => a.authorId === teacherId)
+      .filter((a) => isStudentInAudience(a, student));
+  } else {
+    announcements = dataAccess.findMany('announcements', { authorId: req.user.id });
   }
+  const users = dataAccess.findAll('users');
 
   const result = announcements
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -132,6 +138,9 @@ function createAnnouncement(req, res) {
   const finalAudienceType = ['all', 'class', 'group'].includes(audienceType) ? audienceType : 'all';
   if (finalAudienceType !== 'all' && !audienceValue) {
     return res.status(400).json({ message: 'Vui lòng chọn lớp hoặc nhóm nhận thông báo' });
+  }
+  if (finalAudienceType === 'group' && !isOwnGroup(audienceValue, req.user.id)) {
+    return res.status(400).json({ message: 'Nhóm học sinh không hợp lệ' });
   }
 
   const announcement = {
@@ -169,6 +178,9 @@ function updateAnnouncement(req, res) {
   const finalAudienceType = ['all', 'class', 'group'].includes(audienceType) ? audienceType : 'all';
   if (finalAudienceType !== 'all' && !audienceValue) {
     return res.status(400).json({ message: 'Vui lòng chọn lớp hoặc nhóm nhận thông báo' });
+  }
+  if (finalAudienceType === 'group' && !isOwnGroup(audienceValue, req.user.id)) {
+    return res.status(400).json({ message: 'Nhóm học sinh không hợp lệ' });
   }
 
   // Gỡ bớt ảnh/tệp cũ nếu giáo viên chọn xoá lúc sửa (danh sách filename cần gỡ)
@@ -239,11 +251,25 @@ function downloadAttachment(req, res) {
   return res.download(filePath, attachment.originalName || attachment.filename);
 }
 
+function isOwnGroup(groupId, teacherId) {
+  const group = dataAccess.findById('student_groups', String(groupId || ''));
+  return Boolean(group && group.createdBy === teacherId);
+}
+
+// Người dùng có xem được thông báo này không: giáo viên - thông báo của mình;
+// học sinh - thông báo của giáo viên phụ trách và đúng đối tượng nhận.
+function canSeeAnnouncement(announcement, user) {
+  if (user.role === 'teacher') return announcement.authorId === user.id;
+  const student = dataAccess.findById('users', user.id);
+  return Boolean(student) && announcement.authorId === teacherIdOfStudent(student.id)
+    && isStudentInAudience(announcement, student);
+}
+
 // [Giáo viên + Học sinh] Bình luận vào 1 thông báo - cả 2 vai trò đều được
 // bình luận, chỉ riêng việc ĐĂNG BÀI mới giới hạn cho giáo viên.
 function addComment(req, res) {
   const announcement = dataAccess.findById('announcements', req.params.id);
-  if (!announcement) {
+  if (!announcement || !canSeeAnnouncement(announcement, req.user)) {
     return res.status(404).json({ message: 'Không tìm thấy thông báo' });
   }
   const { content } = req.body;
@@ -315,7 +341,9 @@ function deleteComment(req, res) {
     return res.status(404).json({ message: 'Không tìm thấy bình luận' });
   }
   const isOwner = comment.authorId === req.user.id;
-  const isTeacher = req.user.role === 'teacher';
+  // Giáo viên kiểm duyệt bình luận dưới thông báo của chính mình.
+  const announcement = dataAccess.findById('announcements', comment.announcementId);
+  const isTeacher = req.user.role === 'teacher' && Boolean(announcement) && announcement.authorId === req.user.id;
   if (!isOwner && !isTeacher) {
     return res.status(403).json({ message: 'Bạn không có quyền xoá bình luận này' });
   }

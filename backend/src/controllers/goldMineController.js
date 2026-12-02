@@ -23,7 +23,7 @@ const finish = handle((req) => gold.finishSession(req.params.sessionId, req.user
 
 // ---------- Giáo viên ----------
 
-const teacherLeaderboard = handle((req) => gold.teacherBoard(req.query.period, req.query.className));
+const teacherLeaderboard = handle((req) => gold.teacherBoard(req.user.id, req.query.period, req.query.className));
 
 module.exports = {
   lobby, leaderboard, start, grab, answer, next, finish, teacherLeaderboard,

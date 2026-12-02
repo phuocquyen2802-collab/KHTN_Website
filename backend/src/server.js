@@ -3,6 +3,7 @@ const wmfConvertService = require('./services/wmfConvertService');
 const mailService = require('./services/mailService');
 const roadmapJobService = require('./services/roadmapJobService');
 const { ensureTeacherAdmin } = require('./utils/teacherAdmin');
+const { ensureStudentOwners } = require('./utils/teacherScope');
 
 const PORT = process.env.PORT || 5000;
 
@@ -31,6 +32,9 @@ app.listen(PORT, () => {
   try {
     const adminId = ensureTeacherAdmin();
     if (adminId) console.log(`[Tài khoản] Đặt quyền quản trị cho tài khoản giáo viên ${adminId}`);
+    // Mỗi giáo viên 1 lớp riêng: học sinh cũ chưa có giáo viên thuộc tài khoản quản trị.
+    const moved = ensureStudentOwners();
+    if (moved) console.log(`[Tài khoản] Gắn ${moved} học sinh cũ cho tài khoản giáo viên quản trị`);
   } catch (err) {
     console.error('Không kiểm tra được quyền quản trị:', err.message);
   }

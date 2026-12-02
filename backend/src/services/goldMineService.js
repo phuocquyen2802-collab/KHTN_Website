@@ -15,6 +15,7 @@
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
 const { LEVEL_IDS, normalizeLevel } = require('../utils/questionLevel');
+const { teacherIdOfStudent, ownBankIds } = require('../utils/teacherScope');
 
 const SESSIONS = 'gold_sessions';
 const RESULTS = 'gold_results';
@@ -60,23 +61,27 @@ function emptyStats() {
 
 // ---------- Câu hỏi ----------
 
-// Câu hỏi chơi được của mọi chủ đề, gom theo mức độ (bỏ câu chưa phân mức).
-function questionsByLevel() {
+// Câu hỏi chơi được của mọi chủ đề trong ngân hàng đề của giáo viên phụ
+// trách học sinh, gom theo mức độ (bỏ câu chưa phân mức).
+function questionsByLevel(teacherId) {
   const pool = Object.fromEntries(LEVEL_IDS.map((l) => [l, []]));
+  const banks = teacherId ? ownBankIds(teacherId) : new Set();
   dataAccess.findAll(BANK_QUESTIONS).forEach((q) => {
+    if (!banks.has(q.bankId)) return;
     const level = normalizeLevel(q.level);
     if (level && Array.isArray(q.options) && q.options.length >= 2 && q.correctAnswer) pool[level].push(q);
   });
   return pool;
 }
 
-function levelCounts(pool = questionsByLevel()) {
+function levelCounts(teacherId) {
+  const pool = questionsByLevel(teacherId);
   return Object.fromEntries(LEVEL_IDS.map((l) => [l, pool[l].length]));
 }
 
 // Câu chưa ra trong lượt này; ra hết rồi thì cho lặp lại từ đầu.
 function pickQuestion(session, level) {
-  const pool = questionsByLevel()[level] || [];
+  const pool = questionsByLevel(teacherIdOfStudent(session.studentId))[level] || [];
   if (!pool.length) return null;
   const used = new Set(session.used[level] || []);
   let fresh = pool.filter((q) => !used.has(q.id));
@@ -206,7 +211,7 @@ function getSession(sessionId, studentId) {
 function startSession(studentId, characterId) {
   const t = Date.now();
   closeStale(t, studentId);
-  const counts = levelCounts();
+  const counts = levelCounts(teacherIdOfStudent(studentId));
   const { items, increment } = buildRound(1, counts);
   if (!items.length) {
     throw new GameError(400, 'Ngân hàng đề chưa có câu hỏi nào được phân mức độ (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao). Nhờ giáo viên tải lên ngân hàng đề có ghi mức độ nhé.');
@@ -311,7 +316,7 @@ function nextRound(sessionId, studentId) {
   const session = getSession(sessionId, studentId);
   if (session.score < session.target) throw new GameError(400, 'Chưa đạt mục tiêu của màn này');
   const round = session.round + 1;
-  const { items, increment } = buildRound(round, levelCounts());
+  const { items, increment } = buildRound(round, levelCounts(teacherIdOfStudent(studentId)));
   if (!items.length) throw new GameError(409, 'Ngân hàng đề không còn câu hỏi để tạo bãi đào mới');
   const t = Date.now();
   const updated = dataAccess.updateById(SESSIONS, session.id, {
@@ -352,9 +357,11 @@ function allPlays() {
 
 // Mỗi học sinh 1 dòng với điểm cao nhất. Bằng điểm thì ai đạt trước xếp trên.
 // Học sinh đã chơi mà chưa có điểm thì không có hạng (rank null, xếp cuối).
-function computeBoard({ period = 'all', className = null } = {}) {
+// Chỉ xếp hạng học sinh cùng 1 giáo viên (mỗi giáo viên 1 lớp riêng).
+function computeBoard({ period = 'all', className = null, teacherId } = {}) {
   const since = periodStart(period);
-  const students = new Map(dataAccess.findMany('users', { role: 'student' }).map((u) => [u.id, u]));
+  const students = new Map(dataAccess.findMany('users', (u) => u.role === 'student' && u.teacherId === teacherId)
+    .map((u) => [u.id, u]));
   const byStudent = new Map();
   allPlays().forEach((p) => {
     const at = Date.parse(p.finishedAt) || 0;
@@ -407,7 +414,7 @@ const publicEntry = (e) => ({
 // Học sinh xem: 10 người đứng đầu + dòng của chính mình (nếu ngoài top 10).
 function studentBoard(studentId, period) {
   const p = normalizePeriod(period);
-  const board = computeBoard({ period: p }).filter((e) => e.rank);
+  const board = computeBoard({ period: p, teacherId: teacherIdOfStudent(studentId) }).filter((e) => e.rank);
   const mine = board.find((e) => e.studentId === studentId);
   return {
     period: p,
@@ -417,12 +424,12 @@ function studentBoard(studentId, period) {
   };
 }
 
-// Giáo viên xem: tất cả học sinh đã chơi, lọc theo lớp.
-function teacherBoard(period, className) {
+// Giáo viên xem: tất cả học sinh của mình đã chơi, lọc theo lớp.
+function teacherBoard(teacherId, period, className) {
   const p = normalizePeriod(period);
   const cls = String(className || '').trim() || null;
-  const items = computeBoard({ period: p, className: cls });
-  const classes = [...new Set(dataAccess.findMany('users', { role: 'student' })
+  const items = computeBoard({ period: p, className: cls, teacherId });
+  const classes = [...new Set(dataAccess.findMany('users', (u) => u.role === 'student' && u.teacherId === teacherId)
     .map((u) => u.className).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
   return {
     period: p,
@@ -438,7 +445,7 @@ function teacherBoard(period, className) {
 }
 
 function standingOf(studentId) {
-  const board = computeBoard();
+  const board = computeBoard({ teacherId: teacherIdOfStudent(studentId) });
   const entry = board.find((e) => e.studentId === studentId);
   return {
     rank: entry ? entry.rank : null,
@@ -488,7 +495,7 @@ function finishSession(sessionId, studentId, endedBy) {
 
 // Thông tin trang sảnh trò chơi của học sinh.
 function lobbyInfo(studentId) {
-  const counts = levelCounts();
+  const counts = levelCounts(teacherIdOfStudent(studentId));
   return {
     roundSeconds: ROUND_SECONDS,
     levelCounts: counts,

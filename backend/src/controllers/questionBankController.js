@@ -14,6 +14,7 @@ const dataAccess = require('../models/dataAccess');
 const { importExamFromDocx } = require('../services/docxImportService');
 const gameHistory = require('../services/gameHistoryService');
 const { LEVEL_IDS, normalizeLevel, countLevels } = require('../utils/questionLevel');
+const { teacherIdOfStudent } = require('../utils/teacherScope');
 
 const BANKS = 'question_banks';
 const BANK_QUESTIONS = 'bank_questions';
@@ -41,8 +42,17 @@ function bankSummary(bank) {
 
 // ---------- Giáo viên ----------
 
+// Mỗi giáo viên có ngân hàng đề riêng; học sinh chơi ngân hàng đề của giáo
+// viên phụ trách (utils/teacherScope.js).
+function findOwnBank(req) {
+  const bank = dataAccess.findById(BANKS, req.params.bankId);
+  if (!bank) return null;
+  const owner = req.user.role === 'student' ? teacherIdOfStudent(req.user.id) : req.user.id;
+  return bank.createdBy === owner ? bank : null;
+}
+
 function listBanks(req, res) {
-  const banks = dataAccess.findAll(BANKS)
+  const banks = dataAccess.findMany(BANKS, { createdBy: req.user.id })
     .slice()
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   return res.json(banks.map(bankSummary));
@@ -112,7 +122,7 @@ async function createBank(req, res) {
 }
 
 function renameBank(req, res) {
-  const bank = dataAccess.findById(BANKS, req.params.bankId);
+  const bank = findOwnBank(req);
   if (!bank) return res.status(404).json({ message: 'Không tìm thấy ngân hàng đề' });
   const title = String(req.body.title || '').trim();
   if (!title) return res.status(400).json({ message: 'Nhập tên chủ đề cho ngân hàng đề' });
@@ -120,7 +130,7 @@ function renameBank(req, res) {
 }
 
 function deleteBank(req, res) {
-  const bank = dataAccess.findById(BANKS, req.params.bankId);
+  const bank = findOwnBank(req);
   if (!bank) return res.status(404).json({ message: 'Không tìm thấy ngân hàng đề' });
   dataAccess.findMany(BANK_QUESTIONS, { bankId: bank.id }).forEach((q) => dataAccess.removeById(BANK_QUESTIONS, q.id));
   dataAccess.removeById(BANKS, bank.id);
@@ -129,7 +139,7 @@ function deleteBank(req, res) {
 
 // Xem trước câu hỏi (kèm đáp án đúng) - chỉ giáo viên.
 function getBankQuestions(req, res) {
-  const bank = dataAccess.findById(BANKS, req.params.bankId);
+  const bank = findOwnBank(req);
   if (!bank) return res.status(404).json({ message: 'Không tìm thấy ngân hàng đề' });
   const questions = dataAccess.findMany(BANK_QUESTIONS, { bankId: bank.id });
   return res.json({ bank: bankSummary(bank), questions });
@@ -138,8 +148,8 @@ function getBankQuestions(req, res) {
 // ---------- Học sinh: trò chơi ----------
 
 function listGameBanks(req, res) {
-  const banks = dataAccess.findAll(BANKS)
-    .filter((b) => b.questionCount > 0)
+  const teacherId = teacherIdOfStudent(req.user.id);
+  const banks = dataAccess.findMany(BANKS, (b) => b.createdBy === teacherId && b.questionCount > 0)
     .sort((a, b) => a.title.localeCompare(b.title, 'vi'));
   return res.json(banks.map((b) => ({
     id: b.id, title: b.title, questionCount: b.questionCount, levelCounts: levelCountsOf(b),
@@ -159,7 +169,7 @@ function shuffle(list) {
 // `level`: chỉ lấy câu ở 1 mức độ ('nb' | 'th' | 'vd' | 'vdc'); bỏ trống = mọi mức.
 // Tạo phiên chơi để máy chủ tự ghi kết quả vào lịch sử khi chơi xong.
 function startGame(req, res) {
-  const bank = dataAccess.findById(BANKS, req.params.bankId);
+  const bank = findOwnBank(req);
   if (!bank) return res.status(404).json({ message: 'Không tìm thấy ngân hàng đề' });
   const level = LEVEL_IDS.includes(req.body?.level) ? req.body.level : null;
   const all = dataAccess.findMany(BANK_QUESTIONS, { bankId: bank.id })
@@ -187,7 +197,7 @@ function startGame(req, res) {
 function checkGameAnswer(req, res) {
   const { questionId, answer, sessionId } = req.body || {};
   const question = dataAccess.findById(BANK_QUESTIONS, questionId);
-  if (!question || question.bankId !== req.params.bankId) {
+  if (!question || question.bankId !== req.params.bankId || !findOwnBank(req)) {
     return res.status(404).json({ message: 'Không tìm thấy câu hỏi' });
   }
   const result = { correct: answer === question.correctAnswer, correctAnswer: question.correctAnswer };

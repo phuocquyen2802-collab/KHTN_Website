@@ -225,8 +225,56 @@ ngay bằng tài khoản mẫu trong README.md.
   (5 / 25 / 100 / 200 điểm); bảng xếp hạng bục vinh danh ở trang học sinh và giáo viên
 - [x] Bước 57 (tài khoản giáo viên): tài khoản chính nguyenkimchi là quản trị,
   thêm / sửa / đặt lại mật khẩu / xoá tài khoản giáo viên khác; đóng API tự đăng ký
+- [x] Bước 58 (mỗi giáo viên 1 lớp riêng): học sinh, nhóm, đề, bài nộp, thống kê,
+  lộ trình AI, thông báo, tin nhắn, ngân hàng đề, trò chơi, bảng xếp hạng không dùng chung
 
 ## Lịch sử cập nhật
+
+### 2026-12-03 - Mỗi tài khoản giáo viên là một lớp học riêng (Bước 58)
+- Đã làm gì:
+  - Học sinh có trường `teacherId` (giáo viên tạo tài khoản). Học sinh cũ chưa có thì
+    tự thuộc tài khoản giáo viên quản trị (nguyenkimchi) - gắn lúc máy chủ khởi động
+    và khi gặp lại. Hàm dùng chung: `backend/src/utils/teacherScope.js` (ownStudents,
+    findOwnStudent, teacherIdOfStudent, ownBankIds...).
+  - Giáo viên chỉ thấy / thao tác được học sinh của mình: danh sách, thêm (gắn teacherId),
+    nhập Excel, sửa, đặt lại mật khẩu, xoá, thống kê từng em, lịch sử chơi, nhóm (chỉ
+    gồm học sinh của mình), giao đề (bỏ / báo lỗi học sinh lớp khác), bài nộp và thông
+    báo bài nộp mới, giám sát chất lượng, thống kê điểm, đề xuất lộ trình AI (xem, sửa,
+    duyệt, từ chối, xoá).
+  - Thông báo: giáo viên chỉ thấy thông báo của mình; học sinh chỉ thấy thông báo của giáo
+    viên phụ trách (đúng lớp / nhóm); bình luận chỉ dưới thông báo mình xem được; giáo
+    viên chỉ kiểm duyệt bình luận dưới thông báo của mình; đăng cho nhóm phải là nhóm
+    của mình.
+  - Tin nhắn: giáo viên chỉ nhắn với học sinh của mình, học sinh chỉ nhắn với giáo viên
+    phụ trách (danh bạ, xem, gửi).
+  - Ngân hàng đề riêng từng giáo viên (xem, tải lên, đổi tên, xoá, xem câu hỏi); học sinh
+    chỉ chơi Đường đua Khoa học và Đào vàng tri thức bằng ngân hàng đề của giáo viên phụ
+    trách; bảng xếp hạng (học sinh và giáo viên) chỉ gồm học sinh cùng giáo viên.
+  - Tài khoản giáo viên: thêm cột số học sinh; xoá giáo viên thì học sinh của giáo viên
+    đó cũng chuyển sang tài khoản quản trị (cùng đề, nhóm, ngân hàng đề, thông báo).
+    Lời giới thiệu trang và hướng dẫn sử dụng ghi rõ mỗi giáo viên là 1 lớp riêng.
+- Vì sao làm như vậy: Người dùng muốn trang của giáo viên mới phải mới hoàn toàn, mỗi tài
+  khoản giáo viên một danh sách học sinh riêng, không dùng chung.
+- Kiểm tra: máy chủ thử (bản sao dữ liệu): khởi động thì 13 học sinh cũ gắn cho
+  nguyenkimchi; 55 kiểm tra tách lớp đều đạt (giáo viên mới thấy trống: học sinh, bài nộp,
+  nhóm, đề, ngân hàng đề, thông báo, đề xuất AI, tin nhắn, thống kê, bảng xếp hạng; 2 giáo
+  viên không xem / sửa / xoá / đặt lại mật khẩu / gom nhóm / nhắn tin / giao đề cho học
+  sinh của nhau; học sinh mỗi lớp chỉ thấy thông báo, ngân hàng đề, câu hỏi trò chơi, bảng
+  xếp hạng, giáo viên của lớp mình; xoá giáo viên thì học sinh và dữ liệu chuyển sang quản
+  trị viên). Bộ kiểm tra tài khoản giáo viên (40) và trò chơi Đào vàng trên giao diện vẫn
+  đạt; ảnh chụp các trang của giáo viên mới đều trống. `vite build` chạy được.
+- File nào bị ảnh hưởng: `backend/src/utils/teacherScope.js` (mới),
+  `backend/src/controllers/statsController.js`, `studentAccountController.js`,
+  `studentGroupController.js`, `examController.js`, `generatedExerciseController.js`,
+  `announcementController.js`, `chatController.js`, `questionBankController.js`,
+  `gameHistoryController.js`, `goldMineController.js`, `teacherAccountController.js`,
+  `backend/src/services/goldMineService.js`, `backend/src/server.js`,
+  `frontend/src/pages/TeacherAccountsPage.jsx`, `frontend/src/i18n/uiEnglish.js`,
+  `frontend/public/huong-dan-su-dung.html`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`). Học sinh, ngân hàng đề,
+  thông báo hiện có thuộc tài khoản nguyenkimchi; giáo viên mới tự tạo học sinh và tải
+  ngân hàng đề của mình.
 
 ### 2026-12-02 - Tài khoản giáo viên: quản trị viên thêm, sửa, xoá (Bước 57)
 - Đã làm gì:

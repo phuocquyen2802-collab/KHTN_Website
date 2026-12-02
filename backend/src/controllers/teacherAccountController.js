@@ -6,9 +6,11 @@
 // - Mật khẩu quản trị viên đặt là mật khẩu tạm, KHÔNG lưu bản xem lại được (khác
 //   học sinh): chỉ hiện 1 lần ngay sau khi tạo / đặt lại để gửi cho giáo viên,
 //   và giáo viên phải đổi mật khẩu ở lần đăng nhập tới (cờ passwordSetByAdmin).
-// - Xoá giáo viên: đề thi, nhóm học sinh, ngân hàng đề và thông báo của giáo viên
-//   đó chuyển sang tài khoản quản trị viên đang xoá, để học sinh không mất đề đã
-//   giao, kết quả đã làm và lộ trình ôn tập.
+// - Mỗi giáo viên là 1 lớp riêng (utils/teacherScope.js): giáo viên mới bắt đầu
+//   với danh sách học sinh, đề thi, ngân hàng đề, thông báo... trống.
+// - Xoá giáo viên: học sinh, đề thi, nhóm học sinh, ngân hàng đề và thông báo của
+//   giáo viên đó chuyển sang tài khoản quản trị viên đang xoá, để học sinh không
+//   mất tài khoản, đề đã giao, kết quả đã làm và lộ trình ôn tập.
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
@@ -46,11 +48,13 @@ function countBy(rows, field) {
 // Số dữ liệu từng giáo viên đã tạo (hiện trong danh sách và báo trước khi xoá).
 // Đề thi không tính các đề luyện tập AI tự sinh (nằm trong đề gốc).
 function ownedCounts() {
+  const students = countBy(dataAccess.findMany('users', { role: 'student' }), 'teacherId');
   const exams = countBy(dataAccess.findAll('exams').filter((e) => !e.isAiGenerated), 'createdBy');
   const groups = countBy(dataAccess.findAll('student_groups'), 'createdBy');
   const banks = countBy(dataAccess.findAll('question_banks'), 'createdBy');
   const announcements = countBy(dataAccess.findAll('announcements'), 'authorId');
   return (id) => ({
+    students: students.get(id) || 0,
     exams: exams.get(id) || 0,
     groups: groups.get(id) || 0,
     banks: banks.get(id) || 0,
@@ -125,7 +129,7 @@ async function createTeacher(req, res) {
     createdAt: new Date().toISOString(),
   };
   dataAccess.insert('users', teacher);
-  const counts = { exams: 0, groups: 0, banks: 0, announcements: 0 };
+  const counts = { students: 0, exams: 0, groups: 0, banks: 0, announcements: 0 };
   // Mật khẩu chỉ trả về lần này để quản trị viên gửi cho giáo viên.
   return res.status(201).json({ ...publicTeacher(teacher, req.user.id, counts), password });
 }
@@ -192,6 +196,7 @@ function deleteTeacher(req, res) {
   const to = req.user.id;
   // Đếm trước khi chuyển (giống số đã báo trong hộp xác nhận xoá).
   const moved = ownedCounts()(teacher.id);
+  dataAccess.updateMany('users', (u) => u.role === 'student' && u.teacherId === teacher.id, { teacherId: to });
   dataAccess.updateMany('exams', { createdBy: teacher.id }, { createdBy: to });
   dataAccess.updateMany('student_groups', { createdBy: teacher.id }, { createdBy: to });
   dataAccess.updateMany('question_banks', { createdBy: teacher.id }, { createdBy: to });

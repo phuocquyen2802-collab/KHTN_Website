@@ -7,6 +7,7 @@ const weaknessAnalysisService = require('../services/weaknessAnalysisService');
 const wmfConvertService = require('../services/wmfConvertService');
 const answerKeyCoverageService = require('../services/answerKeyCoverageService');
 const roadmapJobService = require('../services/roadmapJobService');
+const { ownStudentIds } = require('../utils/teacherScope');
 
 // Cài đặt lộ trình AI của đề (chuẩn hoá cho đề cũ chưa có trường này):
 // - aiRoadmapMode 'auto': học sinh nộp bài là AI tự sinh và gửi lộ trình
@@ -220,7 +221,9 @@ function createExam(req, res) {
     return res.status(400).json({ message: roadmapSettings.error });
   }
 
-  const assignedStudentIds = Array.isArray(assignedTo) ? assignedTo : [];
+  // Chỉ giao được cho học sinh của chính giáo viên này.
+  const own = ownStudentIds(req.user.id);
+  const assignedStudentIds = Array.isArray(assignedTo) ? assignedTo.filter((id) => own.has(id)) : [];
   const initialStatus = status || (assignedStudentIds.length > 0 ? 'assigned' : 'draft');
 
   const exam = {
@@ -594,13 +597,11 @@ function assignExam(req, res) {
     return res.status(400).json({ message: 'Đề thi chưa có câu hỏi, không thể giao' });
   }
 
-  // Kiểm tra tất cả id đều là học sinh hợp lệ
-  const invalidIds = studentIds.filter((id) => {
-    const user = dataAccess.findById('users', id);
-    return !user || user.role !== 'student';
-  });
+  // Kiểm tra tất cả id đều là học sinh của chính giáo viên này
+  const own = ownStudentIds(req.user.id);
+  const invalidIds = studentIds.filter((id) => !own.has(id));
   if (invalidIds.length > 0) {
-    return res.status(400).json({ message: `Các id sau không phải học sinh hợp lệ: ${invalidIds.join(', ')}` });
+    return res.status(400).json({ message: `Các id sau không phải học sinh của bạn: ${invalidIds.join(', ')}` });
   }
 
   const updated = dataAccess.updateById('exams', exam.id, {

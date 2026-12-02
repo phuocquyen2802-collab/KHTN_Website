@@ -1050,7 +1050,7 @@ export const EXACT = {
   'Tài khoản giáo viên': 'Teacher accounts',
   'Thêm, sửa, đặt lại mật khẩu và xoá tài khoản cho các giáo viên cùng dạy': 'Add, edit, reset passwords for and delete your fellow teachers\' accounts',
   'Thêm giáo viên': 'Add teacher',
-  'Chỉ tài khoản quản trị (bạn) thấy mục này. Giáo viên mới đăng nhập bằng tài khoản và mật khẩu bạn cấp, lần đầu phải đổi sang mật khẩu riêng. Mỗi giáo viên có đề thi và nhóm học sinh riêng; danh sách học sinh, ngân hàng đề, thông báo và bảng xếp hạng dùng chung.': 'Only the admin account (you) sees this section. New teachers sign in with the username and password you give them and must switch to their own password the first time. Each teacher has their own tests and student groups; the student list, question bank, announcements and leaderboard are shared.',
+  'Chỉ tài khoản quản trị (bạn) thấy mục này. Giáo viên mới đăng nhập bằng tài khoản và mật khẩu bạn cấp, lần đầu phải đổi sang mật khẩu riêng. Mỗi tài khoản giáo viên là một lớp học riêng, bắt đầu hoàn toàn trống: học sinh, đề thi, nhóm, thông báo, ngân hàng đề, trò chơi và bảng xếp hạng không dùng chung với giáo viên khác.': 'Only the admin account (you) sees this section. New teachers sign in with the username and password you give them and must switch to their own password the first time. Each teacher account is a separate class that starts completely empty: students, tests, groups, announcements, question bank, games and leaderboard are not shared with other teachers.',
   'Danh sách giáo viên': 'Teachers',
   'Tìm giáo viên theo tên hoặc tài khoản': 'Search teachers by name or username',
   'Email khôi phục': 'Recovery email',
@@ -1384,6 +1384,7 @@ const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 
 // "3 đề thi, 1 nhóm học sinh" -> "3 tests, 1 student group" (trang Tài khoản giáo viên).
 const OWNED_WORDS = {
+  'học sinh': ['student', 'students'],
   'đề thi': ['test', 'tests'],
   'nhóm': ['group', 'groups'],
   'nhóm học sinh': ['student group', 'student groups'],
@@ -1421,11 +1422,11 @@ export const PATTERNS = [
   [/^Đã lưu thông tin (.+)\.$/, 'Saved the details of $1.'],
   [/^Xoá tài khoản giáo viên "(.+)"\?$/, 'Delete the teacher account "$1"?'],
   [/^Không có giáo viên nào khớp “(.*)”\.$/, 'No teacher matches “$1”.'],
-  [/^\d+ (?:đề thi|nhóm học sinh|ngân hàng đề|thông báo)(?:, \d+ (?:đề thi|nhóm học sinh|ngân hàng đề|thông báo))*$/, (m) => ownedEn(m)],
-  [/^\d+ (?:đề thi|nhóm|thông báo)(?: · \d+ (?:đề thi|nhóm|thông báo))*$/, (m) => ownedEn(m, ' · ')],
+  [/^\d+ (?:học sinh|đề thi|nhóm học sinh|ngân hàng đề|thông báo)(?:, \d+ (?:học sinh|đề thi|nhóm học sinh|ngân hàng đề|thông báo))*$/, (m) => ownedEn(m)],
+  [/^\d+ (?:học sinh|đề thi|nhóm|thông báo)(?: · \d+ (?:học sinh|đề thi|nhóm|thông báo))*$/, (m) => ownedEn(m, ' · ')],
   [/^Tạo ngày (.+)$/, 'Created $1'],
-  [/^(.+) sẽ không đăng nhập được nữa\. Dữ liệu giáo viên này đã tạo \((.+)\) sẽ chuyển sang tài khoản của bạn, học sinh không mất bài\.$/, (m, name, owned) => `${name} will no longer be able to sign in. Everything this teacher created (${ownedEn(owned)}) will move to your account, so students lose nothing.`],
-  [/^(.+) sẽ không đăng nhập được nữa\. Giáo viên này chưa tạo đề thi, nhóm học sinh hay thông báo nào\.$/, '$1 will no longer be able to sign in. This teacher has not created any tests, student groups or announcements.'],
+  [/^(.+) sẽ không đăng nhập được nữa\. Lớp của giáo viên này \((.+)\) sẽ chuyển sang tài khoản của bạn, học sinh không mất tài khoản và bài làm\.$/, (m, name, owned) => `${name} will no longer be able to sign in. This teacher's class (${ownedEn(owned)}) will move to your account, so students keep their accounts and work.`],
+  [/^(.+) sẽ không đăng nhập được nữa\. Giáo viên này chưa có học sinh, đề thi hay thông báo nào\.$/, '$1 will no longer be able to sign in. This teacher has no students, tests or announcements yet.'],
   [/^Đã xoá tài khoản (.+) và chuyển (.+) sang tài khoản của bạn\.$/, (m, name, owned) => `Deleted ${name}'s account and moved ${ownedEn(owned)} to your account.`],
   [/^Đã xoá tài khoản (.+)\.$/, 'Deleted $1\'s account.'],
   // Trò chơi Đào vàng tri thức

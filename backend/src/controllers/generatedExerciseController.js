@@ -1,6 +1,15 @@
 const dataAccess = require('../models/dataAccess');
 const weaknessAnalysisService = require('../services/weaknessAnalysisService');
 const roadmapJobService = require('../services/roadmapJobService');
+const { ownStudentIds, findOwnStudent } = require('../utils/teacherScope');
+
+const NOT_FOUND = { message: 'Không tìm thấy đề xuất' };
+
+// Đề xuất AI của học sinh thuộc giáo viên này (null nếu không có / không phải).
+function findOwnRecord(req) {
+  const record = dataAccess.findById('generated_exercises', req.params.id);
+  return record && findOwnStudent(req.user.id, record.studentId) ? record : null;
+}
 
 // [Giáo viên] Sinh nhận xét + lộ trình + bài tập tương tự cho MỘT bài nộp
 // (mỗi đề có lộ trình riêng). Việc gọi AI chạy NGẦM trên máy chủ
@@ -52,7 +61,8 @@ function generateForSubmission(req, res) {
 // / status (mặc định chỉ lấy 'pending_review' nếu không truyền status)
 function listGeneratedExercises(req, res) {
   const { studentId, sourceExamId, status } = req.query;
-  let records = dataAccess.findAll('generated_exercises');
+  const own = ownStudentIds(req.user.id);
+  let records = dataAccess.findMany('generated_exercises', (r) => own.has(r.studentId));
   if (studentId) records = records.filter((r) => r.studentId === studentId);
   if (sourceExamId) records = records.filter((r) => r.sourceExamId === sourceExamId);
   if (status) {
@@ -71,9 +81,9 @@ function listGeneratedExercises(req, res) {
 }
 
 function getGeneratedExerciseDetail(req, res) {
-  const record = dataAccess.findById('generated_exercises', req.params.id);
+  const record = findOwnRecord(req);
   if (!record) {
-    return res.status(404).json({ message: 'Không tìm thấy đề xuất' });
+    return res.status(404).json(NOT_FOUND);
   }
   return res.json(record);
 }
@@ -86,9 +96,9 @@ function getGeneratedExerciseDetail(req, res) {
 // không tạo đề/câu hỏi trắc nghiệm đi kèm.
 // [Giáo viên] Chỉnh sửa đề xuất (nhận xét, các bước lộ trình, câu hỏi bài tập) trước khi duyệt
 function updateGeneratedExercise(req, res) {
-  const record = dataAccess.findById('generated_exercises', req.params.id);
+  const record = findOwnRecord(req);
   if (!record) {
-    return res.status(404).json({ message: 'Không tìm thấy đề xuất' });
+    return res.status(404).json(NOT_FOUND);
   }
 
   const updates = {};
@@ -104,9 +114,9 @@ function updateGeneratedExercise(req, res) {
 // học sinh. Nếu `includeExercises` là true (mặc định), tạo thêm 1 đề thi
 // thật (bài tập tiếp theo) từ "exercises" và giao ngay cho học sinh đó.
 function approveGeneratedExercise(req, res) {
-  const record = dataAccess.findById('generated_exercises', req.params.id);
+  const record = findOwnRecord(req);
   if (!record) {
-    return res.status(404).json({ message: 'Không tìm thấy đề xuất' });
+    return res.status(404).json(NOT_FOUND);
   }
   if (record.status !== 'pending_review') {
     return res.status(409).json({ message: `Đề xuất này đã ở trạng thái '${record.status}', không thể duyệt lại` });
@@ -125,9 +135,9 @@ function approveGeneratedExercise(req, res) {
 
 // [Giáo viên] Từ chối đề xuất (ví dụ câu hỏi AI sinh không đạt chất lượng)
 function rejectGeneratedExercise(req, res) {
-  const record = dataAccess.findById('generated_exercises', req.params.id);
+  const record = findOwnRecord(req);
   if (!record) {
-    return res.status(404).json({ message: 'Không tìm thấy đề xuất' });
+    return res.status(404).json(NOT_FOUND);
   }
   if (record.status !== 'pending_review') {
     return res.status(409).json({ message: `Đề xuất này đã ở trạng thái '${record.status}'` });
@@ -142,9 +152,9 @@ function rejectGeneratedExercise(req, res) {
 
 // [Giáo viên] Chỉnh sửa nội dung đề xuất AI (roadmap / exercises) trước hoặc sau khi duyệt
 function updateGeneratedExercise(req, res) {
-  const record = dataAccess.findById('generated_exercises', req.params.id);
+  const record = findOwnRecord(req);
   if (!record) {
-    return res.status(404).json({ message: 'Không tìm thấy đề xuất' });
+    return res.status(404).json(NOT_FOUND);
   }
 
   const { roadmap, exercises, weakTags, questionAnalyses } = req.body || {};
@@ -180,7 +190,7 @@ function getMyApprovedRoadmaps(req, res) {
 
 // [Giáo viên] Xóa hoàn toàn bản đề xuất AI (roadmap & exercises)
 function deleteGeneratedExercise(req, res) {
-  const record = dataAccess.findById('generated_exercises', req.params.id);
+  const record = findOwnRecord(req);
   if (!record) {
     return res.status(404).json({ message: 'Không tìm thấy đề xuất cần xóa' });
   }

@@ -3,6 +3,15 @@ const path = require('path');
 const multer = require('multer');
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
+const { teacherIdOfStudent } = require('../utils/teacherScope');
+
+// Chỉ nhắn tin giữa giáo viên và học sinh của chính giáo viên đó.
+function canChat(user, partner) {
+  if (!user || !partner) return false;
+  if (user.role === 'teacher') return partner.role === 'student' && teacherIdOfStudent(partner.id) === user.id;
+  if (user.role === 'student') return partner.role === 'teacher' && teacherIdOfStudent(user.id) === partner.id;
+  return false;
+}
 
 // Thư mục lưu trữ tệp đính kèm tin nhắn
 const UPLOAD_DIR = path.join(__dirname, '../../../data/chat_uploads');
@@ -115,7 +124,11 @@ function getContacts(req, res) {
   const allMessages = safeArray(dataAccess.findAll('messages'));
 
   // Giáo viên thấy tất cả học sinh, Học sinh thấy các giáo viên
-  const targetUsers = allUsers.filter((u) => (isTeacher ? u.role === 'student' : u.role === 'teacher'));
+  // Giáo viên: học sinh của mình; học sinh: giáo viên phụ trách.
+  const myTeacherId = isTeacher ? null : teacherIdOfStudent(currentUserId);
+  const targetUsers = allUsers.filter((u) => (isTeacher
+    ? u.role === 'student' && u.teacherId === currentUserId
+    : u.role === 'teacher' && u.id === myTeacherId));
 
   const contacts = targetUsers.map((target) => {
     const lastActiveMs = target.lastActiveAt ? new Date(target.lastActiveAt).getTime() : 0;
@@ -182,7 +195,7 @@ function getConversation(req, res) {
   const partnerId = req.params.partnerId;
 
   const partner = dataAccess.findById('users', partnerId);
-  if (!partner) {
+  if (!partner || !canChat(req.user, partner)) {
     return res.status(404).json({ message: 'Không tìm thấy người dùng' });
   }
 
@@ -233,7 +246,7 @@ function sendMessage(req, res) {
   }
 
   const receiver = dataAccess.findById('users', receiverId);
-  if (!receiver) {
+  if (!receiver || !canChat(req.user, receiver)) {
     return res.status(404).json({ message: 'Người nhận không tồn tại' });
   }
 

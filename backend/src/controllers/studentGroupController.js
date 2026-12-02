@@ -6,12 +6,15 @@
 
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
+const { ownStudents, ownStudentIds } = require('../utils/teacherScope');
+
+const NOT_OWN_STUDENTS = 'Có học sinh không thuộc danh sách học sinh của bạn';
 
 // [Giáo viên] Danh sách nhóm do chính giáo viên này tạo, kèm số lượng + tên
 // từng học sinh (tra cứu trực tiếp từ 'users' để luôn mới nhất).
 function listGroups(req, res) {
   const groups = dataAccess.findMany('student_groups', { createdBy: req.user.id });
-  const students = dataAccess.findMany('users', { role: 'student' });
+  const students = ownStudents(req.user.id);
 
   const enriched = groups.map((g) => ({
     ...g,
@@ -32,6 +35,10 @@ function createGroup(req, res) {
   }
   if (!Array.isArray(studentIds) || studentIds.length === 0) {
     return res.status(400).json({ message: 'Vui lòng chọn ít nhất 1 học sinh cho nhóm' });
+  }
+  const own = ownStudentIds(req.user.id);
+  if (studentIds.some((id) => !own.has(id))) {
+    return res.status(400).json({ message: NOT_OWN_STUDENTS });
   }
 
   const group = {
@@ -58,6 +65,10 @@ function updateGroup(req, res) {
   if (Array.isArray(studentIds)) {
     if (studentIds.length === 0) {
       return res.status(400).json({ message: 'Nhóm phải có ít nhất 1 học sinh' });
+    }
+    const own = ownStudentIds(req.user.id);
+    if (studentIds.some((id) => !own.has(id))) {
+      return res.status(400).json({ message: NOT_OWN_STUDENTS });
     }
     changes.studentIds = studentIds;
   }

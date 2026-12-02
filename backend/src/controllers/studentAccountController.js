@@ -14,6 +14,7 @@ const { MIN_PASSWORD_LENGTH, mustChangePassword, generatePassword } = require('.
 const {
   ACCOUNT_RE, accountKey, accountFromName, uniqueAccount, takenAccounts,
 } = require('../utils/accountName');
+const { findOwnStudent } = require('../utils/teacherScope');
 
 const SALT_ROUNDS = 10;
 const INVALID_RECOVERY_EMAIL = { message: 'Email khôi phục không hợp lệ' };
@@ -66,9 +67,12 @@ function validateNewStudent(input, taken) {
   return { value: { name, email, className, recoveryEmail, password } };
 }
 
-async function buildStudent({ name, email, className, recoveryEmail, password }) {
+async function buildStudent({ name, email, className, recoveryEmail, password, teacherId }) {
   return {
     id: `u-${uuidv4()}`,
+    // Học sinh thuộc giáo viên tạo tài khoản - mỗi giáo viên 1 danh sách riêng
+    // (utils/teacherScope.js).
+    teacherId,
     name,
     email,
     passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
@@ -96,7 +100,7 @@ async function createStudent(req, res) {
     return res.status(conflict ? 409 : 400).json({ message: conflict ? 'Tài khoản này đã có người dùng, hãy chọn tài khoản khác' : checked.error });
   }
 
-  const student = await buildStudent(checked.value);
+  const student = await buildStudent({ ...checked.value, teacherId: req.user.id });
   dataAccess.insert('users', student);
   return res.status(201).json(publicStudent(student));
 }
@@ -125,7 +129,7 @@ async function bulkCreateStudents(req, res) {
       errors.push({ row: rowNumber, name: String(row.name || ''), email: String(row.email || ''), message: checked.error });
       continue;
     }
-    const value = { ...checked.value, password: checked.value.password || generatePassword() };
+    const value = { ...checked.value, password: checked.value.password || generatePassword(), teacherId: req.user.id };
     // eslint-disable-next-line no-await-in-loop
     const student = await buildStudent(value);
     dataAccess.insert('users', student);
@@ -145,8 +149,8 @@ async function bulkCreateStudents(req, res) {
 // Đặt lại mật khẩu cho học sinh (VD học sinh quên). Không gửi mật khẩu thì
 // máy chủ tự tạo ngẫu nhiên. Học sinh sẽ phải đổi lại ở lần đăng nhập tới.
 async function resetStudentPassword(req, res) {
-  const student = dataAccess.findById('users', req.params.studentId);
-  if (!student || student.role !== 'student') {
+  const student = findOwnStudent(req.user.id, req.params.studentId);
+  if (!student) {
     return res.status(404).json({ message: 'Không tìm thấy học sinh' });
   }
   const password = String(req.body?.password || '').trim() || generatePassword();
@@ -166,8 +170,8 @@ async function resetStudentPassword(req, res) {
 // Sửa thông tin học sinh (họ tên, lớp; đổi tài khoản nếu tài khoản mới chưa
 // ai dùng; đặt lại mật khẩu nếu giáo viên nhập mật khẩu mới)
 async function updateStudent(req, res) {
-  const student = dataAccess.findById('users', req.params.studentId);
-  if (!student || student.role !== 'student') {
+  const student = findOwnStudent(req.user.id, req.params.studentId);
+  if (!student) {
     return res.status(404).json({ message: 'Không tìm thấy học sinh' });
   }
 
@@ -212,8 +216,8 @@ async function updateStudent(req, res) {
 // thống kê, đề xuất AI, và gỡ khỏi danh sách được giao đề) để tránh dữ liệu
 // mồ côi tham chiếu tới 1 học sinh không còn tồn tại.
 function deleteStudent(req, res) {
-  const student = dataAccess.findById('users', req.params.studentId);
-  if (!student || student.role !== 'student') {
+  const student = findOwnStudent(req.user.id, req.params.studentId);
+  if (!student) {
     return res.status(404).json({ message: 'Không tìm thấy học sinh' });
   }
 

@@ -2,6 +2,7 @@ const dataAccess = require('../models/dataAccess');
 const weaknessAnalysisService = require('../services/weaknessAnalysisService');
 const roadmapJobService = require('../services/roadmapJobService');
 const { decryptPassword } = require('../utils/passwordVault');
+const { ownStudents, ownStudentIds, findOwnStudent } = require('../utils/teacherScope');
 
 // [Học sinh] Xem các chủ đề yếu nhất của chính mình (kèm theo dữ liệu của từng đề và lộ trình AI)
 function getMyWeakTopics(req, res) {
@@ -47,8 +48,8 @@ function getMyWeakTopics(req, res) {
 // mật khẩu đã giải mã để giáo viên xem và xuất file Excel gửi cho lớp;
 // null nếu tài khoản tạo trước khi có tính năng này hoặc học sinh đã tự đổi.
 function listStudents(req, res) {
-  const students = dataAccess
-    .findMany('users', { role: 'student' })
+  // Mỗi giáo viên chỉ thấy học sinh của mình (utils/teacherScope.js).
+  const students = ownStudents(req.user.id)
     .map(({ passwordHash, passwordEnc, ...rest }) => ({
       ...rest,
       password: rest.passwordChangedByStudent ? null : decryptPassword(passwordEnc),
@@ -59,8 +60,8 @@ function listStudents(req, res) {
 
 // [Giáo viên] Thống kê điểm yếu chi tiết của 1 học sinh
 function getStudentStats(req, res) {
-  const student = dataAccess.findById('users', req.params.studentId);
-  if (!student || student.role !== 'student') {
+  const student = findOwnStudent(req.user.id, req.params.studentId);
+  if (!student) {
     return res.status(404).json({ message: 'Không tìm thấy học sinh' });
   }
 
@@ -78,10 +79,11 @@ function getStudentStats(req, res) {
 // Query param tùy chọn: ?studentIds=id1,id2 để chỉ xét 1 nhóm học sinh
 function getClassWeakTopics(req, res) {
   let studentIds;
+  const own = ownStudentIds(req.user.id);
   if (req.query.studentIds) {
-    studentIds = req.query.studentIds.split(',').map((s) => s.trim());
+    studentIds = req.query.studentIds.split(',').map((s) => s.trim()).filter((id) => own.has(id));
   } else {
-    studentIds = dataAccess.findMany('users', { role: 'student' }).map((u) => u.id);
+    studentIds = [...own];
   }
 
   const classWeakTopics = weaknessAnalysisService.getClassWeakTopics(studentIds);
@@ -91,8 +93,10 @@ function getClassWeakTopics(req, res) {
 // [Giáo viên] Toàn bộ bài nộp của mọi học sinh, kèm tên học sinh + tên đề,
 // sắp xếp mới nhất trước. Dùng để hiển thị thông báo "có bài nộp mới".
 function listAllSubmissions(req, res) {
-  const submissions = dataAccess.findAll('submissions');
-  const students = dataAccess.findMany('users', { role: 'student' });
+  // Chỉ bài nộp của học sinh thuộc giáo viên này.
+  const students = ownStudents(req.user.id);
+  const own = new Set(students.map((s) => s.id));
+  const submissions = dataAccess.findMany('submissions', (s) => own.has(s.studentId));
   const exams = dataAccess.findAll('exams');
   const questions = dataAccess.findAll('questions');
   // Dùng để đánh dấu bài nộp nào CHƯA có đề xuất AI (chưa từng bấm "Sinh AI")
