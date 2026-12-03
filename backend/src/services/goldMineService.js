@@ -513,6 +513,20 @@ function removeStudentData(studentId) {
   dataAccess.removeMany(RESULTS, { studentId });
 }
 
+// Các lượt chơi (đã xong + đang chơi có điểm) của nhiều học sinh (Set id).
+function playsOfStudents(ids) {
+  return allPlays().filter((p) => ids.has(p.studentId));
+}
+
+// Giáo viên xoá lịch sử chơi của nhiều học sinh (Set id): điểm rời bảng xếp
+// hạng, lượt đang chơi dở cũng kết thúc. Trả về số lượt đã xoá.
+function removeForStudents(ids) {
+  const count = playsOfStudents(ids).length;
+  dataAccess.removeMany(SESSIONS, (s) => ids.has(s.studentId));
+  dataAccess.removeMany(RESULTS, (r) => ids.has(r.studentId));
+  return count;
+}
+
 module.exports = {
   GameError,
   SCENE,
@@ -527,6 +541,8 @@ module.exports = {
   studentBoard,
   teacherBoard,
   removeStudentData,
+  playsOfStudents,
+  removeForStudents,
   // Dùng cho kiểm thử
   buildRound,
   periodStart,

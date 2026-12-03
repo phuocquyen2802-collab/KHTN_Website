@@ -14,7 +14,7 @@ const { MIN_PASSWORD_LENGTH, mustChangePassword, generatePassword } = require('.
 const {
   ACCOUNT_RE, accountKey, accountFromName, uniqueAccount, takenAccounts,
 } = require('../utils/accountName');
-const { findOwnStudent } = require('../utils/teacherScope');
+const { findOwnStudent, ownStudents } = require('../utils/teacherScope');
 
 const SALT_ROUNDS = 10;
 const INVALID_RECOVERY_EMAIL = { message: 'Email khôi phục không hợp lệ' };
@@ -212,47 +212,57 @@ async function updateStudent(req, res) {
   return res.json(publicStudent(updated));
 }
 
-// Xoá tài khoản học sinh, đồng thời dọn sạch dữ liệu liên quan (bài nộp,
-// thống kê, đề xuất AI, và gỡ khỏi danh sách được giao đề) để tránh dữ liệu
-// mồ côi tham chiếu tới 1 học sinh không còn tồn tại.
+// Xoá tài khoản học sinh (1 hoặc nhiều em), đồng thời dọn sạch dữ liệu liên
+// quan (bài nộp, phiên làm bài, thống kê, đề xuất AI, lịch sử chơi, và gỡ khỏi
+// danh sách được giao đề / nhóm) để tránh dữ liệu mồ côi tham chiếu tới học
+// sinh không còn tồn tại. Mỗi bảng chỉ ghi file 1 lần dù xoá nhiều em.
+function removeStudents(students) {
+  const ids = new Set(students.map((s) => s.id));
+  if (!ids.size) return 0;
+  const submissionIds = new Set(dataAccess.findMany('submissions', (s) => ids.has(s.studentId)).map((s) => s.id));
+  dataAccess.removeMany('submission_answers', (a) => submissionIds.has(a.submissionId));
+  dataAccess.removeMany('submissions', (s) => ids.has(s.studentId));
+  dataAccess.removeMany('exam_sessions', (s) => ids.has(s.studentId));
+  dataAccess.removeMany('student_topic_stats', (s) => ids.has(s.studentId));
+  dataAccess.removeMany('generated_exercises', (r) => ids.has(r.studentId));
+  gameHistory.removeForStudents(ids);
+  goldMine.removeForStudents(ids);
+
+  dataAccess.findAll('exams').forEach((exam) => {
+    if ((exam.assignedTo || []).some((id) => ids.has(id))) {
+      dataAccess.updateById('exams', exam.id, { assignedTo: exam.assignedTo.filter((id) => !ids.has(id)) });
+    }
+  });
+  dataAccess.findAll('student_groups').forEach((group) => {
+    if ((group.studentIds || []).some((id) => ids.has(id))) {
+      dataAccess.updateById('student_groups', group.id, { studentIds: group.studentIds.filter((id) => !ids.has(id)) });
+    }
+  });
+
+  dataAccess.removeMany('users', (u) => ids.has(u.id));
+  students.forEach((s) => loginGuard.clearFailures(s.email));
+  return ids.size;
+}
+
 function deleteStudent(req, res) {
   const student = findOwnStudent(req.user.id, req.params.studentId);
   if (!student) {
     return res.status(404).json({ message: 'Không tìm thấy học sinh' });
   }
-
-  const submissions = dataAccess.findMany('submissions', { studentId: student.id });
-  submissions.forEach((submission) => {
-    dataAccess
-      .findMany('submission_answers', { submissionId: submission.id })
-      .forEach((answer) => dataAccess.removeById('submission_answers', answer.id));
-    dataAccess.removeById('submissions', submission.id);
-  });
-
-  dataAccess
-    .findMany('student_topic_stats', { studentId: student.id })
-    .forEach((stat) => dataAccess.removeById('student_topic_stats', stat.id));
-
-  dataAccess
-    .findMany('generated_exercises', { studentId: student.id })
-    .forEach((record) => dataAccess.removeById('generated_exercises', record.id));
-
-  gameHistory.removeStudentData(student.id);
-  goldMine.removeStudentData(student.id);
-
-  dataAccess.findAll('exams').forEach((exam) => {
-    if (exam.assignedTo.includes(student.id)) {
-      dataAccess.updateById('exams', exam.id, {
-        assignedTo: exam.assignedTo.filter((id) => id !== student.id),
-      });
-    }
-  });
-
-  dataAccess.removeById('users', student.id);
-
+  removeStudents([student]);
   return res.status(204).send();
 }
 
+// Xoá nhiều tài khoản học sinh cùng lúc (chọn trong danh sách hoặc "Xoá tất cả").
+// body: { studentIds: [...] } - chỉ xoá học sinh của chính giáo viên này.
+function bulkDeleteStudents(req, res) {
+  const wanted = new Set(Array.isArray(req.body?.studentIds) ? req.body.studentIds : []);
+  const students = ownStudents(req.user.id).filter((s) => wanted.has(s.id));
+  if (!students.length) return res.status(400).json({ message: 'Chọn ít nhất 1 học sinh để xoá' });
+  const deleted = removeStudents(students);
+  return res.json({ deleted });
+}
+
 module.exports = {
-  createStudent, bulkCreateStudents, resetStudentPassword, updateStudent, deleteStudent,
+  createStudent, bulkCreateStudents, resetStudentPassword, updateStudent, deleteStudent, bulkDeleteStudents,
 };

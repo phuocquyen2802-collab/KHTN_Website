@@ -52,6 +52,11 @@ export default function TeacherLeaderboardPage() {
           <h1 className="page-title">Bảng xếp hạng</h1>
           <p className="page-subtitle">Trò chơi Đào vàng tri thức: điểm cao nhất của mỗi học sinh</p>
         </div>
+        <div className="header-actions">
+          <Link to="/teacher/game-history" className="btn secondary">
+            <UiIcon name="history" size={16} /> Lịch sử trò chơi
+          </Link>
+        </div>
       </div>
 
       <div className="card">

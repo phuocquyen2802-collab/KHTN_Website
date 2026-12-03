@@ -187,13 +187,8 @@ async function resetTeacherPassword(req, res) {
 
 // Xoá tài khoản giáo viên. Dữ liệu giáo viên đó tạo chuyển sang người xoá.
 // Giáo viên đang đăng nhập sẽ bị đăng xuất ở lần gọi máy chủ tới (ACCOUNT_DELETED).
-function deleteTeacher(req, res) {
-  const teacher = findTeacher(req.params.teacherId);
-  if (!teacher) return res.status(404).json(NOT_FOUND);
-  if (teacher.id === req.user.id) return res.status(400).json({ message: 'Không thể xoá tài khoản bạn đang dùng' });
-  if (isTeacherAdmin(teacher)) return res.status(400).json({ message: 'Không thể xoá tài khoản quản trị' });
-
-  const to = req.user.id;
+// Chuyển lớp của giáo viên `teacher` sang `to` rồi xoá tài khoản. Trả về số đã chuyển.
+function removeTeacher(teacher, to) {
   // Đếm trước khi chuyển (giống số đã báo trong hộp xác nhận xoá).
   const moved = ownedCounts()(teacher.id);
   dataAccess.updateMany('users', (u) => u.role === 'student' && u.teacherId === teacher.id, { teacherId: to });
@@ -203,9 +198,34 @@ function deleteTeacher(req, res) {
   dataAccess.updateMany('announcements', { authorId: teacher.id }, { authorId: to });
   dataAccess.removeById('users', teacher.id);
   loginGuard.clearFailures(teacher.email);
+  return moved;
+}
+
+function deleteTeacher(req, res) {
+  const teacher = findTeacher(req.params.teacherId);
+  if (!teacher) return res.status(404).json(NOT_FOUND);
+  if (teacher.id === req.user.id) return res.status(400).json({ message: 'Không thể xoá tài khoản bạn đang dùng' });
+  if (isTeacherAdmin(teacher)) return res.status(400).json({ message: 'Không thể xoá tài khoản quản trị' });
+  const moved = removeTeacher(teacher, req.user.id);
   return res.json({ deletedId: teacher.id, name: teacher.name, moved });
 }
 
+// Xoá nhiều tài khoản giáo viên (chọn hoặc "Xoá tất cả"). body: { teacherIds }.
+// Bỏ qua tài khoản quản trị và chính mình. Lớp của các giáo viên này chuyển sang
+// người xoá.
+function bulkDeleteTeachers(req, res) {
+  const wanted = new Set(Array.isArray(req.body?.teacherIds) ? req.body.teacherIds : []);
+  const teachers = dataAccess.findMany('users', (u) => u.role === 'teacher' && wanted.has(u.id)
+    && u.id !== req.user.id && !isTeacherAdmin(u));
+  if (!teachers.length) return res.status(400).json({ message: 'Chọn ít nhất 1 tài khoản giáo viên để xoá' });
+  const moved = { students: 0, exams: 0, groups: 0, banks: 0, announcements: 0 };
+  teachers.forEach((t) => {
+    const m = removeTeacher(t, req.user.id);
+    Object.keys(moved).forEach((k) => { moved[k] += m[k] || 0; });
+  });
+  return res.json({ deleted: teachers.length, deletedIds: teachers.map((t) => t.id), moved });
+}
+
 module.exports = {
-  listTeachers, createTeacher, updateTeacher, resetTeacherPassword, deleteTeacher,
+  listTeachers, createTeacher, updateTeacher, resetTeacherPassword, deleteTeacher, bulkDeleteTeachers,
 };

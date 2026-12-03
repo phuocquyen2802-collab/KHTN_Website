@@ -39,6 +39,13 @@ const ICONS = {
       <path d="M14.5 9.5h4M14.5 13h3" />
     </>
   ),
+  gameHistory: (
+    <>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+      <path d="M3.5 4.5v4h4" />
+      <path d="M12 8v4.5l3 2" />
+    </>
+  ),
   analytics: (
     <>
       <path d="M3.5 3.5v17h17" />
@@ -157,6 +164,7 @@ const TEACHER_MENU = [
   { to: '/teacher/score-stats', icon: 'scores', label: 'Thống kê điểm số' },
   { to: '/teacher/question-banks', icon: 'bank', label: 'Ngân hàng đề' },
   { to: '/teacher/leaderboard', icon: 'trophy', label: 'Bảng xếp hạng' },
+  { to: '/teacher/game-history', icon: 'gameHistory', label: 'Lịch sử trò chơi' },
   { to: '/teacher/ai-assistant', icon: 'ai', label: 'Trợ lý AI Gemini' },
 ];
 

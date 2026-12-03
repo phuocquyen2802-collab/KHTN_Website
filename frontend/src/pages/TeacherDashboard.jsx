@@ -11,6 +11,7 @@ import ResetStudentPasswordModal from '../components/ResetStudentPasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { accountFromName, accountKey, uniqueAccount } from '../utils/studentImport';
 import { matchesSearch } from '../utils/searchText';
+import { BulkBar, SelectAllCheckbox, useSelection } from '../components/BulkSelect';
 
 const EMPTY_STUDENT_FORM = { name: '', email: '', password: '', className: '', recoveryEmail: '' };
 
@@ -244,6 +245,43 @@ export default function TeacherDashboard() {
     return s.className === classFilter;
   });
 
+  // Chọn nhiều học sinh để xoá một lần (chỉ tính các em đang hiển thị).
+  const selection = useSelection(filteredStudents.map((s) => s.id));
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  async function handleBulkDelete(targets, scope) {
+    if (!targets.length) return;
+    const filtered = classFilter !== 'all' || studentSearch.trim();
+    let title;
+    if (scope === 'all') {
+      title = filtered
+        ? `Xoá ${targets.length} tài khoản học sinh đang hiển thị${classFilter !== 'all' ? ` (lớp ${classFilter})` : ''}?`
+        : `Xoá tất cả ${targets.length} tài khoản học sinh?`;
+    } else {
+      title = `Xoá ${targets.length} tài khoản học sinh đã chọn?`;
+    }
+    const ok = await confirmDialog({
+      title,
+      message: 'Toàn bộ bài làm, kết quả, lộ trình ôn tập và lịch sử chơi của các em cũng bị xoá. Không thể hoàn tác.',
+      confirmText: 'Xoá tài khoản',
+      cancelText: 'Huỷ',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setBulkDeleting(true);
+    try {
+      const { data } = await api.post('/teacher/students/bulk-delete', { studentIds: targets.map((s) => s.id) });
+      toast.success(`Đã xoá ${data.deleted} tài khoản học sinh.`);
+      selection.clear();
+      loadData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Lỗi xoá tài khoản');
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
+  const selectedStudents = filteredStudents.filter((s) => selection.isSelected(s.id));
+
   // Xuất đúng danh sách đang hiển thị (theo lớp đang lọc và từ khoá tìm kiếm)
   async function handleExport() {
     setExportNotice(null);
@@ -355,8 +393,27 @@ export default function TeacherDashboard() {
               {exporting ? <span className="spinner" /> : <UiIcon name="download" size={15} />}
               Tải Excel
             </button>
+            <button
+              type="button"
+              className="btn sm secondary is-danger-outline"
+              onClick={() => handleBulkDelete(filteredStudents, 'all')}
+              disabled={bulkDeleting || filteredStudents.length === 0}
+              title="Xoá tất cả tài khoản học sinh đang hiển thị (theo lớp đang lọc và từ khoá tìm kiếm)"
+            >
+              <UiIcon name="trash" size={15} />
+              Xoá tất cả
+            </button>
           </div>
         </div>
+
+        <BulkBar
+          count={selectedStudents.length}
+          noun="học sinh"
+          actionLabel="Xoá tài khoản đã chọn"
+          onAction={() => handleBulkDelete(selectedStudents, 'selected')}
+          onClear={selection.clear}
+          busy={bulkDeleting}
+        />
 
         {exportNotice && (
           <div className={`notice is-${exportNotice.type}`} style={{ marginBottom: 12 }}>
@@ -401,6 +458,14 @@ export default function TeacherDashboard() {
             <table>
               <thead>
                 <tr>
+                  <th className="check-col">
+                    <SelectAllCheckbox
+                      total={filteredStudents.length}
+                      selected={selectedStudents.length}
+                      onChange={selection.setAll}
+                      label="Chọn tất cả học sinh đang hiển thị"
+                    />
+                  </th>
                   <th>Họ và tên</th>
                   <th style={{ width: 130 }}>Lớp</th>
                   <th>Tài khoản</th>
@@ -415,6 +480,7 @@ export default function TeacherDashboard() {
                   if (isEditing) {
                     return (
                       <tr key={s.id} className="is-editing">
+                        <td className="check-col" />
                         <td>
                           <input
                             type="text"
@@ -488,7 +554,16 @@ export default function TeacherDashboard() {
                   }
 
                   return (
-                    <tr key={s.id}>
+                    <tr key={s.id} className={selection.isSelected(s.id) ? 'is-checked' : undefined}>
+                      <td className="check-col">
+                        <input
+                          type="checkbox"
+                          className="bulk-check"
+                          checked={selection.isSelected(s.id)}
+                          onChange={() => selection.toggle(s.id)}
+                          aria-label={`Chọn ${s.name}`}
+                        />
+                      </td>
                       <td>
                         <Link
                           to={`/teacher/analytics?studentId=${s.id}`}

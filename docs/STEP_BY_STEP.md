@@ -227,8 +227,54 @@ ngay bằng tài khoản mẫu trong README.md.
   thêm / sửa / đặt lại mật khẩu / xoá tài khoản giáo viên khác; đóng API tự đăng ký
 - [x] Bước 58 (mỗi giáo viên 1 lớp riêng): học sinh, nhóm, đề, bài nộp, thống kê,
   lộ trình AI, thông báo, tin nhắn, ngân hàng đề, trò chơi, bảng xếp hạng không dùng chung
+- [x] Bước 59 (xoá hàng loạt): trang Lịch sử trò chơi (xoá theo học sinh / tất cả,
+  từng trò hoặc cả hai); chọn nhiều / xoá tất cả tài khoản học sinh và giáo viên
 
 ## Lịch sử cập nhật
+
+### 2026-12-03 - Xoá lịch sử trò chơi, xoá nhiều / tất cả tài khoản (Bước 59)
+- Đã làm gì:
+  - Trang mới "Lịch sử trò chơi" của giáo viên (`/teacher/game-history`, menu + nút từ
+    Bảng xếp hạng): mỗi học sinh lớp mình đã chơi có số lượt Đường đua Khoa học, số lượt
+    và điểm cao nhất Đào vàng tri thức, lần chơi gần nhất; chọn trò chơi (cả hai / từng
+    trò), lọc lớp, tìm không dấu. Xoá: nút thùng rác từng em, tick chọn nhiều em rồi "Xoá
+    lịch sử đã chọn", hoặc "Xoá tất cả" (mọi em đang hiển thị). Hộp xác nhận ghi rõ số lượt
+    sẽ xoá; xoá Đào vàng thì điểm rời khỏi bảng xếp hạng, lượt đang chơi dở cũng kết thúc.
+    Máy chủ: `GET /api/teacher/game-history`, `POST /api/teacher/game-history/delete`
+    (`controllers/teacherGameHistoryController.js`), chỉ xoá học sinh của chính giáo viên.
+  - Quản lý học sinh: cột ô chọn (ô đầu bảng chọn tất cả em đang hiển thị), thanh "Đã chọn
+    N học sinh · Xoá tài khoản đã chọn", nút "Xoá tất cả" (theo lớp đang lọc và từ khoá).
+    `POST /api/teacher/students/bulk-delete`; xoá 1 hay nhiều em đều dọn bài nộp, phiên làm
+    bài, thống kê, lộ trình AI, lịch sử chơi, gỡ khỏi đề được giao và nhóm (mỗi bảng ghi 1
+    lần).
+  - Tài khoản giáo viên: ô chọn (trừ tài khoản quản trị), thanh xoá đã chọn, nút "Xoá tất
+    cả" (mọi giáo viên trừ quản trị). `POST /api/teacher/accounts/bulk-delete`; lớp của các
+    giáo viên bị xoá chuyển sang quản trị viên như xoá từng người.
+  - Thành phần dùng chung `frontend/src/components/BulkSelect.jsx` (useSelection,
+    SelectAllCheckbox, BulkBar): chỉ tính dòng đang hiển thị nên đổi bộ lọc không xoá nhầm.
+  - Bản dịch tiếng Anh, trang hướng dẫn ghi thêm.
+- Vì sao làm như vậy: Người dùng muốn bên giáo viên xoá được lịch sử trò chơi của học sinh
+  (tất cả hoặc chọn theo học sinh), và phần tài khoản cũng xoá tất cả / chọn để xoá được.
+- Kiểm tra: máy chủ thử: 26 kiểm tra API đạt (xoá Đường đua riêng 1 em, Đào vàng của 2 em
+  rời bảng xếp hạng, giáo viên khác không xoá được, xoá tất cả về trống, chọn rỗng bị từ
+  chối; xoá 2 / 3 học sinh: đề được giao và nhóm được dọn, em bị xoá không đăng nhập được;
+  giáo viên thường không xoá hàng loạt giáo viên; xoá nhiều giáo viên bỏ qua tài khoản quản
+  trị, học sinh chuyển sang quản trị viên). Giao diện (trình duyệt tự động): chọn 2 em ->
+  thanh xoá -> hộp xác nhận -> xoá; lọc Đào vàng -> Xoá tất cả; chọn cả lớp 9Z -> xoá 3 tài
+  khoản; Xoá tất cả học sinh -> hộp xác nhận "Xoá tất cả 13 tài khoản học sinh?" (huỷ);
+  chọn tất cả giáo viên (không có ô ở tài khoản quản trị) -> xoá. Không lỗi console;
+  `vite build` chạy.
+- File nào bị ảnh hưởng: `backend/src/controllers/teacherGameHistoryController.js` (mới),
+  `backend/src/services/gameHistoryService.js`, `backend/src/services/goldMineService.js`,
+  `backend/src/controllers/studentAccountController.js`,
+  `backend/src/controllers/teacherAccountController.js`, `backend/src/routes/teacherRoutes.js`,
+  `frontend/src/components/BulkSelect.jsx` (mới), `frontend/src/pages/TeacherGameHistoryPage.jsx` (mới),
+  `frontend/src/pages/TeacherDashboard.jsx`, `frontend/src/pages/TeacherAccountsPage.jsx`,
+  `frontend/src/pages/TeacherLeaderboardPage.jsx`, `frontend/src/App.jsx`,
+  `frontend/src/components/Sidebar.jsx`, `frontend/src/index.css`, `frontend/src/i18n/uiEnglish.js`,
+  `frontend/public/huong-dan-su-dung.html`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-03 - Mỗi tài khoản giáo viên là một lớp học riêng (Bước 58)
 - Đã làm gì:

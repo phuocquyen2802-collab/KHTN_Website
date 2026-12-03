@@ -7,6 +7,7 @@ import { confirmDialog, toast } from '../components/Notify';
 import { generatePassword } from '../utils/studentAccountsExport';
 import { accountFromName, accountKey, uniqueAccount } from '../utils/studentImport';
 import { matchesSearch } from '../utils/searchText';
+import { BulkBar, SelectAllCheckbox, useSelection } from '../components/BulkSelect';
 
 // Mục "Tài khoản giáo viên" - chỉ tài khoản quản trị (giáo viên chính, VD
 // nguyenkimchi) thấy: thêm, sửa, đặt lại mật khẩu, xoá tài khoản giáo viên khác.
@@ -377,6 +378,48 @@ export default function TeacherAccountsPage() {
     [teachers, search],
   );
 
+  // Chọn nhiều giáo viên để xoá (không chọn được tài khoản quản trị / chính mình).
+  const deletable = rows.filter((t) => !t.isMe && !t.isAdmin);
+  const selection = useSelection(deletable.map((t) => t.id));
+  const selectedTeachers = deletable.filter((t) => selection.isSelected(t.id));
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  async function handleBulkDelete(targets, scope) {
+    if (!targets.length) return;
+    const total = targets.reduce((sum, t) => {
+      Object.entries(t.counts || {}).forEach(([k, v]) => { sum[k] = (sum[k] || 0) + v; });
+      return sum;
+    }, {});
+    const owned = ownedText(total);
+    const ok = await confirmDialog({
+      title: scope === 'all'
+        ? `Xoá tất cả ${targets.length} tài khoản giáo viên khác?`
+        : `Xoá ${targets.length} tài khoản giáo viên đã chọn?`,
+      message: `Các giáo viên này sẽ không đăng nhập được nữa. ${owned
+        ? `Lớp của họ (${owned}) sẽ chuyển sang tài khoản của bạn, học sinh không mất tài khoản và bài làm.`
+        : 'Các giáo viên này chưa có học sinh, đề thi hay thông báo nào.'}`,
+      confirmText: 'Xoá tài khoản',
+      cancelText: 'Huỷ',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setBulkDeleting(true);
+    try {
+      const { data } = await api.post('/teacher/accounts/bulk-delete', { teacherIds: targets.map((t) => t.id) });
+      const gone = new Set(data.deletedIds);
+      setTeachers((list) => list.filter((t) => !gone.has(t.id)));
+      selection.clear();
+      const moved = ownedText(data.moved);
+      toast.success(moved
+        ? `Đã xoá ${data.deleted} tài khoản giáo viên và chuyển ${moved} sang tài khoản của bạn.`
+        : `Đã xoá ${data.deleted} tài khoản giáo viên.`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Không xoá được tài khoản');
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
+
   function handleSaved(saved, mode) {
     const { password, ...data } = saved; // mật khẩu chỉ hiện trong hộp vừa tạo
     setTeachers((list) => (mode === 'add' ? [...list, data] : list.map((t) => (t.id === data.id ? data : t))));
@@ -435,6 +478,15 @@ export default function TeacherAccountsPage() {
           <p className="page-subtitle">Thêm, sửa, đặt lại mật khẩu và xoá tài khoản cho các giáo viên cùng dạy</p>
         </div>
         <div className="header-actions">
+          <button
+            type="button"
+            className="btn secondary is-danger-outline"
+            onClick={() => handleBulkDelete(teachers.filter((t) => !t.isMe && !t.isAdmin), 'all')}
+            disabled={bulkDeleting || !teachers.some((t) => !t.isMe && !t.isAdmin)}
+            title="Xoá tất cả tài khoản giáo viên, trừ tài khoản quản trị"
+          >
+            <UiIcon name="trash" size={16} /> Xoá tất cả
+          </button>
           <button type="button" className="btn" onClick={() => setFormTarget({ mode: 'add' })}>
             <UiIcon name="plus" size={16} /> Thêm giáo viên
           </button>
@@ -472,6 +524,15 @@ export default function TeacherAccountsPage() {
 
         {loadError && <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{loadError}</div></div>}
 
+        <BulkBar
+          count={selectedTeachers.length}
+          noun="giáo viên"
+          actionLabel="Xoá tài khoản đã chọn"
+          onAction={() => handleBulkDelete(selectedTeachers, 'selected')}
+          onClear={selection.clear}
+          busy={bulkDeleting}
+        />
+
         {loading ? (
           <div className="empty-state"><div className="empty-state-title">Đang tải…</div></div>
         ) : (
@@ -479,6 +540,14 @@ export default function TeacherAccountsPage() {
             <table className="ta-table">
               <thead>
                 <tr>
+                  <th className="check-col">
+                    <SelectAllCheckbox
+                      total={deletable.length}
+                      selected={selectedTeachers.length}
+                      onChange={selection.setAll}
+                      label="Chọn tất cả giáo viên (trừ tài khoản quản trị)"
+                    />
+                  </th>
                   <th>Giáo viên</th>
                   <th>Tài khoản</th>
                   <th>Trạng thái</th>
@@ -489,7 +558,18 @@ export default function TeacherAccountsPage() {
               </thead>
               <tbody>
                 {rows.map((t) => (
-                  <tr key={t.id} className={t.isMe ? 'is-me' : undefined}>
+                  <tr key={t.id} className={t.isMe ? 'is-me' : selection.isSelected(t.id) ? 'is-checked' : undefined}>
+                    <td className="check-col">
+                      {!t.isMe && !t.isAdmin && (
+                        <input
+                          type="checkbox"
+                          className="bulk-check"
+                          checked={selection.isSelected(t.id)}
+                          onChange={() => selection.toggle(t.id)}
+                          aria-label={`Chọn ${t.name}`}
+                        />
+                      )}
+                    </td>
                     <td>
                       <div className="table-avatar-cell">
                         <span className={`user-avatar teacher${t.isAdmin ? ' is-admin' : ''}`} aria-hidden="true">
@@ -567,7 +647,7 @@ export default function TeacherAccountsPage() {
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="text-muted-cell" style={{ textAlign: 'center' }}>
+                    <td colSpan={7} className="text-muted-cell" style={{ textAlign: 'center' }}>
                       {search ? `Không có giáo viên nào khớp “${search}”.` : 'Chưa có tài khoản giáo viên nào.'}
                     </td>
                   </tr>

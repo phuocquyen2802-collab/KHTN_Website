@@ -179,6 +179,14 @@ function removeStudentData(studentId) {
   dataAccess.removeMany(SESSIONS, { studentId });
 }
 
+// Giáo viên xoá lịch sử chơi của nhiều học sinh (Set id). Trả về số lượt đã xoá.
+function removeForStudents(ids) {
+  const count = dataAccess.findMany(HISTORY, (r) => ids.has(r.studentId)).length;
+  dataAccess.removeMany(HISTORY, (r) => ids.has(r.studentId));
+  dataAccess.removeMany(SESSIONS, (s) => ids.has(s.studentId));
+  return count;
+}
+
 module.exports = {
   createSession,
   recordAnswer,
@@ -187,4 +195,5 @@ module.exports = {
   findRecord,
   detailOf,
   removeStudentData,
+  removeForStudents,
 };
