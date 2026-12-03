@@ -13345,7 +13345,27 @@ button.btn.secondary.is-danger-outline:hover:not(:disabled),
 .gm-lobby.is-single .gm-lobby-main {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
+}
+
+/* Hai ô giới thiệu và thể lệ cao bằng nhau; nút bắt đầu nằm ở đáy ô giới thiệu */
+.gm-lobby.is-single .gm-hero,
+.gm-lobby.is-single .gm-rules {
+  display: flex;
+  flex-direction: column;
+}
+
+.gm-lobby.is-single .gm-hero-body {
+  flex: 1;
+}
+
+.gm-lobby.is-single .gm-start {
+  margin-top: auto;
+}
+
+.gm-lobby.is-single .gm-rule-items {
+  flex: 1;
+  align-content: start;
 }
 
 .gm-result-wrap {

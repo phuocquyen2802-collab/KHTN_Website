@@ -1047,6 +1047,12 @@ export const EXACT = {
   'Xem lại các câu sai': 'Review wrong answers',
 
   // ---- Đường đua Khoa học theo màn + bảng xếp hạng chung ----
+  'Bấm': 'Press',
+  'để thả móc.': 'button to drop the claw.',
+  'Móc trúng vật nào thì trả lời câu hỏi ở mức độ của vật đó. Đúng: kéo vật lên, cộng điểm. Sai: vật vỡ.': 'When the claw hooks an item, answer a question at its level. Correct: pull it up and score. Wrong: it breaks.',
+  'Nhân vật tự chạy. Gặp chướng ngại vật thì trả lời câu hỏi ở mức độ của nó.': 'The character runs by itself. At each obstacle, answer a question at its level.',
+  'Đúng: nhảy qua, cộng điểm. Sai: vấp ngã, không có điểm.': 'Correct: jump over and score. Wrong: trip, no points.',
+  'Về đích đạt mục tiêu thì sang màn mới (đổi trời sáng / tối), chưa đạt thì kết thúc.': 'Reach the finish with the target score to go to the next round (day / night switches); otherwise the race ends.',
   'Nhân vật của bạn tự chạy về đích. Trên đường có chướng ngại vật to nhỏ theo 4 mức độ: trả lời đúng câu hỏi để nhảy qua và ghi điểm. Qua màn thì trời chuyển sáng, tối.': 'Your character runs to the finish by itself. On the way there are small and big obstacles for the 4 levels: answer correctly to jump over and score. Each new round switches between day and night.',
   'Kỷ lục của bạn': 'Your record',
   'Hạng tổng hợp': 'Overall rank',
@@ -1516,6 +1522,7 @@ export const PATTERNS = [
   [/^Hoạt động (.+)$/, (m, x) => `Active ${t(x)}`],
 
   // Đường đua Khoa học theo màn + bảng xếp hạng chung
+  [/^Mỗi màn (\d+) giây đào\. Đạt mục tiêu thì sang màn mới, chưa đạt thì kết thúc\.$/, 'Each round has $1 seconds of digging. Reach the target to go on, otherwise the game ends.'],
   [/^Màn (\d+) · (Trời sáng|Trời tối)$/, (m, n, d) => `Round ${n} · ${t(d)}`],
   [/^Sang màn (\d+) · (Trời sáng|Trời tối)$/, (m, n, d) => `Go to round ${n} · ${t(d)}`],
   [/^(\d+) chướng ngại vật trên đường · Sẵn sàng!$/, (m, n) => `${plural(n, 'obstacle', 'obstacles')} on the track · Ready!`],

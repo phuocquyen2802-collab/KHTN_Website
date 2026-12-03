@@ -377,15 +377,9 @@ export default function StudentGoldMinePage() {
               })}
             </ul>
             <ol className="gm-rule-steps">
-              <li>Móc tự đung đưa. Bấm <kbd>Space</kbd>, chạm vào bãi đào hoặc nút <b>Thả móc</b> để thả móc xuống.</li>
-              <li>
-                Móc trúng vật nào thì trả lời câu hỏi ở mức độ tương ứng, lấy ngẫu nhiên từ mọi chủ đề trong ngân hàng đề.
-              </li>
-              <li>Trả lời đúng: vật được kéo lên và cộng điểm (đá và vàng lớn nặng nên kéo lên chậm). Trả lời sai: vật vỡ, không có điểm.</li>
-              <li>
-                {`Mỗi màn có ${seconds} giây đào, đồng hồ dừng khi bạn đang trả lời. Hết giờ mà đạt mục tiêu thì sang màn mới, chưa đạt thì lượt đào kết thúc.`}
-              </li>
-              <li>Lượt có điểm cao nhất của bạn được ghi lên bảng xếp hạng.</li>
+              <li>Bấm <kbd>Space</kbd>, chạm vào bãi đào hoặc nút <b>Thả móc</b> để thả móc.</li>
+              <li>Móc trúng vật nào thì trả lời câu hỏi ở mức độ của vật đó. Đúng: kéo vật lên, cộng điểm. Sai: vật vỡ.</li>
+              <li>{`Mỗi màn ${seconds} giây đào. Đạt mục tiêu thì sang màn mới, chưa đạt thì kết thúc.`}</li>
             </ol>
           </div>
         </div>

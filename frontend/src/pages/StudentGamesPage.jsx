@@ -399,11 +399,9 @@ export default function StudentGamesPage() {
               })}
             </ul>
             <ol className="gm-rule-steps">
-              <li>Nhân vật tự chạy. Gặp chướng ngại vật thì dừng lại trả lời câu hỏi ở mức độ của chướng ngại vật đó: càng to thì câu càng khó, điểm càng cao.</li>
-              <li>Câu hỏi lấy ngẫu nhiên từ mọi chủ đề trong ngân hàng đề của lớp. Có 10 loại chướng ngại vật: cọc tiêu, hàng rào, tảng đá, thùng gỗ, chồng sách, bình thí nghiệm, xương rồng, lốp xe, nam châm, thùng phuy.</li>
-              <li>Trả lời đúng: nhảy qua và được cộng điểm. Trả lời sai: vấp ngã, không có điểm.</li>
-              <li>Về đích mà đạt mục tiêu thì sang màn mới, trời chuyển sáng hoặc tối; chưa đạt thì lượt đua kết thúc. Mỗi màn có số chướng ngại vật từng mức như nhau với mọi bạn.</li>
-              <li>Kỷ lục Đường đua cộng kỷ lục Đào vàng tri thức là điểm Tổng hợp trên Bảng xếp hạng.</li>
+              <li>Nhân vật tự chạy. Gặp chướng ngại vật thì trả lời câu hỏi ở mức độ của nó.</li>
+              <li>Đúng: nhảy qua, cộng điểm. Sai: vấp ngã, không có điểm.</li>
+              <li>Về đích đạt mục tiêu thì sang màn mới (đổi trời sáng / tối), chưa đạt thì kết thúc.</li>
             </ol>
           </div>
         </div>

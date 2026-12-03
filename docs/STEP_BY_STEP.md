@@ -233,8 +233,23 @@ ngay bằng tài khoản mẫu trong README.md.
   to nhỏ 4 mức, câu hỏi ngẫu nhiên từ ngân hàng đề, đổi ngày / đêm; Tổng hợp = 2 kỷ lục
 - [x] Bước 61: bảng xếp hạng chỉ ở mục menu "Bảng xếp hạng" (bỏ bục vinh danh ở sảnh
   và trang kết quả 2 trò chơi)
+- [x] Bước 62: thể lệ 2 trò chỉ còn cách chơi (3 dòng), ô giới thiệu và ô thể lệ cao bằng nhau
 
 ## Lịch sử cập nhật
+
+### 2026-12-03 - Thể lệ gọn, hai ô ở sảnh trò chơi cao bằng nhau (Bước 62)
+- Đã làm gì: thẻ Thể lệ của Đường đua Khoa học và Đào vàng tri thức chỉ còn hướng dẫn cách
+  chơi (3 dòng ngắn; bỏ các dòng giải thích phụ như danh sách loại chướng ngại vật, công bằng,
+  bảng xếp hạng). Ô giới thiệu và ô thể lệ ở sảnh luôn cao bằng nhau (lưới kéo giãn, nút "Bắt
+  đầu" nằm ở đáy ô giới thiệu); màn hình hẹp vẫn xếp dọc. Bản dịch tiếng Anh cho câu mới.
+- Vì sao làm như vậy: Người dùng muốn mục thể lệ chỉ hướng dẫn cách chơi và hai ô bằng nhau.
+- Kiểm tra: trình duyệt tự động trên máy thử: 2 ô cao 610 / 610 px (Đường đua), 646 / 646 px
+  (Đào vàng), mỗi thể lệ 3 dòng; không lỗi console; `vite build` chạy được.
+- File nào bị ảnh hưởng: `frontend/src/pages/StudentGamesPage.jsx`,
+  `frontend/src/pages/StudentGoldMinePage.jsx`, `frontend/src/index.css`,
+  `frontend/src/i18n/uiEnglish.js`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-03 - Bảng xếp hạng chỉ nằm ở mục menu riêng (Bước 61)
 - Đã làm gì: bỏ khung bảng xếp hạng / bục vinh danh ở sảnh Đường đua Khoa học, sảnh Đào
