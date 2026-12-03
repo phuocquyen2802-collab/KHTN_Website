@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import UiIcon from '../components/UiIcon';
 import GameTabs from '../components/GameTabs';
 import GameCharacter, { CHARACTERS } from '../components/GameCharacters';
 import GoldMineGame from '../components/GoldMineGame';
-import GoldLeaderboard, { PeriodSwitch } from '../components/GoldLeaderboard';
 import { GoldMinePreview, ItemIcon } from '../components/GoldMineArt';
 import LevelBadge, { LevelResults } from '../components/LevelBadge';
 import Celebration from '../components/Celebration';
@@ -47,12 +45,8 @@ function resultText(r) {
 }
 
 export default function StudentGoldMinePage() {
-  const { user } = useAuth();
   const [info, setInfo] = useState(null);
   const [infoError, setInfoError] = useState('');
-  const [board, setBoard] = useState(null);
-  const [boardError, setBoardError] = useState('');
-  const [period, setPeriod] = useState('all');
   const [characterId, setCharacterId] = useState(loadCharacter);
 
   const [phase, setPhase] = useState('lobby'); // lobby | play | over
@@ -63,7 +57,6 @@ export default function StudentGoldMinePage() {
   const [celebrate, setCelebrate] = useState(false);
   // Lượt đang chơi: rời trang giữa chừng thì báo máy chủ kết thúc (điểm vẫn giữ).
   const liveRef = useRef(null);
-  const boardRef = useRef(null);
 
   const loadInfo = useCallback(() => {
     api.get('/student/games/gold')
@@ -71,15 +64,8 @@ export default function StudentGoldMinePage() {
       .catch((err) => setInfoError(err.response?.data?.message || 'Không tải được thông tin trò chơi'));
   }, []);
 
-  const loadBoard = useCallback((p) => {
-    setBoardError('');
-    api.get('/student/games/gold/leaderboard', { params: { period: p } })
-      .then(({ data }) => setBoard(data))
-      .catch((err) => setBoardError(err.response?.data?.message || 'Không tải được bảng xếp hạng'));
-  }, []);
 
   useEffect(() => { loadInfo(); }, [loadInfo]);
-  useEffect(() => { loadBoard(period); }, [loadBoard, period]);
 
   useEffect(() => {
     const flush = () => {
@@ -119,7 +105,6 @@ export default function StudentGoldMinePage() {
     toast.warning('Lượt đào này đã kết thúc (có thể bạn vừa mở trò chơi ở tab khác). Bắt đầu lượt mới nhé.');
     backToLobby();
     loadInfo();
-    loadBoard(period);
   }
 
   async function startGame() {
@@ -184,7 +169,6 @@ export default function StudentGoldMinePage() {
       setPhase('over');
       window.scrollTo({ top: 0 });
       loadInfo();
-      loadBoard(period);
     } catch (err) {
       if (isSessionGone(err)) sessionGone();
       else toast.error(err.response?.data?.message || 'Không lưu được kết quả. Thử lại nhé.');
@@ -192,37 +176,6 @@ export default function StudentGoldMinePage() {
       setBusy(false);
     }
   }
-
-  const boardCard = (
-    <div className="card gm-board-card" ref={boardRef}>
-      <div className="card-header gm-board-head">
-        <h2><UiIcon name="trophy" size={20} /> Bảng xếp hạng</h2>
-        <PeriodSwitch value={period} onChange={setPeriod} />
-      </div>
-      {boardError ? (
-        <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{boardError}</div></div>
-      ) : !board ? (
-        <div className="empty-state"><div className="empty-state-title">Đang tải…</div></div>
-      ) : (
-        <>
-          <GoldLeaderboard
-            items={board.items}
-            me={board.me}
-            meId={user?.id}
-            emptyText={period === 'all' ? undefined : 'Chưa có ai ghi điểm trong thời gian này. Vào đào ngay để giành hạng 1!'}
-          />
-          <div className="rc-board-link">
-            <Link to="/student/leaderboard" className="btn secondary">Bảng xếp hạng chung 2 trò <UiIcon name="arrow-right" size={16} /></Link>
-          </div>
-          {board.total > 0 && (
-            <p className="gm-board-foot">
-              {`${board.total} học sinh đã ghi điểm · Mỗi bạn tính lượt có điểm cao nhất`}
-            </p>
-          )}
-        </>
-      )}
-    </div>
-  );
 
   // ---------- Đang chơi ----------
   if (phase === 'play' && session) {
@@ -260,11 +213,8 @@ export default function StudentGoldMinePage() {
             title="Kỷ lục mới!"
             message={`Bạn vừa lập kỷ lục mới trong Đào vàng tri thức${standing.rank ? ` và đang đứng hạng ${standing.rank}` : ''}.`}
             highlight={`${formatScore(r.score)} điểm`}
-            actionLabel="Xem bảng xếp hạng"
-            onClose={() => {
-              setCelebrate(false);
-              boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
+            actionLabel="Xem kết quả"
+            onClose={() => setCelebrate(false)}
           />
         )}
         <div className="game-bar">
@@ -274,7 +224,7 @@ export default function StudentGoldMinePage() {
           </div>
         </div>
 
-        <div className="gm-over-grid">
+        <div className="gm-result-wrap">
           <div className="card gm-result">
             <div className="gm-result-hero">
               <GameCharacter id={characterId} mood={r.score > 0 ? 'happy' : 'sad'} size={108} />
@@ -297,12 +247,18 @@ export default function StudentGoldMinePage() {
             {final.isNewBest && r.score > 0 ? (
               <div className="notice is-success gm-result-note" role="status">
                 <UiIcon name="trophy" size={18} />
-                <div className="notice-body">Kỷ lục mới của bạn đã được ghi lên bảng xếp hạng.</div>
+                <div className="notice-body">
+                  Kỷ lục mới của bạn đã được ghi lên bảng xếp hạng.{' '}
+                  <Link to="/student/leaderboard">Xem bảng xếp hạng</Link>
+                </div>
               </div>
             ) : standing.best ? (
               <div className="notice is-info gm-result-note" role="status">
                 <UiIcon name="trophy" size={18} />
-                <div className="notice-body">{`Kỷ lục của bạn vẫn là ${formatScore(standing.best.score)} điểm. Cố gắng vượt qua nhé!`}</div>
+                <div className="notice-body">
+                  {`Kỷ lục của bạn vẫn là ${formatScore(standing.best.score)} điểm. Cố gắng vượt qua nhé!`}{' '}
+                  <Link to="/student/leaderboard">Xem bảng xếp hạng</Link>
+                </div>
               </div>
             ) : null}
 
@@ -318,7 +274,6 @@ export default function StudentGoldMinePage() {
             </div>
             {startError && <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{startError}</div></div>}
           </div>
-          {boardCard}
         </div>
       </div>
     );
@@ -336,11 +291,15 @@ export default function StudentGoldMinePage() {
           <h1 className="page-title">Trò chơi</h1>
           <p className="page-subtitle">Chọn trò chơi rồi trả lời đúng để ghi điểm</p>
         </div>
+        <div className="header-actions">
+          <Link to="/student/leaderboard" className="btn secondary"><UiIcon name="trophy" size={16} /> Bảng xếp hạng</Link>
+        </div>
       </div>
 
       <GameTabs />
 
-      <div className="gm-lobby">
+      {/* Bảng xếp hạng chỉ nằm ở mục menu "Bảng xếp hạng" */}
+      <div className="gm-lobby is-single">
         <div className="gm-lobby-main">
           <div className="card gm-hero">
             <div className="gm-hero-art">
@@ -430,8 +389,6 @@ export default function StudentGoldMinePage() {
             </ol>
           </div>
         </div>
-
-        {boardCard}
       </div>
     </div>
   );

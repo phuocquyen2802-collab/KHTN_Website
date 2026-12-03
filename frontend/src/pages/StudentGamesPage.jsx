@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import UiIcon from '../components/UiIcon';
 import GameTabs from '../components/GameTabs';
 import GameCharacter, { CHARACTERS } from '../components/GameCharacters';
@@ -10,7 +9,6 @@ import {
   RaceDefs, SkyLayer, MountainLayer, HillLayer, GroundLayer, LaneLayer, ObstacleArt, ObstacleIcon, FinishGate,
 } from '../components/RaceArt';
 import { useSvgPrefix } from '../components/GoldMineArt';
-import { GoldPodium } from '../components/GoldLeaderboard';
 import LevelBadge, { LevelResults } from '../components/LevelBadge';
 import Celebration from '../components/Celebration';
 import { toast } from '../components/Notify';
@@ -76,7 +74,6 @@ function resultTitle(final) {
 }
 
 export default function StudentGamesPage() {
-  const { user } = useAuth();
   const [info, setInfo] = useState(null);
   const [infoError, setInfoError] = useState('');
   const [board, setBoard] = useState(null);
@@ -331,7 +328,8 @@ export default function StudentGamesPage() {
 
       <GameTabs />
 
-      <div className="gm-lobby">
+      {/* Bảng xếp hạng chỉ nằm ở mục menu "Bảng xếp hạng" */}
+      <div className="gm-lobby is-single">
         <div className="gm-lobby-main">
           <div className="card gm-hero">
             <div className="gm-hero-art rc-hero-art"><RacePreview characterId={characterId} /></div>
@@ -410,19 +408,6 @@ export default function StudentGamesPage() {
           </div>
         </div>
 
-        <div className="card gm-board-card">
-          <div className="card-header gm-board-head">
-            <h2><UiIcon name="trophy" size={20} /> Bảng xếp hạng tổng hợp</h2>
-          </div>
-          {board && board.items.length > 0 ? (
-            <GoldPodium entries={board.items.slice(0, 3)} meId={user?.id} />
-          ) : (
-            <p className="gm-board-foot">Chưa có ai ghi điểm. Hãy là người đầu tiên lên bục vinh danh!</p>
-          )}
-          <div className="rc-board-link">
-            <Link to="/student/leaderboard" className="btn secondary">Xem bảng xếp hạng đầy đủ <UiIcon name="arrow-right" size={16} /></Link>
-          </div>
-        </div>
       </div>
     </div>
   );

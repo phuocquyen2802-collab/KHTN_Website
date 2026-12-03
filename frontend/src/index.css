@@ -13336,3 +13336,28 @@ button.btn.secondary.is-danger-outline:hover:not(:disabled),
     animation: none;
   }
 }
+
+/* Sảnh trò chơi không còn cột bảng xếp hạng: thẻ giới thiệu và thể lệ đứng cạnh nhau */
+.gm-lobby.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gm-lobby.is-single .gm-lobby-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.gm-result-wrap {
+  max-width: 860px;
+}
+
+.gm-lobby.is-single .gm-rule-items {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .gm-lobby.is-single .gm-lobby-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

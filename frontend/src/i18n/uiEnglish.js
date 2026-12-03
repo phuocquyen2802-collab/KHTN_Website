@@ -1198,7 +1198,7 @@ export const EXACT = {
   'Chọn trò chơi': 'Choose a game',
   'Chọn trò chơi rồi trả lời đúng để ghi điểm': 'Choose a game, then answer correctly to score',
   'Đường đua Khoa học': 'Science Race',
-  'Chọn chủ đề, trả lời đúng để về đích': 'Pick a topic and answer correctly to reach the finish',
+  'Vượt chướng ngại vật, trả lời đúng để về đích': 'Clear the obstacles and answer correctly to reach the finish',
   'Đào vàng tri thức': 'Knowledge Gold Dig',
   'Thả móc, trả lời đúng để mang kho báu về': 'Drop the claw and answer correctly to bring the treasure home',
   'Thả móc xuống bãi đào. Móc trúng vật nào, bạn trả lời 1 câu hỏi ở mức độ của vật đó. Trả lời đúng thì mang vật về và được cộng điểm!': 'Drop the claw into the dig site. Whatever it hooks, you answer 1 question at that item\'s level. Answer correctly to bring the item home and score!',

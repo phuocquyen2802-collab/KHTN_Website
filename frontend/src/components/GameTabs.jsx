@@ -14,7 +14,7 @@ function RaceIcon() {
 }
 
 const GAMES = [
-  { to: '/student/games', end: true, title: 'Đường đua Khoa học', desc: 'Chọn chủ đề, trả lời đúng để về đích', icon: <RaceIcon /> },
+  { to: '/student/games', end: true, title: 'Đường đua Khoa học', desc: 'Vượt chướng ngại vật, trả lời đúng để về đích', icon: <RaceIcon /> },
   { to: '/student/games/dao-vang', title: 'Đào vàng tri thức', desc: 'Thả móc, trả lời đúng để mang kho báu về', icon: <ItemIcon kind="big-gold" size={34} /> },
 ];
 

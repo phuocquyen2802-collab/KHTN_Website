@@ -231,8 +231,26 @@ ngay bằng tài khoản mẫu trong README.md.
   từng trò hoặc cả hai); chọn nhiều / xoá tất cả tài khoản học sinh và giáo viên
 - [x] Bước 60 (Đường đua Khoa học theo màn + bảng xếp hạng chung): chướng ngại vật
   to nhỏ 4 mức, câu hỏi ngẫu nhiên từ ngân hàng đề, đổi ngày / đêm; Tổng hợp = 2 kỷ lục
+- [x] Bước 61: bảng xếp hạng chỉ ở mục menu "Bảng xếp hạng" (bỏ bục vinh danh ở sảnh
+  và trang kết quả 2 trò chơi)
 
 ## Lịch sử cập nhật
+
+### 2026-12-03 - Bảng xếp hạng chỉ nằm ở mục menu riêng (Bước 61)
+- Đã làm gì: bỏ khung bảng xếp hạng / bục vinh danh ở sảnh Đường đua Khoa học, sảnh Đào
+  vàng tri thức và trang kết quả lượt đào; sảnh còn thẻ giới thiệu và thẻ thể lệ đứng cạnh
+  nhau (màn hình hẹp thì xếp dọc), thể lệ mỗi mức 1 hàng. Hai sảnh có nút "Bảng xếp hạng"
+  dẫn tới mục menu; số "Hạng tổng hợp" / "Hạng của bạn" và lời nhắc ở trang kết quả vẫn giữ
+  kèm link "Xem bảng xếp hạng". Sửa mô tả Đường đua ở thanh chọn trò chơi ("Vượt chướng
+  ngại vật, trả lời đúng để về đích" - không còn chọn chủ đề).
+- Vì sao làm như vậy: Người dùng muốn bảng xếp hạng chỉ nằm ở menu Bảng xếp hạng.
+- Kiểm tra: máy chủ thử + trình duyệt tự động: sảnh 2 trò và trang kết quả Đào vàng không
+  còn bục vinh danh / khung bảng xếp hạng; không lỗi console; `vite build` chạy được.
+- File nào bị ảnh hưởng: `frontend/src/pages/StudentGamesPage.jsx`,
+  `frontend/src/pages/StudentGoldMinePage.jsx`, `frontend/src/components/GameTabs.jsx`,
+  `frontend/src/index.css`, `frontend/src/i18n/uiEnglish.js`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-03 - Đường đua Khoa học theo màn, ngày / đêm, bảng xếp hạng chung (Bước 60)
 - Đã làm gì:
