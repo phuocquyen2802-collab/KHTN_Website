@@ -41,6 +41,14 @@ export function GoldDefs({ p }) {
         <stop offset="0" stopColor="#9fd6ff" />
         <stop offset="1" stopColor="#e4f5ff" />
       </linearGradient>
+      <linearGradient id={`${p}-sky-night`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#0b1238" />
+        <stop offset="1" stopColor="#2d3375" />
+      </linearGradient>
+      <mask id={`${p}-crescent`}>
+        <rect x="0" y="0" width="960" height="140" fill="#fff" />
+        <circle cx="92" cy="40" r="19" fill="#000" />
+      </mask>
       <linearGradient id={`${p}-wood`} x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#c07f43" />
         <stop offset="1" stopColor="#8b5326" />
@@ -232,7 +240,8 @@ const LAYERS = [
   { y: 430, seed: 37, fill: '#c68c50' },
 ];
 
-export const SceneBackground = memo(function SceneBackground({ p }) {
+// night: màn chẵn trời tối (trăng, sao), màn lẻ trời sáng.
+export const SceneBackground = memo(function SceneBackground({ p, night = false }) {
   const rand = seededRandom(2026);
   const pebbles = Array.from({ length: 46 }, () => ({
     x: rand() * W,
@@ -244,20 +253,31 @@ export const SceneBackground = memo(function SceneBackground({ p }) {
   const fossil = 'rgba(105, 60, 22, 0.3)';
   return (
     <g className="gm-bg">
-      <rect width={W} height={GROUND + 6} fill={`url(#${p}-sky)`} />
-      <circle cx="78" cy="48" r="40" fill={`url(#${p}-sun)`} opacity="0.7" />
-      <circle cx="78" cy="48" r="21" fill="#ffd84d" stroke="#f2b705" strokeWidth="2" />
-      <g className="gm-cloud is-a" fill="#ffffff" opacity="0.92">
+      <rect width={W} height={GROUND + 6} fill={`url(#${p}-sky${night ? '-night' : ''})`} />
+      {night ? (
+        <>
+          {[[150, 30], [260, 70], [340, 24], [610, 40], [700, 80], [860, 30], [920, 66], [420, 90], [520, 18], [40, 96]].map(([x, y]) => (
+            <circle key={`${x}-${y}`} className="rc-star" cx={x} cy={y} r="1.6" fill="#fffbe0" />
+          ))}
+          <circle cx="78" cy="48" r="22" fill="#fff4c9" mask={`url(#${p}-crescent)`} />
+        </>
+      ) : (
+        <>
+          <circle cx="78" cy="48" r="40" fill={`url(#${p}-sun)`} opacity="0.7" />
+          <circle cx="78" cy="48" r="21" fill="#ffd84d" stroke="#f2b705" strokeWidth="2" />
+        </>
+      )}
+      <g className="gm-cloud is-a" fill="#ffffff" opacity={night ? 0.25 : 0.92}>
         <ellipse cx="236" cy="44" rx="34" ry="13" />
         <ellipse cx="258" cy="35" rx="20" ry="14" />
         <ellipse cx="216" cy="38" rx="15" ry="11" />
       </g>
-      <g className="gm-cloud is-b" fill="#ffffff" opacity="0.85">
+      <g className="gm-cloud is-b" fill="#ffffff" opacity={night ? 0.2 : 0.85}>
         <ellipse cx="770" cy="36" rx="38" ry="12" />
         <ellipse cx="790" cy="27" rx="21" ry="13" />
         <ellipse cx="748" cy="30" rx="16" ry="10" />
       </g>
-      <path d={`M0 ${GROUND} Q110 88 240 118 T520 116 T790 106 T${W} 116 V${GROUND + 6} H0Z`} fill="#bde3a3" />
+      <path d={`M0 ${GROUND} Q110 88 240 118 T520 116 T790 106 T${W} 116 V${GROUND + 6} H0Z`} fill={night ? '#2e5a45' : '#bde3a3'} />
 
       {LAYERS.map((l) => <path key={l.y} d={bandPath(l.y, l.seed)} fill={l.fill} />)}
       {pebbles.map((pb, i) => (
@@ -281,6 +301,7 @@ export const SceneBackground = memo(function SceneBackground({ p }) {
         <path d="M860 134 q5 12 -3 20" />
       </g>
       <path d={`M0 ${GROUND - 6} Q80 ${GROUND - 12} 160 ${GROUND - 6} T320 ${GROUND - 6} T480 ${GROUND - 7} T640 ${GROUND - 6} T800 ${GROUND - 6} T${W} ${GROUND - 6} V${GROUND + 6} Q${W - 80} ${GROUND + 10} ${W - 160} ${GROUND + 6} T${W - 320} ${GROUND + 6} T${W - 480} ${GROUND + 7} T${W - 640} ${GROUND + 6} T${W - 800} ${GROUND + 6} T0 ${GROUND + 6} Z`} fill="#8fd36e" stroke="#5fae48" strokeWidth="2" />
+          {night && <rect x="0" y={GROUND} width={W} height={H - GROUND} fill="#0b1238" opacity="0.22" />}
     </g>
   );
 });

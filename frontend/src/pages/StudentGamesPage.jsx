@@ -1,33 +1,33 @@
-import { useEffect, useState } from 'react';
-import LevelBadge from '../components/LevelBadge';
-import { LEVELS, levelOf, hasLevels } from '../utils/questionLevel';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import UiIcon from '../components/UiIcon';
-import GameCharacter, { CHARACTERS } from '../components/GameCharacters';
-import Celebration from '../components/Celebration';
-import { confirmDialog, toast } from '../components/Notify';
-import { renderMath } from '../utils/mathRender';
-import { EmptyBuddy } from '../components/Buddy';
 import GameTabs from '../components/GameTabs';
+import GameCharacter, { CHARACTERS } from '../components/GameCharacters';
+import RaceGame from '../components/RaceGame';
+import {
+  RaceDefs, SkyLayer, MountainLayer, HillLayer, GroundLayer, LaneLayer, ObstacleArt, ObstacleIcon, FinishGate,
+} from '../components/RaceArt';
+import { useSvgPrefix } from '../components/GoldMineArt';
+import { GoldPodium } from '../components/GoldLeaderboard';
+import LevelBadge, { LevelResults } from '../components/LevelBadge';
+import Celebration from '../components/Celebration';
+import { toast } from '../components/Notify';
+import { renderMath } from '../utils/mathRender';
+import { formatScore, statsToAnswers } from '../utils/goldMine';
+import { RACE_SCENE, RACE_LEVEL_LIST } from '../utils/raceGame';
 
-// Trò chơi "Đường đua Khoa học": chọn chủ đề (ngân hàng đề giáo viên tải lên)
-// và nhân vật; mỗi câu trả lời đúng nhân vật vui vẻ tiến 1 bước về đích, sai
-// thì buồn và đứng yên. Hết câu hỏi thì tổng kết % quãng đường đã đi.
-// Máy chủ ghi từng câu trả lời vào phiên chơi (sessionId) và tự lưu lượt chơi
-// vào Lịch sử chơi khi trả lời xong câu cuối. /student/games?bank=<id> chọn
-// sẵn chủ đề (nút "Chơi lại chủ đề này" trong lịch sử).
+// Trò chơi "Đường đua Khoa học" (theo màn): nhân vật tự chạy về đích, gặp
+// chướng ngại vật to nhỏ theo 4 mức độ thì trả lời câu hỏi ngẫu nhiên từ ngân
+// hàng đề của lớp (không chọn chủ đề). Qua màn thì đổi trời sáng / trời tối.
+// Máy chủ: backend/src/services/raceService.js. Kỷ lục cộng với kỷ lục Đào vàng
+// thành điểm "Tổng hợp" trên Bảng xếp hạng.
 
-const CHARACTER_KEY = 'mi-game-character';
-// Đi được từ chừng này % quãng đường trở lên thì chúc mừng (cúp vàng + pháo giấy).
-const CELEBRATE_PERCENT = 80;
-const COUNT_OPTIONS = [10, 20, 0]; // 0 = tất cả
-
-// Số câu chơi được của 1 chủ đề ở mức độ đã chọn ('all' = mọi mức).
-function availableOf(bank, level) {
-  if (!bank) return 0;
-  return level === 'all' ? bank.questionCount : (bank.levelCounts?.[level] || 0);
-}
+const CHARACTER_KEY = 'mi-game-character'; // dùng chung với Đào vàng tri thức
+const isSessionGone = (err) => err?.response?.data?.code === 'SESSION_GONE';
+const SAMPLE_KINDS = ['cone', 'crate', 'hurdle', 'rock'];
+const SIZE_NAMES = ['Chướng ngại nhỏ', 'Chướng ngại vừa', 'Chướng ngại lớn', 'Chướng ngại khổng lồ'];
 
 function loadCharacter() {
   try {
@@ -38,82 +38,85 @@ function loadCharacter() {
   }
 }
 
-function resultMessage(percent) {
-  if (percent === 100) return { title: 'Về đích hoàn hảo!', text: 'Bạn trả lời đúng tất cả các câu.' };
-  if (percent >= 80) return { title: 'Xuất sắc!', text: 'Chỉ còn một chút nữa là về đích trọn vẹn.' };
-  if (percent >= 50) return { title: 'Khá lắm!', text: 'Ôn lại các câu sai bên dưới để lần sau đi xa hơn.' };
-  return { title: 'Cố lên nhé!', text: 'Xem lại các câu sai rồi thử chơi lại lần nữa.' };
-}
+const PREVIEW = [
+  { kind: 'cone', level: 'nb', d: 120 },
+  { kind: 'crate', level: 'th', d: 470 },
+  { kind: 'hurdle', level: 'vd', d: 650 },
+  { kind: 'rock', level: 'vdc', d: 840 },
+];
 
-function RaceTrack({ total, position, characterId, mood }) {
-  const ratio = total ? position / total : 0;
+function RacePreview({ characterId }) {
+  const p = useSvgPrefix('rp');
+  const { width: W, height: H, ground: G } = RACE_SCENE;
   return (
-    <div className="race" aria-label={`Đã đi ${position}/${total} bước`}>
-      <div className="race-track">
-        <div className="race-road" aria-hidden="true">
-          {Array.from({ length: total + 1 }, (_, i) => (
-            <span
-              key={i}
-              className={`race-dot${i <= position ? ' is-passed' : ''}`}
-              style={{ left: `calc(36px + (100% - 72px) * ${total ? i / total : 0})` }}
-            />
-          ))}
-        </div>
-        <span className="race-flag" aria-hidden="true">
-          <svg width="30" height="40" viewBox="0 0 30 40">
-            <rect x="3" y="2" width="3" height="38" rx="1.5" fill="currentColor" />
-            <path d="M6 3h20l-5 7 5 7H6z" fill="#e5484d" />
-            <path d="M6 3h5v4.7H6zM16 3h5v4.7h-5zM11 7.7h5v4.6h-5zM21 7.7h3.5l-1.7 2.3 1.7 2.3H21zM6 12.3h5V17H6zM16 12.3h5V17h-5z" fill="#fff" />
-          </svg>
-        </span>
-        <div className="race-runner" style={{ left: `calc((100% - 72px) * ${ratio})` }}>
-          <GameCharacter id={characterId} mood={mood} size={72} key={`${mood}-${position}`} />
-        </div>
-      </div>
-      <div className="race-labels" aria-hidden="true">
-        <span>Xuất phát</span>
-        <span>Đích</span>
-      </div>
-    </div>
+    <svg className="gm-preview" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+      <RaceDefs p={p} />
+      <SkyLayer p={p} night={false} />
+      <MountainLayer night={false} />
+      <HillLayer night={false} />
+      <GroundLayer night={false} />
+      <LaneLayer night={false} />
+      {PREVIEW.map((o) => (
+        <g key={o.kind} transform={`translate(${o.d} ${G})`}><ObstacleArt kind={o.kind} level={o.level} seed={3} p={p} /></g>
+      ))}
+      <g transform={`translate(${470 - 42} ${G - 91 - 96})`}>
+        <GameCharacter id={characterId} mood="happy" size={84} decorative />
+      </g>
+      <g transform={`translate(${W + 10} ${G})`}><FinishGate /></g>
+    </svg>
   );
 }
 
+function resultTitle(final) {
+  const r = final.result;
+  if (final.isNewBest) return 'Kỷ lục mới!';
+  if (r.roundsCleared >= 3) return 'Tay đua cừ khôi!';
+  if (r.roundsCleared >= 1) return 'Chạy giỏi lắm!';
+  return 'Cố lên nhé!';
+}
+
 export default function StudentGamesPage() {
-  const [banks, setBanks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [bankId, setBankId] = useState(null);
+  const { user } = useAuth();
+  const [info, setInfo] = useState(null);
+  const [infoError, setInfoError] = useState('');
+  const [board, setBoard] = useState(null);
   const [characterId, setCharacterId] = useState(loadCharacter);
-  const [count, setCount] = useState(10);
-  // Mức độ câu hỏi muốn luyện: 'all' | 'nb' | 'th' | 'vd' | 'vdc'
-  const [level, setLevel] = useState('all');
-  // Báo khi đổi sang chủ đề ít câu hơn số câu đang chọn (tự chuyển sang "Tất cả").
-  const [countNote, setCountNote] = useState('');
-
-  const [phase, setPhase] = useState('pick'); // pick | play | result
-  const [starting, setStarting] = useState(false);
+  const [phase, setPhase] = useState('lobby'); // lobby | play | over
+  const [session, setSession] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState('');
-  const [game, setGame] = useState(null); // { bank, questions }
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState([]); // { question, chosen, correct, correctAnswer }
-  const [feedback, setFeedback] = useState(null); // answer vừa chấm của câu hiện tại
-  const [checking, setChecking] = useState(false);
+  const [final, setFinal] = useState(null);
   const [celebrate, setCelebrate] = useState(false);
-  // Lưu lịch sử: historyId khi máy chủ đã lưu lượt chơi, unsaved khi có câu không ghi được.
-  const [savedHistoryId, setSavedHistoryId] = useState(null);
-  const [unsaved, setUnsaved] = useState(false);
-  const [searchParams] = useSearchParams();
+  const [review, setReview] = useState([]); // câu đã trả lời trong lượt (xem lại câu sai)
+  const liveRef = useRef(null);
+  const character = CHARACTERS.find((c) => c.id === characterId) || CHARACTERS[0];
 
+  const loadInfo = useCallback(() => {
+    api.get('/student/games/race')
+      .then(({ data }) => { setInfo(data); setInfoError(''); })
+      .catch((err) => setInfoError(err.response?.data?.message || 'Không tải được thông tin trò chơi'));
+    api.get('/student/leaderboard', { params: { game: 'all' } })
+      .then(({ data }) => setBoard(data))
+      .catch(() => setBoard(null));
+  }, []);
+  useEffect(() => { loadInfo(); }, [loadInfo]);
+
+  // Rời trang giữa lượt: báo máy chủ kết thúc (điểm vẫn được giữ).
   useEffect(() => {
-    api.get('/student/games/banks')
-      .then(({ data }) => {
-        setBanks(data);
-        const preset = data.find((b) => b.id === searchParams.get('bank'));
-        if (preset) chooseBank(preset);
-      })
-      .catch((err) => setLoadError(err.response?.data?.message || 'Không tải được danh sách chủ đề'))
-      .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const flush = () => {
+      const id = liveRef.current;
+      if (!id) return;
+      liveRef.current = null;
+      const token = localStorage.getItem('token');
+      fetch(`${api.defaults.baseURL}/student/games/race/${id}/finish`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ reason: 'quit' }),
+      }).catch(() => {});
+    };
+    window.addEventListener('pagehide', flush);
+    return () => { window.removeEventListener('pagehide', flush); flush(); };
   }, []);
 
   function chooseCharacter(id) {
@@ -121,227 +124,167 @@ export default function StudentGamesPage() {
     try { localStorage.setItem(CHARACTER_KEY, id); } catch { /* bỏ qua */ }
   }
 
-  async function startGame(targetBankId = bankId) {
-    if (!targetBankId) return;
-    setStarting(true);
+  function backToLobby() {
+    liveRef.current = null;
+    setPhase('lobby');
+    setSession(null);
+    setFinal(null);
+    setCelebrate(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  function sessionGone() {
+    toast.warning('Lượt đua này đã kết thúc (có thể bạn vừa mở trò chơi ở tab khác). Bắt đầu lượt mới nhé.');
+    backToLobby();
+    loadInfo();
+  }
+
+  async function startGame() {
+    setBusy(true);
     setStartError('');
     try {
-      const bank = banks.find((b) => b.id === targetBankId);
-      // Phòng hờ: số câu vượt quá chủ đề thì chơi tất cả.
-      const safeCount = bank && count > availableOf(bank, level) ? 0 : count;
-      const { data } = await api.post(`/student/games/${targetBankId}/start`, {
-        count: safeCount,
-        characterId,
-        level: level === 'all' ? undefined : level,
-      });
-      setGame(data);
-      setIndex(0);
-      setAnswers([]);
-      setFeedback(null);
+      const { data } = await api.post('/student/games/race/start', { characterId });
+      liveRef.current = data.sessionId;
+      setSession({ id: data.sessionId, score: data.score, round: data.round });
+      setReview([]);
+      setFinal(null);
       setCelebrate(false);
-      setSavedHistoryId(null);
-      setUnsaved(false);
       setPhase('play');
       window.scrollTo({ top: 0 });
     } catch (err) {
       setStartError(err.response?.data?.message || 'Không bắt đầu được trò chơi. Thử lại nhé.');
     } finally {
-      setStarting(false);
+      setBusy(false);
     }
   }
 
-  async function choose(optionKey) {
-    if (feedback || checking) return;
-    const question = game.questions[index];
-    setChecking(true);
+  async function call(path, body) {
     try {
-      const { data } = await api.post(`/student/games/${game.bank.id}/check`, {
-        questionId: question.id, answer: optionKey, sessionId: game.sessionId,
-      });
-      const result = { question, chosen: optionKey, correct: data.correct, correctAnswer: data.correctAnswer };
-      setFeedback(result);
-      setAnswers((prev) => [...prev, result]);
-      if (data.finished && data.historyId) setSavedHistoryId(data.historyId);
-      if (game.sessionId && data.recorded === false) setUnsaved(true);
+      const { data } = await api.post(`/student/games/race/${session.id}/${path}`, body);
+      return data;
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Không chấm được câu này, thử lại nhé.');
-    } finally {
-      setChecking(false);
+      if (isSessionGone(err)) sessionGone();
+      throw err;
     }
   }
 
-  function next() {
-    if (index + 1 >= game.questions.length) {
-      const correct = answers.filter((a) => a.correct).length;
-      setCelebrate(Math.round((correct / game.questions.length) * 100) >= CELEBRATE_PERCENT);
-      setPhase('result');
+  async function nextRound() {
+    setBusy(true);
+    try {
+      const data = await call('next');
+      setSession((s) => ({ ...s, score: data.score, round: data.round }));
       window.scrollTo({ top: 0 });
-      return;
+    } catch (err) {
+      if (!isSessionGone(err)) toast.error(err.response?.data?.message || 'Không mở được màn mới. Thử lại nhé.');
+    } finally {
+      setBusy(false);
     }
-    setIndex((i) => i + 1);
-    setFeedback(null);
   }
 
-  async function quit() {
-    if (answers.length > 0) {
-      const ok = await confirmDialog({
-        title: 'Thoát lượt chơi này?',
-        message: 'Kết quả sẽ không được tính và không lưu vào lịch sử chơi.',
-        confirmText: 'Thoát',
-        cancelText: 'Chơi tiếp',
-        tone: 'warning',
-      });
-      if (!ok) return;
+  async function finish(reason) {
+    setBusy(true);
+    try {
+      const data = await call('finish', { reason });
+      liveRef.current = null;
+      setFinal(data);
+      setCelebrate(Boolean(data.isNewBest && data.result.score > 0));
+      setPhase('over');
+      window.scrollTo({ top: 0 });
+      loadInfo();
+    } catch (err) {
+      if (!isSessionGone(err)) toast.error(err.response?.data?.message || 'Không lưu được kết quả. Thử lại nhé.');
+    } finally {
+      setBusy(false);
     }
-    // Báo máy chủ bỏ phiên chơi (lượt bỏ dở không vào lịch sử). Lỗi mạng thì
-    // thôi: phiên bỏ dở tự bị xoá sau vài giờ.
-    if (game?.sessionId) api.post(`/student/games/sessions/${game.sessionId}/abandon`).catch(() => {});
-    setPhase('pick');
-    setGame(null);
   }
-
-  const character = CHARACTERS.find((c) => c.id === characterId) || CHARACTERS[0];
-  const correctCount = answers.filter((a) => a.correct).length;
 
   // ---------- Đang chơi ----------
-  if (phase === 'play' && game) {
-    const question = game.questions[index];
-    const total = game.questions.length;
-    const mood = feedback ? (feedback.correct ? 'happy' : 'sad') : 'neutral';
-    const isLast = index + 1 >= total;
-
+  if (phase === 'play' && session) {
     return (
-      <div className="container game-page">
+      <div className="container game-page gm-page is-playing">
         <div className="game-bar">
           <div className="game-bar-title">
-            <span className="game-bar-topic">{game.bank.title}</span>
-            <span className="game-bar-meta">
-              Câu {index + 1}/{total} · Đúng {correctCount}
-              {levelOf(game.level) ? ` · ${levelOf(game.level).label}` : ''}
-            </span>
+            <span className="game-bar-topic">Đường đua Khoa học</span>
+            <span className="game-bar-meta">Câu hỏi lấy ngẫu nhiên từ mọi chủ đề trong ngân hàng đề</span>
           </div>
-          <button type="button" className="btn secondary sm" onClick={quit}>
-            <UiIcon name="close" size={15} /> Thoát
-          </button>
         </div>
-
-        <RaceTrack total={total} position={correctCount} characterId={characterId} mood={mood} />
-
-        <div className="card game-question">
-          <div className="game-question-head">
-            Câu {index + 1}
-            <LevelBadge level={question.level} />
-          </div>
-          <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(question.content) }} />
-          <div className="game-options">
-            {question.options.map((o) => {
-              let state = '';
-              if (feedback) {
-                if (o.key === feedback.correctAnswer) state = ' is-correct';
-                else if (o.key === feedback.chosen) state = ' is-wrong';
-                else state = ' is-dim';
-              }
-              return (
-                <button
-                  key={o.key}
-                  type="button"
-                  className={`game-option${state}`}
-                  onClick={() => choose(o.key)}
-                  disabled={Boolean(feedback) || checking}
-                >
-                  <span className="game-option-key">{o.key}</span>
-                  <span className="game-option-text" dangerouslySetInnerHTML={{ __html: renderMath(o.text) }} />
-                </button>
-              );
-            })}
-          </div>
-
-          {feedback && (
-            <div className={`game-feedback ${feedback.correct ? 'is-correct' : 'is-wrong'}`} role="status" aria-live="polite">
-              <div className="game-feedback-text">
-                <strong>{feedback.correct ? 'Chính xác!' : 'Chưa đúng rồi.'}</strong>{' '}
-                {feedback.correct
-                  ? <>{character.name} tiến thêm 1 bước.</>
-                  : <>Đáp án đúng là <b>{feedback.correctAnswer}</b>. {character.name} đứng yên.</>}
-              </div>
-              <button type="button" className="btn" onClick={next} autoFocus>
-                {isLast ? 'Xem kết quả' : 'Câu tiếp theo'} <UiIcon name="arrow-right" size={16} />
-              </button>
-            </div>
-          )}
-        </div>
+        <RaceGame
+          key={`${session.id}-${session.round.number}`}
+          round={session.round}
+          score={session.score}
+          character={character}
+          busy={busy}
+          onObstacle={(obstacleId) => call('obstacle', { obstacleId })}
+          onAnswer={(obstacleId, key) => call('answer', { obstacleId, answer: key })}
+          onAnswered={(item) => setReview((list) => [...list, item])}
+          onNextRound={nextRound}
+          onFinish={finish}
+        />
       </div>
     );
   }
 
   // ---------- Kết quả ----------
-  if (phase === 'result' && game) {
-    const total = game.questions.length;
-    const percent = total ? Math.round((correctCount / total) * 100) : 0;
-    const msg = resultMessage(percent);
-    const wrong = answers.filter((a) => !a.correct);
-
+  if (phase === 'over' && final) {
+    const r = final.result;
+    const wrong = review.filter((a) => !a.correct && !a.missing);
+    const me = board?.me;
     return (
-      <div className="container game-page">
+      <div className="container game-page gm-page">
         {celebrate && (
           <Celebration
-            title={percent === 100 ? 'Về đích hoàn hảo!' : 'Về đích xuất sắc!'}
-            message={`Chúc mừng! ${character.name} đã đi được ${percent}% quãng đường chủ đề "${game.bank.title}".`}
-            highlight={`Đúng ${correctCount}/${total} câu`}
+            title="Kỷ lục mới!"
+            message="Bạn vừa lập kỷ lục mới trong Đường đua Khoa học."
+            highlight={`${formatScore(r.score)} điểm`}
+            actionLabel="Xem kết quả"
             onClose={() => setCelebrate(false)}
           />
         )}
         <div className="game-bar">
           <div className="game-bar-title">
-            <span className="game-bar-topic">Kết quả lượt chơi</span>
-            <span className="game-bar-meta">{game.bank.title}</span>
+            <span className="game-bar-topic">Kết quả lượt đua</span>
+            <span className="game-bar-meta">Đường đua Khoa học</span>
           </div>
         </div>
-
-        <div className="card game-result">
-          <div className="game-result-hero">
-            <GameCharacter id={characterId} mood={percent >= 50 ? 'happy' : 'sad'} size={120} />
-            <div>
-              <h2 className="game-result-title">{msg.title}</h2>
-              <p className="game-result-text">{msg.text}</p>
+        <div className="card gm-result">
+          <div className="gm-result-hero">
+            <GameCharacter id={characterId} mood={r.score > 0 ? 'happy' : 'sad'} size={108} />
+            <div className="gm-result-copy">
+              <h2 className="game-result-title">{resultTitle(final)}</h2>
+              <p className="game-result-text">
+                {r.answered
+                  ? `Bạn trả lời đúng ${r.correct}/${r.answered} câu${r.roundsCleared > 0 ? ` và vượt qua ${r.roundsCleared} màn` : ''}.`
+                  : 'Lượt này bạn chưa vượt chướng ngại vật nào.'}
+              </p>
             </div>
-            <div className="game-result-percent">
-              <span className="game-result-number">{percent}%</span>
-              <span>quãng đường</span>
+            <div className="gm-result-score">
+              <span className="gm-result-number">{formatScore(r.score)}</span>
+              <span>điểm</span>
             </div>
           </div>
-
-          <RaceTrack total={total} position={correctCount} characterId={characterId} mood={percent >= 50 ? 'happy' : 'sad'} />
-
           <dl className="game-result-stats">
-            <div><dt>Trả lời đúng</dt><dd className="is-correct">{correctCount}</dd></div>
-            <div><dt>Trả lời sai</dt><dd className="is-wrong">{total - correctCount}</dd></div>
-            <div><dt>Tổng số câu</dt><dd>{total}</dd></div>
+            <div><dt>Màn đã qua</dt><dd>{r.roundsCleared}</dd></div>
+            <div><dt>Câu trả lời đúng</dt><dd className="is-correct">{`${r.correct}/${r.answered}`}</dd></div>
+            <div><dt>Kỷ lục Đường đua</dt><dd>{formatScore(final.best)}</dd></div>
           </dl>
-
-          {savedHistoryId ? (
-            <div className="notice is-success game-saved-note" role="status">
-              <UiIcon name="check" size={18} />
+          {me && (
+            <div className="notice is-info gm-result-note" role="status">
+              <UiIcon name="trophy" size={18} />
               <div className="notice-body">
-                <span>Đã lưu kết quả vào Lịch sử chơi.</span>{' '}
-                <Link to={`/student/games/history/${savedHistoryId}`}>Xem lại lượt chơi này</Link>
+                {`Hạng ${me.rank} trên Bảng xếp hạng tổng hợp: ${formatScore(me.score)} điểm (Đường đua ${formatScore(me.raceScore)} + Đào vàng ${formatScore(me.goldScore)}).`}
+                {' '}
+                <Link to="/student/leaderboard">Xem bảng xếp hạng</Link>
               </div>
             </div>
-          ) : unsaved && (
-            <div className="notice is-warning game-saved-note" role="status">
-              <UiIcon name="alert" size={18} />
-              <div className="notice-body">Lượt chơi này chưa được lưu vào lịch sử.</div>
-            </div>
           )}
-
+          <LevelResults answers={statsToAnswers(r.stats)} />
           <div className="game-result-actions">
-            <button type="button" className="btn secondary" onClick={() => { setPhase('pick'); setGame(null); }}>
-              Đổi chủ đề / nhân vật
-            </button>
-            <button type="button" className="btn" onClick={() => startGame(game.bank.id)} disabled={starting}>
-              <UiIcon name="refresh" size={16} /> {starting ? 'Đang chuẩn bị…' : 'Chơi lại'}
+            <button type="button" className="btn secondary" onClick={backToLobby}>Về sảnh trò chơi</button>
+            <button type="button" className="btn" onClick={startGame} disabled={busy}>
+              <UiIcon name="refresh" size={16} /> {busy ? 'Đang chuẩn bị…' : 'Đua lượt mới'}
             </button>
           </div>
+          {startError && <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{startError}</div></div>}
         </div>
 
         {wrong.length > 0 && (
@@ -350,8 +293,9 @@ export default function StudentGamesPage() {
               <h2>Xem lại các câu sai <span className="count-badge">{wrong.length}</span></h2>
             </div>
             <ol className="game-review">
-              {wrong.map((a) => (
-                <li key={a.question.id}>
+              {wrong.map((a, i) => (
+                <li key={`${a.question.id}-${i}`}>
+                  <LevelBadge level={a.level} />
                   <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(a.question.content) }} />
                   <ul className="qb-preview-options">
                     {a.question.options.map((o) => (
@@ -370,179 +314,115 @@ export default function StudentGamesPage() {
     );
   }
 
-  // ---------- Chọn chủ đề & nhân vật ----------
-  const selectedBank = banks.find((b) => b.id === bankId);
-  const bankHasLevels = hasLevels(selectedBank?.levelCounts);
-  const available = selectedBank ? availableOf(selectedBank, level) : 0;
-  const scopeText = selectedBank
-    ? (level === 'all' ? `Chủ đề "${selectedBank.title}"` : `Mức ${levelOf(level).label} của chủ đề "${selectedBank.title}"`)
-    : '';
-  // Số câu vượt quá số câu đang có (theo chủ đề và mức độ đã chọn) thì không cho chọn.
-  const tooMany = (n) => Boolean(selectedBank) && n > 0 && n > available;
-  const blockedCounts = COUNT_OPTIONS.filter(tooMany);
-
-  // Đổi chủ đề hoặc mức độ: số câu đang chọn vượt quá thì chuyển sang "Tất cả".
-  function fitCount(bank, nextLevel, label) {
-    const max = availableOf(bank, nextLevel);
-    if (count > 0 && count > max) {
-      setCount(0);
-      setCountNote(`${label} chỉ có ${max} câu nên đã chuyển sang chơi tất cả ${max} câu.`);
-    } else {
-      setCountNote('');
-    }
-  }
-
-  function chooseBank(bank) {
-    setBankId(bank.id);
-    // Chủ đề mới không có câu ở mức đang chọn: quay về "Tất cả mức".
-    const nextLevel = level !== 'all' && !(bank.levelCounts?.[level] > 0) ? 'all' : level;
-    setLevel(nextLevel);
-    fitCount(bank, nextLevel, nextLevel === 'all' ? `Chủ đề "${bank.title}"` : `Mức ${levelOf(nextLevel).label} của chủ đề "${bank.title}"`);
-  }
-
-  function chooseLevel(nextLevel) {
-    setLevel(nextLevel);
-    if (selectedBank) {
-      fitCount(selectedBank, nextLevel, nextLevel === 'all' ? `Chủ đề "${selectedBank.title}"` : `Mức ${levelOf(nextLevel).label} của chủ đề "${selectedBank.title}"`);
-    }
-  }
-
+  // ---------- Sảnh ----------
+  const playable = info ? info.playable : true;
   return (
-    <div className="container game-page">
+    <div className="container game-page gm-page">
       <div className="page-header">
         <div>
           <h1 className="page-title">Trò chơi</h1>
           <p className="page-subtitle">Chọn trò chơi rồi trả lời đúng để ghi điểm</p>
         </div>
         <div className="header-actions">
-          <Link to="/student/games/history" className="btn secondary">
-            <UiIcon name="history" size={16} /> Lịch sử chơi
-          </Link>
+          <Link to="/student/leaderboard" className="btn secondary"><UiIcon name="trophy" size={16} /> Bảng xếp hạng</Link>
+          <Link to="/student/games/history" className="btn secondary"><UiIcon name="history" size={16} /> Lịch sử chơi</Link>
         </div>
       </div>
 
       <GameTabs />
 
-      <div className="card">
-        <div className="card-header">
-          <h2><span className="game-step">1</span> Chọn chủ đề</h2>
-        </div>
-        {loading ? (
-          <div className="empty-state"><div className="empty-state-title">Đang tải…</div></div>
-        ) : loadError ? (
-          <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{loadError}</div></div>
-        ) : banks.length === 0 ? (
-          <div className="empty-state">
-            <EmptyBuddy />
-            <div className="empty-state-title">Chưa có chủ đề nào</div>
-            <p className="empty-state-desc">Khi giáo viên thêm đề vào ngân hàng đề, các chủ đề sẽ hiện ở đây.</p>
-          </div>
-        ) : (
-          <div className="game-topics">
-            {banks.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                className={`game-topic${b.id === bankId ? ' is-selected' : ''}`}
-                aria-pressed={b.id === bankId}
-                onClick={() => chooseBank(b)}
-              >
-                <span className="game-topic-icon" aria-hidden="true"><UiIcon name="book" size={18} /></span>
-                <span className="game-topic-title">{b.title}</span>
-                <span className="game-topic-count">{b.questionCount} câu</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="card">
-        <div className="card-header">
-          <h2><span className="game-step">2</span> Chọn nhân vật</h2>
-        </div>
-        <div className="game-characters">
-          {CHARACTERS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={`game-character${c.id === characterId ? ' is-selected' : ''}`}
-              aria-pressed={c.id === characterId}
-              onClick={() => chooseCharacter(c.id)}
-            >
-              <GameCharacter id={c.id} mood={c.id === characterId ? 'happy' : 'neutral'} size={78} />
-              <span className="game-character-name">{c.name}</span>
-              <span className="game-character-motto">{c.motto}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="card game-start">
-        {bankHasLevels && (
-          <div className="game-count-wrap">
-            <div className="game-count">
-              <span className="game-count-label"><span className="game-step">3</span> Mức độ</span>
-              <div className="segmented game-levels" role="group" aria-label="Mức độ câu hỏi">
-                <button
-                  type="button"
-                  className={`segmented-btn${level === 'all' ? ' is-active' : ''}`}
-                  aria-pressed={level === 'all'}
-                  onClick={() => chooseLevel('all')}
-                >
-                  Tất cả mức
-                </button>
-                {LEVELS.map((l) => {
-                  const n = selectedBank.levelCounts?.[l.id] || 0;
-                  return (
+      <div className="gm-lobby">
+        <div className="gm-lobby-main">
+          <div className="card gm-hero">
+            <div className="gm-hero-art rc-hero-art"><RacePreview characterId={characterId} /></div>
+            <div className="gm-hero-body">
+              <h2 className="gm-hero-title">Đường đua Khoa học</h2>
+              <p className="gm-hero-text">
+                Nhân vật của bạn tự chạy về đích. Trên đường có chướng ngại vật to nhỏ theo 4 mức độ:
+                trả lời đúng câu hỏi để nhảy qua và ghi điểm. Qua màn thì trời chuyển sáng, tối.
+              </p>
+              <dl className="gm-standing">
+                <div><dt>Kỷ lục của bạn</dt><dd>{info?.best ? formatScore(info.best) : '–'}</dd></div>
+                <div><dt>Hạng tổng hợp</dt><dd>{board?.me?.rank ? `#${board.me.rank}` : '–'}</dd></div>
+                <div><dt>Số lượt đã chơi</dt><dd>{info ? info.plays : '–'}</dd></div>
+              </dl>
+              <div className="gm-pick">
+                <span className="gm-pick-label">Nhân vật</span>
+                <div className="gm-character-row" role="group" aria-label="Chọn nhân vật">
+                  {CHARACTERS.map((c) => (
                     <button
-                      key={l.id}
+                      key={c.id}
                       type="button"
-                      className={`segmented-btn is-level-${l.id}${level === l.id ? ' is-active' : ''}`}
-                      aria-pressed={level === l.id}
-                      disabled={n === 0}
-                      title={n === 0 ? 'Chủ đề này chưa có câu ở mức này' : `${n} câu`}
-                      onClick={() => chooseLevel(l.id)}
+                      className={`gm-character-btn${c.id === characterId ? ' is-selected' : ''}`}
+                      aria-pressed={c.id === characterId}
+                      title={c.name}
+                      onClick={() => chooseCharacter(c.id)}
+                      style={{ background: c.belly }}
                     >
-                      {l.label} <span className="segmented-count">{n}</span>
+                      <GameCharacter id={c.id} size={44} crop decorative />
+                      <span className="visually-hidden">{c.name}</span>
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
+              {infoError && <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{infoError}</div></div>}
+              {info && !playable && (
+                <div className="notice is-warning">
+                  <UiIcon name="alert" size={18} />
+                  <div className="notice-body">
+                    Ngân hàng đề chưa có câu hỏi được phân mức độ (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao) nên chưa chơi được.
+                    Nhờ giáo viên tải lên ngân hàng đề có ghi mức độ nhé.
+                  </div>
+                </div>
+              )}
+              {startError && <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{startError}</div></div>}
+              <button type="button" className="btn btn-lg gm-start" disabled={busy || !playable} onClick={startGame}>
+                <UiIcon name="play" size={18} /> {busy ? 'Đang chuẩn bị đường đua…' : 'Bắt đầu đua'}
+              </button>
             </div>
           </div>
-        )}
-        <div className="game-count-wrap">
-          <div className="game-count">
-            <span className="game-count-label"><span className="game-step">{bankHasLevels ? 4 : 3}</span> Số câu hỏi</span>
-            <div className="segmented" role="group" aria-label="Số câu hỏi">
-              {COUNT_OPTIONS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className={`segmented-btn${count === n ? ' is-active' : ''}`}
-                  aria-pressed={count === n}
-                  disabled={tooMany(n)}
-                  title={tooMany(n) ? `${scopeText} chỉ có ${available} câu` : undefined}
-                  onClick={() => { setCount(n); setCountNote(''); }}
-                >
-                  {n === 0 ? `Tất cả${selectedBank ? ` (${available})` : ''}` : `${n} câu`}
-                </button>
-              ))}
-            </div>
+
+          <div className="card gm-rules">
+            <div className="card-header"><h2>Thể lệ</h2></div>
+            <ul className="gm-rule-items">
+              {RACE_LEVEL_LIST.map((l, i) => {
+                const n = info?.levelCounts ? info.levelCounts[l.id] || 0 : null;
+                return (
+                  <li key={l.id} className={n === 0 ? 'is-off' : undefined}>
+                    <ObstacleIcon kind={SAMPLE_KINDS[i]} level={l.id} size={46} p={`rr${l.id}`} />
+                    <span className="gm-rule-name">
+                      <b>{SIZE_NAMES[i]}</b>
+                      <LevelBadge level={l.id} />
+                    </span>
+                    <span className="gm-rule-points">{l.points} <small>điểm</small></span>
+                    {n !== null && <span className="gm-rule-count">{n === 0 ? 'Chưa có câu hỏi' : `${n} câu hỏi`}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+            <ol className="gm-rule-steps">
+              <li>Nhân vật tự chạy. Gặp chướng ngại vật thì dừng lại trả lời câu hỏi ở mức độ của chướng ngại vật đó: càng to thì câu càng khó, điểm càng cao.</li>
+              <li>Câu hỏi lấy ngẫu nhiên từ mọi chủ đề trong ngân hàng đề của lớp. Có 10 loại chướng ngại vật: cọc tiêu, hàng rào, tảng đá, thùng gỗ, chồng sách, bình thí nghiệm, xương rồng, lốp xe, nam châm, thùng phuy.</li>
+              <li>Trả lời đúng: nhảy qua và được cộng điểm. Trả lời sai: vấp ngã, không có điểm.</li>
+              <li>Về đích mà đạt mục tiêu thì sang màn mới, trời chuyển sáng hoặc tối; chưa đạt thì lượt đua kết thúc. Mỗi màn có số chướng ngại vật từng mức như nhau với mọi bạn.</li>
+              <li>Kỷ lục Đường đua cộng kỷ lục Đào vàng tri thức là điểm Tổng hợp trên Bảng xếp hạng.</li>
+            </ol>
           </div>
-          {(countNote || blockedCounts.length > 0) && (
-            <p className="game-count-hint" role="status" aria-live="polite">
-              <UiIcon name="alert" size={15} />
-              <span>
-                {countNote || `${scopeText} chỉ có ${available} câu nên không chọn được ${blockedCounts.join(' và ')} câu.`}
-              </span>
-            </p>
-          )}
         </div>
-        {startError && <div className="notice is-danger"><UiIcon name="alert" size={18} /><div className="notice-body">{startError}</div></div>}
-        <button type="button" className="btn btn-lg" disabled={!bankId || starting} onClick={() => startGame()}>
-          <UiIcon name="play" size={18} /> {starting ? 'Đang chuẩn bị…' : 'Bắt đầu chơi'}
-        </button>
+
+        <div className="card gm-board-card">
+          <div className="card-header gm-board-head">
+            <h2><UiIcon name="trophy" size={20} /> Bảng xếp hạng tổng hợp</h2>
+          </div>
+          {board && board.items.length > 0 ? (
+            <GoldPodium entries={board.items.slice(0, 3)} meId={user?.id} />
+          ) : (
+            <p className="gm-board-foot">Chưa có ai ghi điểm. Hãy là người đầu tiên lên bục vinh danh!</p>
+          )}
+          <div className="rc-board-link">
+            <Link to="/student/leaderboard" className="btn secondary">Xem bảng xếp hạng đầy đủ <UiIcon name="arrow-right" size={16} /></Link>
+          </div>
+        </div>
       </div>
     </div>
   );

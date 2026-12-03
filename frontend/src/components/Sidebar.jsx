@@ -174,6 +174,7 @@ const STUDENT_MENU = [
   { to: '/student/weak-topics', icon: 'results', label: 'Kết quả của tôi' },
   { to: '/student/roadmaps', icon: 'roadmap', label: 'Lộ trình ôn tập' },
   { to: '/student/games', icon: 'game', label: 'Trò chơi' },
+  { to: '/student/leaderboard', icon: 'trophy', label: 'Bảng xếp hạng' },
   { to: '/student/ai-assistant', icon: 'ai', label: 'Trợ lý AI - Chatbot' },
 ];
 

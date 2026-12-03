@@ -17,6 +17,7 @@ const {
 } = require('../controllers/questionBankController');
 const { listMyGameHistory, getMyGameHistoryDetail } = require('../controllers/gameHistoryController');
 const goldMine = require('../controllers/goldMineController');
+const raceGame = require('../controllers/raceController');
 
 const router = express.Router();
 
@@ -46,6 +47,17 @@ router.post('/games/gold/:sessionId/grab', goldMine.grab);
 router.post('/games/gold/:sessionId/answer', goldMine.answer);
 router.post('/games/gold/:sessionId/next', goldMine.next);
 router.post('/games/gold/:sessionId/finish', goldMine.finish);
+
+// Đường đua Khoa học theo màn (chướng ngại vật 4 mức) - cũng đặt TRƯỚC /games/:bankId/...
+router.get('/games/race', raceGame.lobby);
+router.post('/games/race/start', raceGame.start);
+router.post('/games/race/:sessionId/obstacle', raceGame.obstacle);
+router.post('/games/race/:sessionId/answer', raceGame.answer);
+router.post('/games/race/:sessionId/next', raceGame.next);
+router.post('/games/race/:sessionId/finish', raceGame.finish);
+
+// Bảng xếp hạng chung 2 trò chơi (cùng lớp)
+router.get('/leaderboard', raceGame.studentLeaderboard);
 
 // Trò chơi "Đường đua Khoa học" từ ngân hàng đề
 router.get('/games/banks', listGameBanks);

@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import UiIcon from '../components/UiIcon';
 import { EmptyBuddy } from '../components/Buddy';
-import { GoldPodium, PeriodSwitch, PlayerAvatar } from '../components/GoldLeaderboard';
-import { ItemIcon } from '../components/GoldMineArt';
+import { GameSwitch, GoldPodium, PeriodSwitch, PlayerAvatar } from '../components/GoldLeaderboard';
 import { formatScore } from '../utils/goldMine';
 import { matchesSearch } from '../utils/searchText';
 
-// Bảng xếp hạng trò chơi "Đào vàng tri thức" ở trang giáo viên: bục vinh danh
-// 3 người đứng đầu + bảng đầy đủ mọi học sinh đã chơi (điểm cao nhất, màn cao
-// nhất, số lượt, tỉ lệ trả lời đúng). Lọc theo thời gian, lớp, tên học sinh.
+// Bảng xếp hạng chung 2 trò chơi ở trang giáo viên (lớp của mình): tab Tổng hợp
+// = kỷ lục Đường đua Khoa học + kỷ lục Đào vàng tri thức, hoặc từng trò. Bục
+// vinh danh 3 bạn đứng đầu + bảng đầy đủ (điểm từng trò, số lượt, tỉ lệ trả lời
+// đúng). Lọc theo thời gian, lớp, tên học sinh. Máy chủ: services/leaderboardService.js.
 
 function formatDateTime(iso) {
   if (!iso) return '–';
@@ -19,7 +19,14 @@ function formatDateTime(iso) {
   });
 }
 
+const SUBTITLES = {
+  all: 'Tổng hợp: kỷ lục Đường đua Khoa học + kỷ lục Đào vàng tri thức của mỗi học sinh',
+  race: 'Đường đua Khoa học: điểm cao nhất 1 lượt của mỗi học sinh',
+  gold: 'Đào vàng tri thức: điểm cao nhất 1 lượt của mỗi học sinh',
+};
+
 export default function TeacherLeaderboardPage() {
+  const [game, setGame] = useState('all');
   const [period, setPeriod] = useState('all');
   const [className, setClassName] = useState('');
   const [search, setSearch] = useState('');
@@ -31,12 +38,12 @@ export default function TeacherLeaderboardPage() {
     let alive = true;
     setLoading(true);
     setError('');
-    api.get('/teacher/games/gold/leaderboard', { params: { period, className: className || undefined } })
+    api.get('/teacher/leaderboard', { params: { game, period, className: className || undefined } })
       .then(({ data: d }) => { if (alive) setData(d); })
       .catch((err) => { if (alive) setError(err.response?.data?.message || 'Không tải được bảng xếp hạng'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [period, className]);
+  }, [game, period, className]);
 
   const items = data?.items || [];
   const ranked = items.filter((e) => e.rank);
@@ -50,7 +57,7 @@ export default function TeacherLeaderboardPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Bảng xếp hạng</h1>
-          <p className="page-subtitle">Trò chơi Đào vàng tri thức: điểm cao nhất của mỗi học sinh</p>
+          <p className="page-subtitle">{SUBTITLES[game]}</p>
         </div>
         <div className="header-actions">
           <Link to="/teacher/game-history" className="btn secondary">
@@ -58,6 +65,8 @@ export default function TeacherLeaderboardPage() {
           </Link>
         </div>
       </div>
+
+      <GameSwitch value={game} onChange={setGame} />
 
       <div className="card">
         <div className="card-header gm-board-head">
@@ -90,7 +99,7 @@ export default function TeacherLeaderboardPage() {
                 <div className="empty-state-title">Chưa có học sinh nào ghi điểm</div>
                 <p className="empty-state-desc">
                   {period === 'all' && !className
-                    ? 'Khi học sinh chơi Đào vàng tri thức trong mục Trò chơi, điểm cao nhất của các em sẽ hiện ở đây.'
+                    ? 'Khi học sinh chơi Đường đua Khoa học hoặc Đào vàng tri thức, điểm cao nhất của các em sẽ hiện ở đây.'
                     : 'Thử chọn thời gian hoặc lớp khác.'}
                 </p>
               </div>
@@ -123,8 +132,9 @@ export default function TeacherLeaderboardPage() {
                   <th style={{ width: 70 }}>Hạng</th>
                   <th>Học sinh</th>
                   <th>Lớp</th>
-                  <th style={{ textAlign: 'right' }}>Điểm cao nhất</th>
-                  <th style={{ textAlign: 'center' }}>Màn</th>
+                  <th style={{ textAlign: 'right' }}>{game === 'all' ? 'Tổng hợp' : 'Kỷ lục'}</th>
+                  {game !== 'gold' && <th style={{ textAlign: 'right' }}>Đường đua</th>}
+                  {game !== 'race' && <th style={{ textAlign: 'right' }}>Đào vàng</th>}
                   <th style={{ textAlign: 'center' }}>Lượt chơi</th>
                   <th style={{ textAlign: 'center' }}>Trả lời đúng</th>
                   <th>Chơi gần nhất</th>
@@ -144,11 +154,18 @@ export default function TeacherLeaderboardPage() {
                     </td>
                     <td>{e.className || '–'}</td>
                     <td style={{ textAlign: 'right' }}>
-                      <span className="gm-table-score">
-                        <ItemIcon kind="gold" size={20} /> {e.rank ? formatScore(e.score) : 'Chưa có điểm'}
-                      </span>
+                      <span className="gm-table-score">{e.rank ? formatScore(e.score) : 'Chưa có điểm'}</span>
                     </td>
-                    <td style={{ textAlign: 'center' }}>{e.round || '–'}</td>
+                    {game !== 'gold' && (
+                      <td style={{ textAlign: 'right' }} className="text-muted-cell">
+                        {e.raceScore ? `${formatScore(e.raceScore)} (màn ${e.raceRound})` : '–'}
+                      </td>
+                    )}
+                    {game !== 'race' && (
+                      <td style={{ textAlign: 'right' }} className="text-muted-cell">
+                        {e.goldScore ? `${formatScore(e.goldScore)} (màn ${e.goldRound})` : '–'}
+                      </td>
+                    )}
                     <td style={{ textAlign: 'center' }}>{e.plays}</td>
                     <td style={{ textAlign: 'center' }}>
                       {e.answered ? `${e.correct}/${e.answered} (${Math.round((e.correct / e.answered) * 100)}%)` : '–'}
@@ -157,7 +174,7 @@ export default function TeacherLeaderboardPage() {
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={8} className="gm-muted" style={{ textAlign: 'center' }}>{`Không có học sinh nào khớp “${search}”.`}</td></tr>
+                  <tr><td colSpan={9} className="gm-muted" style={{ textAlign: 'center' }}>{`Không có học sinh nào khớp “${search}”.`}</td></tr>
                 )}
               </tbody>
             </table>

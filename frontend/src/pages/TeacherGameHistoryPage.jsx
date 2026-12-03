@@ -218,7 +218,9 @@ export default function TeacherGameHistoryPage() {
                         </Link>
                       </td>
                       <td className={game === 'gold' ? 'is-off' : undefined}>
-                        {r.race.plays ? `${r.race.plays} lượt` : '–'}
+                        {r.race.plays
+                          ? <>{`${r.race.plays} lượt`} {r.race.bestScore > 0 && <small className="gh-best">{`cao nhất ${formatScore(r.race.bestScore)} điểm`}</small>}</>
+                          : '–'}
                       </td>
                       <td className={game === 'race' ? 'is-off' : undefined}>
                         {r.gold.plays

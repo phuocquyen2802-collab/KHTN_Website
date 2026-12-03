@@ -53,6 +53,8 @@ data/game_sessions.json
 # Trò chơi Đào vàng tri thức: lượt đang chơi và điểm của học sinh
 data/gold_sessions.json
 data/gold_results.json
+# Đường đua Khoa học theo màn: lượt đang chơi
+data/race_sessions.json
 temp/
 tmp/
 

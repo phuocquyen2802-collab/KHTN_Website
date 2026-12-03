@@ -15,7 +15,8 @@
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
 const { LEVEL_IDS, normalizeLevel } = require('../utils/questionLevel');
-const { teacherIdOfStudent, ownBankIds } = require('../utils/teacherScope');
+const { teacherIdOfStudent } = require('../utils/teacherScope');
+const { levelCounts, pickQuestion } = require('./questionPool');
 
 const SESSIONS = 'gold_sessions';
 const RESULTS = 'gold_results';
@@ -60,37 +61,7 @@ function emptyStats() {
 }
 
 // ---------- Câu hỏi ----------
-
-// Câu hỏi chơi được của mọi chủ đề trong ngân hàng đề của giáo viên phụ
-// trách học sinh, gom theo mức độ (bỏ câu chưa phân mức).
-function questionsByLevel(teacherId) {
-  const pool = Object.fromEntries(LEVEL_IDS.map((l) => [l, []]));
-  const banks = teacherId ? ownBankIds(teacherId) : new Set();
-  dataAccess.findAll(BANK_QUESTIONS).forEach((q) => {
-    if (!banks.has(q.bankId)) return;
-    const level = normalizeLevel(q.level);
-    if (level && Array.isArray(q.options) && q.options.length >= 2 && q.correctAnswer) pool[level].push(q);
-  });
-  return pool;
-}
-
-function levelCounts(teacherId) {
-  const pool = questionsByLevel(teacherId);
-  return Object.fromEntries(LEVEL_IDS.map((l) => [l, pool[l].length]));
-}
-
-// Câu chưa ra trong lượt này; ra hết rồi thì cho lặp lại từ đầu.
-function pickQuestion(session, level) {
-  const pool = questionsByLevel(teacherIdOfStudent(session.studentId))[level] || [];
-  if (!pool.length) return null;
-  const used = new Set(session.used[level] || []);
-  let fresh = pool.filter((q) => !used.has(q.id));
-  if (!fresh.length) {
-    session.used[level] = [];
-    fresh = pool;
-  }
-  return fresh[Math.floor(Math.random() * fresh.length)];
-}
+// Kho câu hỏi theo mức độ dùng chung với Đường đua Khoa học: services/questionPool.js.
 
 // ---------- Bãi đào ----------
 

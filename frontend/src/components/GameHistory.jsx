@@ -58,13 +58,14 @@ function HistoryRow({ item, to }) {
       </span>
       <div className="game-history-main">
         <span className="game-history-topic">
-          {item.bankTitle}
+          {item.mode ? `${item.bankTitle} · Màn ${item.round}` : item.bankTitle}
           <LevelBadge level={item.level} className="game-history-level" />
         </span>
         <span className="game-history-meta">
           <span><UiIcon name="clock" size={13} /> {formatPlayedAt(item.finishedAt)}</span>
           <span>{formatDuration(item.durationSeconds)}</span>
           <span>{`Đúng ${item.correctCount}/${item.totalQuestions} câu`}</span>
+          {item.mode && <span className="game-history-points">{`${Number(item.score || 0).toLocaleString('vi-VN')} điểm`}</span>}
         </span>
       </div>
       <span className={`score-pill is-${percentLevel(item.percent)}`}>

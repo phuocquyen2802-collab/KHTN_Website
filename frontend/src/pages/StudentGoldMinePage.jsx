@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import UiIcon from '../components/UiIcon';
@@ -210,6 +211,9 @@ export default function StudentGoldMinePage() {
             meId={user?.id}
             emptyText={period === 'all' ? undefined : 'Chưa có ai ghi điểm trong thời gian này. Vào đào ngay để giành hạng 1!'}
           />
+          <div className="rc-board-link">
+            <Link to="/student/leaderboard" className="btn secondary">Bảng xếp hạng chung 2 trò <UiIcon name="arrow-right" size={16} /></Link>
+          </div>
           {board.total > 0 && (
             <p className="gm-board-foot">
               {`${board.total} học sinh đã ghi điểm · Mỗi bạn tính lượt có điểm cao nhất`}

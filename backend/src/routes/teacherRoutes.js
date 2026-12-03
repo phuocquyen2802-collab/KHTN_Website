@@ -22,6 +22,7 @@ const { listStudentGameHistory, getStudentGameHistoryDetail } = require('../cont
 const { teacherLeaderboard } = require('../controllers/goldMineController');
 const teacherAccounts = require('../controllers/teacherAccountController');
 const teacherGameHistory = require('../controllers/teacherGameHistoryController');
+const { teacherLeaderboard: combinedLeaderboard } = require('../controllers/raceController');
 
 const router = express.Router();
 
@@ -63,6 +64,8 @@ router.get('/question-banks/:bankId/questions', getBankQuestions);
 
 // Bảng xếp hạng trò chơi "Đào vàng tri thức"
 router.get('/games/gold/leaderboard', teacherLeaderboard);
+// Bảng xếp hạng chung 2 trò (Tổng hợp / Đường đua / Đào vàng)
+router.get('/leaderboard', combinedLeaderboard);
 
 // Lịch sử trò chơi của học sinh lớp mình: xem, xoá theo học sinh hoặc tất cả
 router.get('/game-history', teacherGameHistory.summary);

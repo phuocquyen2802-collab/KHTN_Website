@@ -27,6 +27,7 @@ import StudentGamesPage from './pages/StudentGamesPage';
 import StudentGameHistoryPage from './pages/StudentGameHistoryPage';
 import GameHistoryDetailPage from './pages/GameHistoryDetailPage';
 import StudentGoldMinePage from './pages/StudentGoldMinePage';
+import StudentLeaderboardPage from './pages/StudentLeaderboardPage';
 import TeacherLeaderboardPage from './pages/TeacherLeaderboardPage';
 import TeacherAccountsPage from './pages/TeacherAccountsPage';
 import TeacherGameHistoryPage from './pages/TeacherGameHistoryPage';
@@ -231,6 +232,14 @@ export default function App() {
         element={
           <ProtectedRoute role="student">
             <StudentGoldMinePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/leaderboard"
+        element={
+          <ProtectedRoute role="student">
+            <StudentLeaderboardPage />
           </ProtectedRoute>
         }
       />

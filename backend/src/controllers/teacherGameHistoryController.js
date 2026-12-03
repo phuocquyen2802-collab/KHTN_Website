@@ -18,13 +18,14 @@ function summary(req, res) {
   const ids = new Set(students.map((s) => s.id));
   const rows = new Map();
   const rowOf = (id) => {
-    if (!rows.has(id)) rows.set(id, { race: { plays: 0, last: 0 }, gold: { plays: 0, best: 0, last: 0 } });
+    if (!rows.has(id)) rows.set(id, { race: { plays: 0, best: 0, last: 0 }, gold: { plays: 0, best: 0, last: 0 } });
     return rows.get(id);
   };
 
   dataAccess.findMany('game_history', (r) => ids.has(r.studentId)).forEach((r) => {
     const row = rowOf(r.studentId).race;
     row.plays += 1;
+    row.best = Math.max(row.best, r.score || 0);
     row.last = Math.max(row.last, at(r.finishedAt));
   });
   goldMine.playsOfStudents(ids).forEach((p) => {
@@ -42,7 +43,7 @@ function summary(req, res) {
         studentId: s.id,
         name: s.name,
         className: s.className || null,
-        race: { plays: r.race.plays, lastPlayedAt: iso(r.race.last) },
+        race: { plays: r.race.plays, bestScore: r.race.best, lastPlayedAt: iso(r.race.last) },
         gold: { plays: r.gold.plays, bestScore: r.gold.best, lastPlayedAt: iso(r.gold.last) },
         lastPlayedAt: iso(Math.max(r.race.last, r.gold.last)),
       };

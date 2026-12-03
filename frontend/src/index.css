@@ -13102,3 +13102,237 @@ button.btn.secondary.is-danger-outline:hover:not(:disabled),
 .gh-table td.is-off {
   opacity: 0.4;
 }
+
+/* ==========================================================================
+   Đường đua Khoa học theo màn (chướng ngại vật 4 mức, trời sáng / tối)
+   ========================================================================== */
+
+.rc-stage {
+  background: #79c6ff;
+}
+
+.rc-stage.is-night {
+  background: #0b1238;
+}
+
+.rc-scene {
+  cursor: default;
+}
+
+.rc-hud.is-night {
+  background: linear-gradient(180deg, #5a5fc4, #2d3375);
+}
+
+.rc-daynight {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.rc-track-progress {
+  position: relative;
+  height: 14px;
+  margin: 2px 14px 4px;
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.rc-dot {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+}
+
+.rc-dot.is-nb { background: #12a06c; }
+.rc-dot.is-th { background: #4f63f7; }
+.rc-dot.is-vd { background: #e08a00; }
+.rc-dot.is-vdc { background: #d9325a; }
+
+.rc-dot.is-cleared {
+  box-shadow: 0 0 0 2px #12a06c;
+}
+
+.rc-dot.is-crashed {
+  opacity: 0.35;
+}
+
+.rc-flag {
+  position: absolute;
+  top: 50%;
+  right: -10px;
+  font-size: 16px;
+  transform: translateY(-58%);
+}
+
+.rc-marker {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 3px solid #2d2440;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 #2d2440;
+}
+
+.rc-runner.is-running .rc-bob {
+  animation: rc-bob 0.34s ease-in-out infinite;
+}
+
+.rc-obstacle {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.45s ease, opacity 0.45s ease;
+}
+
+.rc-obstacle.is-crashed {
+  transform: rotate(-78deg);
+  opacity: 0.6;
+}
+
+.rc-obstacle.is-cleared {
+  opacity: 0.85;
+}
+
+.rc-obstacle.is-asked .rc-tag {
+  animation: rc-blink 0.8s ease-in-out infinite;
+}
+
+.rc-star {
+  animation: rc-twinkle 2.4s ease-in-out infinite;
+}
+
+.rc-cloud {
+  animation: gm-cloud 26s linear infinite alternate;
+}
+
+.rc-cloud.is-b {
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+
+.rc-sky-fade {
+  pointer-events: none;
+  animation: rc-fade 2.4s ease-out forwards;
+}
+
+.rc-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.rc-hero-art {
+  background: #79c6ff;
+}
+
+.rc-modal-icon {
+  background: #f3f5ff;
+}
+
+.rc-board-link {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.game-history-points {
+  font-weight: 700;
+  color: var(--insight-text);
+}
+
+@keyframes rc-bob {
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes rc-blink {
+  50% { opacity: 0.45; }
+}
+
+@keyframes rc-twinkle {
+  50% { opacity: 0.3; }
+}
+
+@keyframes rc-fade {
+  from { opacity: 0.92; }
+  to { opacity: 0; }
+}
+
+/* Bảng xếp hạng chung 2 trò (học sinh + giáo viên) */
+.lb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.lb-tab {
+  padding: 8px 18px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+}
+
+.lb-tab:hover {
+  border-color: var(--line-hover);
+}
+
+.lb-tab.is-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--primary-press);
+}
+
+.lb-tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.lb-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.lb-note svg {
+  flex-shrink: 0;
+  color: #e0a100;
+}
+
+.lb-me {
+  margin-bottom: 8px;
+}
+
+.gm-summary dd.lb-split {
+  font-size: 19px;
+}
+
+.lb-page .gm-podium {
+  max-width: 520px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-runner.is-running .rc-bob,
+  .rc-star,
+  .rc-cloud,
+  .rc-obstacle.is-asked .rc-tag {
+    animation: none;
+  }
+}

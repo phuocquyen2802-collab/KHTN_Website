@@ -100,7 +100,19 @@ export function GoldPodium({ entries, meId }) {
   );
 }
 
-function BoardRow({ entry, isMe }) {
+// Dòng phụ: lớp + màn (1 trò) hoặc điểm từng trò (bảng Tổng hợp).
+function detailOf(entry, game) {
+  const parts = [entry.className ? `Lớp ${entry.className}` : null];
+  if (game === 'all' && entry.raceScore !== undefined) {
+    parts.push(`Đường đua ${formatScore(entry.raceScore)}`, `Đào vàng ${formatScore(entry.goldScore)}`);
+  } else {
+    const round = game === 'race' ? entry.raceRound : game === 'gold' ? entry.goldRound : entry.round;
+    if (round) parts.push(`Màn ${round}`);
+  }
+  return parts.filter(Boolean).join(' · ');
+}
+
+function BoardRow({ entry, isMe, game }) {
   return (
     <li className={`gm-board-row${isMe ? ' is-me' : ''}`}>
       <span className="gm-board-rank">{entry.rank}</span>
@@ -108,7 +120,7 @@ function BoardRow({ entry, isMe }) {
       <span className="gm-board-name">
         <b>{entry.name}</b>
         {isMe && <span className="gm-me-tag">Bạn</span>}
-        <small>{[entry.className ? `Lớp ${entry.className}` : null, entry.round ? `Màn ${entry.round}` : null].filter(Boolean).join(' · ')}</small>
+        <small>{detailOf(entry, game)}</small>
       </span>
       <span className="gm-board-score">{formatScore(entry.score)} <small>điểm</small></span>
     </li>
@@ -116,7 +128,8 @@ function BoardRow({ entry, isMe }) {
 }
 
 // items: đã xếp hạng (rank 1, 2, ...). me: dòng của học sinh đang xem (có thể ngoài top).
-export default function GoldLeaderboard({ items, me = null, meId = null, emptyText }) {
+// game: 'gold' (mặc định, bảng Đào vàng cũ) | 'race' | 'all' (bảng Tổng hợp 2 trò).
+export default function GoldLeaderboard({ items, me = null, meId = null, emptyText, game = 'gold' }) {
   const ranked = (items || []).filter((e) => e.rank);
   if (!ranked.length) {
     return (
@@ -133,11 +146,37 @@ export default function GoldLeaderboard({ items, me = null, meId = null, emptyTe
       <GoldPodium entries={ranked.slice(0, 3)} meId={meId} />
       {(rest.length > 0 || meOutside) && (
         <ol className="gm-board-list" aria-label="Các hạng tiếp theo">
-          {rest.map((e) => <BoardRow key={e.studentId} entry={e} isMe={e.studentId === meId} />)}
+          {rest.map((e) => <BoardRow key={e.studentId} entry={e} isMe={e.studentId === meId} game={game} />)}
           {meOutside && <li className="gm-board-gap" aria-hidden="true">⋯</li>}
-          {meOutside && <BoardRow entry={me} isMe />}
+          {meOutside && <BoardRow entry={me} isMe game={game} />}
         </ol>
       )}
+    </div>
+  );
+}
+
+export const GAME_TABS = [
+  { id: 'all', label: 'Tổng hợp' },
+  { id: 'race', label: 'Đường đua Khoa học' },
+  { id: 'gold', label: 'Đào vàng tri thức' },
+];
+
+// Chọn bảng: Tổng hợp (cộng kỷ lục 2 trò) / từng trò.
+export function GameSwitch({ value, onChange }) {
+  return (
+    <div className="lb-tabs" role="tablist" aria-label="Chọn bảng xếp hạng">
+      {GAME_TABS.map((g) => (
+        <button
+          key={g.id}
+          type="button"
+          role="tab"
+          aria-selected={value === g.id}
+          className={`lb-tab${value === g.id ? ' is-active' : ''}`}
+          onClick={() => onChange(g.id)}
+        >
+          {g.label}
+        </button>
+      ))}
     </div>
   );
 }

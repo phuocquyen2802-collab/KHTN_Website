@@ -229,8 +229,73 @@ ngay bằng tài khoản mẫu trong README.md.
   lộ trình AI, thông báo, tin nhắn, ngân hàng đề, trò chơi, bảng xếp hạng không dùng chung
 - [x] Bước 59 (xoá hàng loạt): trang Lịch sử trò chơi (xoá theo học sinh / tất cả,
   từng trò hoặc cả hai); chọn nhiều / xoá tất cả tài khoản học sinh và giáo viên
+- [x] Bước 60 (Đường đua Khoa học theo màn + bảng xếp hạng chung): chướng ngại vật
+  to nhỏ 4 mức, câu hỏi ngẫu nhiên từ ngân hàng đề, đổi ngày / đêm; Tổng hợp = 2 kỷ lục
 
 ## Lịch sử cập nhật
+
+### 2026-12-03 - Đường đua Khoa học theo màn, ngày / đêm, bảng xếp hạng chung (Bước 60)
+- Đã làm gì:
+  - Đường đua Khoa học làm lại (`backend/src/services/raceService.js`,
+    `frontend/src/components/RaceGame.jsx`, `RaceArt.jsx`, `pages/StudentGamesPage.jsx`):
+    không chọn chủ đề / mức / số câu nữa. Nhân vật tự chạy trên đường đua (núi, đồi
+    trôi chậm hơn đường chạy), gặp chướng ngại vật thì dừng lại hỏi 1 câu ở mức của
+    chướng ngại vật, câu hỏi ngẫu nhiên từ MỌI chủ đề trong ngân hàng đề của lớp.
+    Chướng ngại vật to nhỏ theo 4 mức (Nhận biết nhỏ nhất 5 điểm, Thông hiểu 25, Vận dụng
+    100, Vận dụng cao to nhất 200 - cùng thang điểm Đào vàng) và đa dạng 10 loại (cọc tiêu,
+    hàng rào, tảng đá, thùng gỗ, chồng sách, bình thí nghiệm, xương rồng, lốp xe, nam châm,
+    thùng phuy; 2 cái liền nhau không trùng loại), có nhãn mức + điểm phía trên. Đúng: nhảy
+    qua, cộng điểm; sai: vấp ngã, chướng ngại vật đổ, 0 điểm. Về đích mà đạt mục tiêu (cộng
+    dồn như Đào vàng) thì sang màn mới; màn lẻ trời sáng (mặt trời, mây), màn chẵn trời tối
+    (trăng, sao, thanh điểm màu đêm), chuyển dần khi sang màn. Thanh tiến độ có chấm màu
+    từng chướng ngại vật. Trang kết quả: điểm, màn đã qua, kết quả theo mức độ, hạng tổng
+    hợp, xem lại các câu sai.
+  - Công bằng: mỗi màn có số chướng ngại vật từng mức cố định cho mọi học sinh (màn 1:
+    3 NB, 3 TH, 1 VD, 1 VDC; màn sau nhiều câu khó hơn), chỉ thứ tự, vị trí, hình dạng và
+    câu hỏi là ngẫu nhiên; máy chủ chấm và cộng điểm, mỗi chướng ngại vật chấm 1 lần. Lượt
+    xong ghi vào `game_history` (mode `rounds`) nên vẫn hiện ở Lịch sử chơi (có điểm, màn;
+    xem lại từng câu), trang Lịch sử trò chơi của giáo viên (thêm kỷ lục Đường đua) và xoá
+    được như cũ. Lượt đang chơi ở `race_sessions` (.gitignore).
+  - Kho câu hỏi theo mức dùng chung 2 trò: `services/questionPool.js` (Đào vàng dùng lại).
+  - Bảng xếp hạng chung (`services/leaderboardService.js`): mỗi học sinh lấy kỷ lục (điểm
+    cao nhất 1 lượt) từng trò; tab Tổng hợp = kỷ lục Đường đua + kỷ lục Đào vàng, tab riêng
+    từng trò; không cộng dồn mọi lượt nên chơi nhiều không cày được điểm; vẫn chỉ trong lớp
+    của giáo viên. Học sinh có mục menu mới "Bảng xếp hạng" (`/student/leaderboard`: 3 tab,
+    lọc tuần / tháng, bục vinh danh, hạng của mình, điểm 2 trò ở từng dòng); trang giáo viên
+    "Bảng xếp hạng" thêm 3 tab và cột điểm từng trò. Sảnh 2 trò có lối tới bảng chung.
+  - Đào vàng tri thức cũng đổi trời: màn chẵn trời tối (trăng, sao, mặt đất tối hơn).
+  - Bản dịch tiếng Anh, trang hướng dẫn ghi thêm.
+- Vì sao làm như vậy: Người dùng muốn Đường đua có chướng ngại vật to nhỏ 4 mức đa dạng,
+  câu hỏi ngẫu nhiên 4 mức từ ngân hàng đề (không chọn chủ đề), qua màn đổi trời sáng / tối,
+  và bảng xếp hạng cộng điểm cả hai trò ở menu riêng.
+- Kiểm tra: máy chủ thử: 26 kiểm tra API đạt (màn 1 trời sáng 8 chướng ngại vật 3/3/1/1,
+  10 loại không trùng liền nhau; câu hỏi không lộ đáp án; chưa tới không trả lời được;
+  trả lời lại không cộng 2 lần; đúng hết màn 1 = 390 điểm; màn 2 trời tối 9 chướng ngại
+  vật; điểm dư mang sang màn sau; dưới mục tiêu không sang màn; lịch sử chơi có điểm, màn,
+  từng câu; Tổng hợp = kỷ lục Đường đua + kỷ lục Đào vàng, xếp đúng thứ tự, tab từng trò,
+  tuần; giáo viên thấy điểm từng trò; xoá lịch sử Đường đua thì rời bảng; 4 lần bắt đầu
+  đều cùng thành phần màn 1; lớp khác chưa có ngân hàng đề không chơi được, bảng trống).
+  Giao diện (trình duyệt tự động): sảnh, chạy trời sáng, câu hỏi, nhảy qua (+điểm), trả lời
+  sai (vấp ngã, chướng ngại vật đổ), về đích qua màn -> màn 2 trời tối (trăng, sao), kết
+  thúc -> kết quả (hạng tổng hợp, xem lại câu sai), bảng xếp hạng học sinh / giáo viên;
+  Đào vàng màn 2 trời tối. Không lỗi console; `vite build` chạy được.
+- File nào bị ảnh hưởng: `backend/src/services/raceService.js` (mới),
+  `backend/src/services/questionPool.js` (mới), `backend/src/services/leaderboardService.js` (mới),
+  `backend/src/controllers/raceController.js` (mới), `backend/src/services/goldMineService.js`,
+  `backend/src/services/gameHistoryService.js`, `backend/src/controllers/teacherGameHistoryController.js`,
+  `backend/src/routes/studentRoutes.js`, `backend/src/routes/teacherRoutes.js`, `.gitignore`,
+  `frontend/src/utils/raceGame.js` (mới), `frontend/src/components/RaceArt.jsx` (mới),
+  `frontend/src/components/RaceGame.jsx` (mới), `frontend/src/pages/StudentLeaderboardPage.jsx` (mới),
+  `frontend/src/pages/StudentGamesPage.jsx`, `frontend/src/pages/TeacherLeaderboardPage.jsx`,
+  `frontend/src/pages/TeacherGameHistoryPage.jsx`, `frontend/src/pages/StudentGoldMinePage.jsx`,
+  `frontend/src/pages/GameHistoryDetailPage.jsx`, `frontend/src/components/GameHistory.jsx`,
+  `frontend/src/components/GoldLeaderboard.jsx`, `frontend/src/components/GoldMineArt.jsx`,
+  `frontend/src/components/GoldMineGame.jsx`, `frontend/src/components/Sidebar.jsx`,
+  `frontend/src/App.jsx`, `frontend/src/index.css`, `frontend/src/i18n/uiEnglish.js`,
+  `frontend/public/huong-dan-su-dung.html`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`). Các lượt Đường đua cũ
+  (theo chủ đề, không có điểm) vẫn xem được ở Lịch sử chơi nhưng không tính vào bảng xếp hạng.
 
 ### 2026-12-03 - Xoá lịch sử trò chơi, xoá nhiều / tất cả tài khoản (Bước 59)
 - Đã làm gì:

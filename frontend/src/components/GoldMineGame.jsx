@@ -543,7 +543,7 @@ export default function GoldMineGame({ round, score, characterId, busy, onGrab, 
           }}
         >
           <GoldDefs p={p} />
-          <SceneBackground p={p} />
+          <SceneBackground p={p} night={round.number % 2 === 0} />
           <Station characterId={characterId} mood={mood} reeling={reeling} p={p} />
           <g className="gm-items">
             {items.map((it) => (
@@ -571,7 +571,7 @@ export default function GoldMineGame({ round, score, characterId, busy, onGrab, 
         {stage === 'intro' && (
           <button type="button" className="gm-overlay is-intro" onClick={() => setStage('play')}>
             <span className="gm-overlay-card">
-              <span className="gm-overlay-kicker">{`Màn ${round.number}`}</span>
+              <span className="gm-overlay-kicker">{`Màn ${round.number} · ${round.number % 2 === 0 ? 'Trời tối' : 'Trời sáng'}`}</span>
               <span className="gm-overlay-title">{`Mục tiêu ${formatScore(round.target)} điểm`}</span>
               <span className="gm-overlay-text">{`${round.seconds} giây đào · Sẵn sàng!`}</span>
             </span>

@@ -130,6 +130,11 @@ function summaryOf(record) {
     totalQuestions: record.totalQuestions,
     correctCount: record.correctCount,
     percent: record.percent,
+    // Lượt Đường đua theo màn (services/raceService.js): điểm, màn đã tới.
+    mode: record.mode || null,
+    score: record.mode ? record.score : null,
+    round: record.mode ? record.round : null,
+    roundsCleared: record.mode ? record.roundsCleared : null,
     startedAt: record.startedAt,
     finishedAt: record.finishedAt,
     durationSeconds: record.durationSeconds,
@@ -151,16 +156,23 @@ function findRecord(historyId) {
 // Chi tiết 1 lượt chơi: kèm nội dung câu hỏi và đáp án để xem lại.
 // Câu hỏi đã bị xoá khỏi ngân hàng đề thì đánh dấu missing.
 function detailOf(record) {
+  // Lượt theo màn lấy câu hỏi từ nhiều chủ đề: tra theo id câu hỏi.
+  const wanted = new Set((record.answers || []).map((a) => a.questionId));
   const questions = new Map(
-    dataAccess.findMany(BANK_QUESTIONS, { bankId: record.bankId }).map((q) => [q.id, q]),
+    dataAccess.findMany(BANK_QUESTIONS, record.mode
+      ? (q) => wanted.has(q.id)
+      : { bankId: record.bankId }).map((q) => [q.id, q]),
   );
   return {
     ...summaryOf(record),
-    bankAvailable: Boolean(dataAccess.findById(BANKS, record.bankId)),
+    bankAvailable: record.mode ? true : Boolean(dataAccess.findById(BANKS, record.bankId)),
+    stats: record.stats || null,
     answers: record.answers.map((a, i) => {
       const q = questions.get(a.questionId);
       return {
         number: i + 1,
+        level: a.level || (q ? q.level : null) || null,
+        points: a.points ?? null,
         questionId: a.questionId,
         chosen: a.chosen,
         correct: a.correct,
@@ -177,6 +189,7 @@ function detailOf(record) {
 function removeStudentData(studentId) {
   dataAccess.removeMany(HISTORY, { studentId });
   dataAccess.removeMany(SESSIONS, { studentId });
+  dataAccess.removeMany('race_sessions', { studentId });
 }
 
 // Giáo viên xoá lịch sử chơi của nhiều học sinh (Set id). Trả về số lượt đã xoá.
@@ -184,6 +197,7 @@ function removeForStudents(ids) {
   const count = dataAccess.findMany(HISTORY, (r) => ids.has(r.studentId)).length;
   dataAccess.removeMany(HISTORY, (r) => ids.has(r.studentId));
   dataAccess.removeMany(SESSIONS, (s) => ids.has(s.studentId));
+  dataAccess.removeMany('race_sessions', (s) => ids.has(s.studentId));
   return count;
 }
 

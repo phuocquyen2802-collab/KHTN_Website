@@ -86,7 +86,7 @@ export default function GameHistoryDetailPage() {
               <GameCharacter id={character.id} mood={data.percent >= 50 ? 'happy' : 'sad'} size={64} />
             </span>
             <div>
-              <h1 className="profile-name">{data.bankTitle}</h1>
+              <h1 className="profile-name">{data.mode ? `${data.bankTitle} · Màn ${data.round} · ${Number(data.score || 0).toLocaleString('vi-VN')} điểm` : data.bankTitle}</h1>
               <div className="meta-row">
                 {isTeacher && data.student && <span>Học sinh: <strong>{data.student.name}</strong></span>}
                 <span><UiIcon name="clock" size={14} /> {formatPlayedAt(data.finishedAt)}</span>
@@ -111,8 +111,8 @@ export default function GameHistoryDetailPage() {
         <div className="result-verdict">
           <span className={`score-pill is-${level}`}>{verdictOf(data.percent)}</span>
           {!isTeacher && data.bankAvailable && (
-            <Link to={`/student/games?bank=${encodeURIComponent(data.bankId)}`} className="btn sm">
-              <UiIcon name="refresh" size={15} /> Chơi lại chủ đề này
+            <Link to="/student/games" className="btn sm">
+              <UiIcon name="refresh" size={15} /> {data.mode ? 'Đua lượt mới' : 'Chơi Đường đua Khoa học'}
             </Link>
           )}
           {!data.bankAvailable && (
