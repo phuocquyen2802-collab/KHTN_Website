@@ -234,8 +234,25 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 61: bảng xếp hạng chỉ ở mục menu "Bảng xếp hạng" (bỏ bục vinh danh ở sảnh
   và trang kết quả 2 trò chơi)
 - [x] Bước 62: thể lệ 2 trò chỉ còn cách chơi (3 dòng), ô giới thiệu và ô thể lệ cao bằng nhau
+- [x] Bước 63: trò chơi chỉ hiện 1 khung mỗi lúc (không còn khung Tạm dừng nằm sau hộp "Kết thúc")
 
 ## Lịch sử cập nhật
+
+### 2026-12-03 - Không hiện chồng 2 khung khi bấm Kết thúc (Bước 63)
+- Đã làm gì: trong Đào vàng tri thức và Đường đua Khoa học, bấm "Kết thúc" thì trò chơi vẫn
+  dừng lại nhưng không hiện thêm khung "Tạm dừng" phía sau hộp xác nhận (trạng thái
+  `quitting`); huỷ thì quay về đúng trạng thái trước (đang chơi hoặc đang tạm dừng); xác
+  nhận thì giữ ẩn trong lúc lưu kết quả. Khung Tạm dừng cũng không hiện khi đang có hộp câu
+  hỏi, và chuyển tab lúc đang trả lời câu hỏi thì không tự tạm dừng (đồng hồ / nhân vật đã
+  đứng yên).
+- Vì sao làm như vậy: Người dùng thấy bấm Kết thúc (và trường hợp khác) hiện cả 2 bảng chồng nhau.
+- Kiểm tra: trình duyệt tự động trên máy thử, cả 2 trò: Kết thúc khi đang chơi / khi đang tạm
+  dừng chỉ có hộp xác nhận; huỷ thì về đúng trạng thái; chuyển tab khi đang mở câu hỏi chỉ có
+  hộp câu hỏi; lúc lưu kết quả không còn khung nào; không lỗi console; `vite build` chạy được.
+- File nào bị ảnh hưởng: `frontend/src/components/GoldMineGame.jsx`,
+  `frontend/src/components/RaceGame.jsx`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-03 - Thể lệ gọn, hai ô ở sảnh trò chơi cao bằng nhau (Bước 62)
 - Đã làm gì: thẻ Thể lệ của Đường đua Khoa học và Đào vàng tri thức chỉ còn hướng dẫn cách

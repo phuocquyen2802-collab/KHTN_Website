@@ -120,6 +120,8 @@ export default function RaceGame({
     .slice().sort((a, b) => a.d - b.d).map((o) => ({ ...o, status: 'track' })));
   const [stage, setStage] = useState('intro'); // intro | play | over
   const [paused, setPaused] = useState(false);
+  // Đang hiện hộp "Kết thúc lượt?": trò chơi dừng nhưng không hiện thêm khung Tạm dừng.
+  const [quitting, setQuitting] = useState(false);
   const [serverScore, setServerScore] = useState(score);
   const [pending, setPending] = useState(0);
   const [modal, setModal] = useState(null);
@@ -245,6 +247,7 @@ export default function RaceGame({
     if (quittingRef.current) return;
     quittingRef.current = true;
     const wasPaused = paused;
+    setQuitting(true);
     setPaused(true);
     const ok = await confirmDialog({
       title: 'Kết thúc lượt đua?',
@@ -254,8 +257,13 @@ export default function RaceGame({
       tone: 'warning',
     });
     quittingRef.current = false;
-    if (ok) onFinish('quit');
-    else setPaused(wasPaused);
+    if (ok) {
+      // Giữ quitting = true trong lúc lưu kết quả để khung Tạm dừng không hiện lại.
+      onFinish('quit');
+    } else {
+      setQuitting(false);
+      setPaused(wasPaused);
+    }
   }
 
   handlers.current = { reach, endRound, choose, togglePause };
@@ -328,7 +336,7 @@ export default function RaceGame({
 
   useEffect(() => {
     document.body.classList.add('gm-playing');
-    const onVisibility = () => { if (document.hidden && runningRef.current) setPaused(true); };
+    const onVisibility = () => { if (document.hidden && runningRef.current && !modalRef.current) setPaused(true); };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       document.body.classList.remove('gm-playing');
@@ -466,7 +474,8 @@ export default function RaceGame({
           </button>
         )}
 
-        {stage === 'play' && paused && (
+        {/* Chỉ 1 khung mỗi lúc: không hiện Tạm dừng khi đang có hộp câu hỏi hoặc hộp xác nhận */}
+        {stage === 'play' && paused && !quitting && !modal && (
           <div className="gm-overlay">
             <div className="gm-overlay-card">
               <span className="gm-overlay-kicker">Tạm dừng</span>

@@ -139,6 +139,8 @@ export default function GoldMineGame({ round, score, characterId, busy, onGrab, 
   const [stage, setStage] = useState('intro'); // intro | play | over
   const [overReason, setOverReason] = useState(null);
   const [paused, setPaused] = useState(false);
+  // Đang hiện hộp "Kết thúc lượt?": trò chơi dừng nhưng không hiện thêm khung Tạm dừng.
+  const [quitting, setQuitting] = useState(false);
   const [timeShown, setTimeShown] = useState(round.seconds);
   // Điểm máy chủ đã tính (cập nhật sau mỗi câu trả lời).
   const [serverScore, setServerScore] = useState(score);
@@ -328,6 +330,7 @@ export default function GoldMineGame({ round, score, characterId, busy, onGrab, 
     if (quittingRef.current) return;
     quittingRef.current = true;
     const wasPaused = paused;
+    setQuitting(true);
     setPaused(true);
     const ok = await confirmDialog({
       title: 'Kết thúc lượt đào?',
@@ -337,8 +340,13 @@ export default function GoldMineGame({ round, score, characterId, busy, onGrab, 
       tone: 'warning',
     });
     quittingRef.current = false;
-    if (ok) onFinish('quit');
-    else setPaused(wasPaused);
+    if (ok) {
+      // Giữ quitting = true trong lúc lưu kết quả để khung Tạm dừng không hiện lại.
+      onFinish('quit');
+    } else {
+      setQuitting(false);
+      setPaused(wasPaused);
+    }
   }
 
   handlers.current = { grab, arrive, endRound, launch, choose, togglePause };
@@ -425,7 +433,7 @@ export default function GoldMineGame({ round, score, characterId, busy, onGrab, 
   // Chuyển sang tab khác: tự tạm dừng.
   useEffect(() => {
     const onVisibility = () => {
-      if (document.hidden && runningRef.current) setPaused(true);
+      if (document.hidden && runningRef.current && !modalRef.current) setPaused(true);
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
@@ -578,7 +586,8 @@ export default function GoldMineGame({ round, score, characterId, busy, onGrab, 
           </button>
         )}
 
-        {stage === 'play' && paused && (
+        {/* Chỉ 1 khung mỗi lúc: không hiện Tạm dừng khi đang có hộp câu hỏi hoặc hộp xác nhận */}
+        {stage === 'play' && paused && !quitting && !modal && (
           <div className="gm-overlay">
             <div className="gm-overlay-card">
               <span className="gm-overlay-kicker">Tạm dừng</span>
