@@ -1624,7 +1624,7 @@ export const PATTERNS = [
   [/^Xoá tài khoản học sinh "(.*)"\?$/, 'Delete the student account "$1"?'],
   [/^Xoá nhóm "(.*)"\? \(không ảnh hưởng đề đã giao trước đó\)$/, 'Delete the group "$1"? (Tests already assigned are not affected.)'],
   [/^Đã tải file\. (\d+) học sinh chưa có mật khẩu lưu sẵn .*$/,
-    'File downloaded. $1 students have no saved password (created before this feature or changed by the student), so their password cell is empty. Use the edit button to reset their passwords.'],
+    'File downloaded. $1 students have no saved password (changed by the student or created before this feature), so their password cell is empty. If a student forgets their password, press the key button (Reset password) on their row.'],
   [/^Sửa thông tin (.+)$/, 'Edit $1'],
   [/^Xoá học sinh (.+)$/, 'Delete student $1'],
   [/^Sửa nhóm (.+)$/, 'Edit group $1'],

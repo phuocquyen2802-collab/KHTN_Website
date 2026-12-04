@@ -236,8 +236,26 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 62: thể lệ 2 trò chỉ còn cách chơi (3 dòng), ô giới thiệu và ô thể lệ cao bằng nhau
 - [x] Bước 63: trò chơi chỉ hiện 1 khung mỗi lúc (không còn khung Tạm dừng nằm sau hộp "Kết thúc")
 - [x] Bước 64: hộp chúc mừng sau khi nộp bài chỉ hiện 1 lần (không bật lại liên tục)
+- [x] Bước 65: sửa lỗi "Không tạo được file Excel" khi tải danh sách học sinh có ô mật khẩu trống
 
 ## Lịch sử cập nhật
+
+### 2026-12-04 - Sửa lỗi không tải được file Excel danh sách học sinh (Bước 65)
+- Đã làm gì: nút "Tải Excel" ở trang Quản lý học sinh tải được file trở lại. Các ô chữ (lớp,
+  tài khoản, mật khẩu) ghi rõ kiểu chữ nên ô trống vẫn hợp lệ, mật khẩu toàn số vẫn giữ dạng
+  chữ. Câu nhắc sau khi tải chỉ đúng nút chìa khoá (Đặt lại mật khẩu) thay vì nút sửa.
+- Vì sao làm như vậy: Giáo viên bấm Tải Excel thì báo "Không tạo được file Excel". Nguyên nhân:
+  học sinh đã tự đổi mật khẩu thì không có mật khẩu lưu sẵn, ô mật khẩu trống nhưng vẫn gắn
+  định dạng chữ; thư viện `write-excel-file` không đoán được kiểu của ô trống nên báo lỗi và
+  dừng cả file (chỉ cần 1 học sinh đã tự đổi mật khẩu là lỗi).
+- Kiểm tra: trình duyệt tự động trên máy thử: trước khi sửa tái hiện đúng lỗi; sau khi sửa tải
+  được file 13 học sinh đều đã tự đổi mật khẩu (ô mật khẩu trống), và trường hợp lẫn có học sinh
+  mật khẩu `12345678` (ô lưu dạng chữ); không lỗi console.
+- File nào bị ảnh hưởng: `frontend/src/utils/studentAccountsExport.js`,
+  `frontend/src/pages/TeacherDashboard.jsx`, `frontend/src/i18n/uiEnglish.js`,
+  `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-04 - Hộp chúc mừng sau khi nộp bài chỉ hiện 1 lần (Bước 64)
 - Đã làm gì: trang kết quả bài làm chỉ quyết định chúc mừng đúng 1 lần ngay sau khi nộp

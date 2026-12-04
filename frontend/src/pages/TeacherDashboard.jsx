@@ -300,7 +300,7 @@ export default function TeacherDashboard() {
       if (missing > 0) {
         setExportNotice({
           type: 'warning',
-          text: `Đã tải file. ${missing} học sinh chưa có mật khẩu lưu sẵn (tạo trước khi có tính năng này hoặc đã tự đổi) nên ô mật khẩu để trống. Bấm nút sửa để đặt lại mật khẩu cho các em.`,
+          text: `Đã tải file. ${missing} học sinh chưa có mật khẩu lưu sẵn (đã tự đổi mật khẩu hoặc tạo trước khi có tính năng này) nên ô mật khẩu để trống. Em nào quên mật khẩu thì bấm nút chìa khoá (Đặt lại mật khẩu) ở dòng của em đó.`,
         });
       }
     } catch (err) {

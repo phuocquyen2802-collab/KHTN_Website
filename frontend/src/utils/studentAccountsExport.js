@@ -36,13 +36,16 @@ export async function exportAccountsToXlsx(accounts, className = '') {
     value,
     fontWeight: 'bold',
   }));
+  // Định dạng chữ ('@') để Excel không biến mật khẩu toàn số thành số. Phải ghi rõ
+  // type: String: ô trống (vd. học sinh đã tự đổi mật khẩu nên không có mật khẩu lưu
+  // sẵn) không tự nhận ra kiểu, thư viện sẽ báo lỗi và không tạo được file.
+  const text = (value) => ({ value: value || '', type: String, format: '@' });
   const rows = accounts.map((a, idx) => [
     { value: idx + 1 },
-    { value: a.name || '' },
-    { value: a.className || '', format: '@' },
-    { value: a.email || '', format: '@' },
-    // Định dạng chữ ('@') để Excel không biến mật khẩu toàn số thành số.
-    { value: a.password || '', format: '@' },
+    { value: a.name || '', type: String },
+    text(a.className),
+    text(a.email),
+    text(a.password),
   ]);
 
   const date = new Date().toISOString().slice(0, 10);
