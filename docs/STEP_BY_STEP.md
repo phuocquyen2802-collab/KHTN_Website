@@ -235,8 +235,22 @@ ngay bằng tài khoản mẫu trong README.md.
   và trang kết quả 2 trò chơi)
 - [x] Bước 62: thể lệ 2 trò chỉ còn cách chơi (3 dòng), ô giới thiệu và ô thể lệ cao bằng nhau
 - [x] Bước 63: trò chơi chỉ hiện 1 khung mỗi lúc (không còn khung Tạm dừng nằm sau hộp "Kết thúc")
+- [x] Bước 64: hộp chúc mừng sau khi nộp bài chỉ hiện 1 lần (không bật lại liên tục)
 
 ## Lịch sử cập nhật
+
+### 2026-12-04 - Hộp chúc mừng sau khi nộp bài chỉ hiện 1 lần (Bước 64)
+- Đã làm gì: trang kết quả bài làm chỉ quyết định chúc mừng đúng 1 lần ngay sau khi nộp
+  (cờ `celebratedRef`); đóng hộp chúc mừng rồi thì không hiện lại nữa.
+- Vì sao làm như vậy: Học sinh làm bài đạt từ 8 điểm, bấm xem kết quả thì hộp "Làm bài rất
+  tốt!" bật lên liên tục. Nguyên nhân: trong lúc AI đang soạn lộ trình, trang tự tải lại bài
+  làm mỗi 4 giây; mỗi lần tải lại, đoạn code chúc mừng chạy lại và mở hộp lần nữa.
+- Kiểm tra: trình duyệt tự động trên máy thử: học sinh làm đề 5 câu, nộp bài đạt 10 điểm →
+  hộp chúc mừng hiện; bấm đóng, giả lập AI đang soạn lộ trình để trang tự tải lại 3 lần →
+  không hiện lại (bản cũ cùng kịch bản thì hiện lại); không lỗi console.
+- File nào bị ảnh hưởng: `frontend/src/pages/ResultPage.jsx`, `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-03 - Không hiện chồng 2 khung khi bấm Kết thúc (Bước 63)
 - Đã làm gì: trong Đào vàng tri thức và Đường đua Khoa học, bấm "Kết thúc" thì trò chơi vẫn

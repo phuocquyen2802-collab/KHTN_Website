@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import Celebration from '../components/Celebration';
@@ -31,6 +31,9 @@ export default function ResultPage() {
   // Chỉ chúc mừng ngay sau khi nộp (ExamPage gửi kèm justSubmitted), xem lại sau thì không.
   const [justSubmitted] = useState(() => Boolean(location.state?.justSubmitted));
   const [celebrate, setCelebrate] = useState(false);
+  // Chỉ chúc mừng 1 lần: trang tự tải lại bài làm mỗi 4 giây khi AI đang soạn
+  // lộ trình, không có cờ này thì hộp chúc mừng hiện lại sau mỗi lần tải.
+  const celebratedRef = useRef(false);
   // Câu sai đang mở bảng "Giải cùng AI": { answer, label }
   const [explain, setExplain] = useState(null);
 
@@ -42,7 +45,9 @@ export default function ResultPage() {
   }, []);
 
   useEffect(() => {
-    if (justSubmitted && submission && Number(submission.score) >= EXCELLENT_SCORE && submission.submitReason !== 'violations') {
+    if (celebratedRef.current || !justSubmitted || !submission) return;
+    celebratedRef.current = true;
+    if (Number(submission.score) >= EXCELLENT_SCORE && submission.submitReason !== 'violations') {
       setCelebrate(true);
     }
   }, [justSubmitted, submission]);
