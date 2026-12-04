@@ -237,8 +237,23 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 63: trò chơi chỉ hiện 1 khung mỗi lúc (không còn khung Tạm dừng nằm sau hộp "Kết thúc")
 - [x] Bước 64: hộp chúc mừng sau khi nộp bài chỉ hiện 1 lần (không bật lại liên tục)
 - [x] Bước 65: sửa lỗi "Không tạo được file Excel" khi tải danh sách học sinh có ô mật khẩu trống
+- [x] Bước 66: trang Trợ lý AI - Chatbot lấp đầy màn hình (rộng hết, cao tới sát đáy)
 
 ## Lịch sử cập nhật
+
+### 2026-12-04 - Trang Trợ lý AI lấp đầy màn hình (Bước 66)
+- Đã làm gì: khung chat ở trang Trợ lý AI (cả học sinh và giáo viên) rộng hết vùng nội dung
+  (bỏ giới hạn 1200px) và cao tới sát đáy màn hình (bỏ khoảng trống ~140px bên dưới). Ô nhập
+  chừa chỗ bên phải để nút tin nhắn nổi ở góc không che nút Gửi; trên điện thoại nút Gửi chỉ
+  còn biểu tượng để ô nhập đủ rộng.
+- Vì sao làm như vậy: Người dùng thấy màn hình chatbot bị thu hẹp quá nhỏ, phía dưới bỏ trống.
+- Kiểm tra: trình duyệt tự động trên máy thử ở 1920×913, 1366×768, 820×1180, 390×844, tài
+  khoản học sinh và giáo viên: khung chat cách mép dưới 14-20px, không có thanh cuộn thừa,
+  nút tin nhắn nổi không đè nút Gửi, mở Lịch sử vẫn hiển thị đúng; `vite build` chạy được.
+- File nào bị ảnh hưởng: `frontend/src/pages/AiAssistantPage.jsx`, `frontend/src/index.css`,
+  `docs/STEP_BY_STEP.md`.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-04 - Sửa lỗi không tải được file Excel danh sách học sinh (Bước 65)
 - Đã làm gì: nút "Tải Excel" ở trang Quản lý học sinh tải được file trở lại. Các ô chữ (lớp,

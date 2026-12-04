@@ -263,7 +263,8 @@ export default function AiAssistantPage() {
   const isTeacher = user?.role === 'teacher';
 
   return (
-    <div className="container" style={{ maxWidth: 1200, display: 'flex', flexDirection: 'column', height: 'calc(100vh - 40px)' }}>
+    // Khung chat lấp đầy vùng nội dung (rộng hết, cao tới sát đáy màn hình) - xem .ai-page trong index.css
+    <div className="container ai-page">
       {/* Header */}
       <div className="page-header" style={{ marginBottom: 12, flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -650,8 +651,8 @@ export default function AiAssistantPage() {
 
         {/* Input Bar Area */}
         <div
+          className="ai-input-bar"
           style={{
-            padding: '12px 16px',
             background: 'var(--surface)',
             borderTop: '1px solid var(--bg-subtle)',
             display: 'flex',
@@ -697,6 +698,7 @@ export default function AiAssistantPage() {
           </div>
 
           <button
+            className="ai-send-btn"
             onClick={() => handleSend()}
             disabled={!inputText.trim() || loading}
             style={{
@@ -718,7 +720,7 @@ export default function AiAssistantPage() {
             }}
           >
             <UiIcon name="send" size={16} />
-            <span>Gửi</span>
+            <span className="ai-send-label">Gửi</span>
           </button>
         </div>
         </div>

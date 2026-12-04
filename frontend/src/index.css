@@ -4585,6 +4585,59 @@ tr.exam-subrow > td {
 /* ==========================================================================
    AI ASSISTANT CHAT STYLES
    ========================================================================== */
+/* Trang Trợ lý AI: khung chat lấp đầy vùng nội dung - rộng hết bề ngang, cao tới
+   sát đáy màn hình (không giới hạn 1160px, không chừa 96px trống ở cuối trang). */
+.container.ai-page {
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 28px 20px;
+}
+
+.ai-page > .card {
+  margin-bottom: 0;
+}
+
+/* Nút tin nhắn nổi (54px, cách góc phải dưới 20px) nằm đè lên góc khung chat:
+   chừa bên phải ô nhập để nút đó không che nút Gửi. */
+.ai-input-bar {
+  padding: 12px 76px 12px 16px;
+}
+
+@media (max-width: 900px) {
+  /* Trừ thanh trên cùng (60px) của giao diện điện thoại / máy tính bảng */
+  .container.ai-page {
+    height: calc(100vh - 60px);
+    height: calc(100dvh - 60px - env(safe-area-inset-top));
+    padding: 12px 12px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Điện thoại: nút Gửi chỉ còn biểu tượng để ô nhập đủ rộng (chữ "Gửi" vẫn đọc được
+     bằng trình đọc màn hình) */
+  .ai-input-bar {
+    padding-right: 74px;
+  }
+
+  .ai-send-btn {
+    width: 48px;
+    padding: 0 !important;
+    justify-content: center;
+  }
+
+  .ai-send-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
 .ai-chat-content {
   font-size: 14.5px;
   line-height: 1.65;
