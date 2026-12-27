@@ -7,9 +7,11 @@ import AnswerKeyPanel from '../components/AnswerKeyPanel';
 import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
 import { BuddyGreeting } from '../components/Buddy';
 import { useAuth } from '../context/AuthContext';
+import useStudentAi from '../hooks/useStudentAi';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
+  const aiEnabled = useStudentAi();
   const [exams, setExams] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [roadmaps, setRoadmaps] = useState([]);
@@ -61,7 +63,11 @@ export default function StudentDashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Luyện đề</h1>
-          <p className="page-subtitle">Làm các đề giáo viên giao, xem kết quả và lộ trình ôn tập của bạn.</p>
+          <p className="page-subtitle">
+            {aiEnabled
+              ? 'Làm các đề giáo viên giao, xem kết quả và lộ trình ôn tập của bạn.'
+              : 'Làm các đề giáo viên giao và xem kết quả của bạn.'}
+          </p>
         </div>
       </div>
 
@@ -98,6 +104,7 @@ export default function StudentDashboard() {
           </div>
           <div className="metric-icon-box amber"><UiIcon name="clock" size={20} /></div>
         </div>
+        {aiEnabled && (
         <div className="metric-card">
           <div className="metric-info">
             <span className="metric-title">Lộ trình ôn tập</span>
@@ -106,6 +113,7 @@ export default function StudentDashboard() {
           </div>
           <div className="metric-icon-box purple"><UiIcon name="route" size={20} /></div>
         </div>
+        )}
       </div>
 
       {/* Nhóm học sinh mà mình là thành viên */}

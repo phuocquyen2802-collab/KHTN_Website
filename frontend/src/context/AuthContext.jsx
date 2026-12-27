@@ -39,6 +39,7 @@ export function AuthProvider({ children }) {
       .then(({ data }) => updateUser({
         mustChangePassword: Boolean(data.mustChangePassword),
         isAdmin: Boolean(data.isAdmin),
+        studentAiEnabled: data.studentAiEnabled !== false,
         name: data.name,
         email: data.email,
       }))

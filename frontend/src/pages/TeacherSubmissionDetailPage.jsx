@@ -8,6 +8,7 @@ import QuestionDiagram from '../components/QuestionDiagram';
 import { toast } from '../components/Notify';
 import { formatDuration, AUTO_SUBMIT_TEXT } from '../utils/examTime';
 import LevelBadge, { LevelResults } from '../components/LevelBadge';
+import useStudentAi from '../hooks/useStudentAi';
 
 const ACTIVE_JOB = ['queued', 'running'];
 const isJobActive = (job) => Boolean(job && ACTIVE_JOB.includes(job.status));
@@ -26,6 +27,7 @@ function simulatedProgress(job, now) {
 
 export default function TeacherSubmissionDetailPage() {
   const { examId, submissionId } = useParams();
+  const aiEnabled = useStudentAi();
   const [submission, setSubmission] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -457,6 +459,14 @@ export default function TeacherSubmissionDetailPage() {
           )}
         </div>
 
+        {!aiEnabled && (
+          <div className="notice is-warning" style={{ marginBottom: 14 }}>
+            <UiIcon name="alert" size={18} />
+            <div className="notice-body">
+              Bạn đang tắt AI cho học sinh trong Cài đặt: AI không tự phân tích bài mới và học sinh chưa xem được lộ trình cho tới khi bật lại.
+            </div>
+          </div>
+        )}
         {generateError && (
           <div className="notice is-danger" style={{ marginBottom: 14 }}>
             <UiIcon name="alert" size={18} />

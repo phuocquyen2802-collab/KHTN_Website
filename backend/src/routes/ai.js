@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../middleware/auth');
 const dataAccess = require('../models/dataAccess');
+const { STUDENT_AI_OFF, studentAiEnabled } = require('../utils/studentAi');
 const { chatWithGemini, streamChatWithGemini, streamExplainQuestion } = require('../services/geminiService');
 
 function chatContext(req) {
@@ -93,6 +94,10 @@ function findWrongQuestion(req, res) {
   const { submissionId, questionId, messages = [] } = req.body || {};
   if (req.user.role !== 'student') {
     res.status(403).json({ message: 'Chỉ học sinh mới dùng được tính năng này' });
+    return null;
+  }
+  if (!studentAiEnabled(req.user.id)) {
+    res.status(403).json(STUDENT_AI_OFF);
     return null;
   }
   if (!Array.isArray(messages)) {

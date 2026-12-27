@@ -238,8 +238,32 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 64: hộp chúc mừng sau khi nộp bài chỉ hiện 1 lần (không bật lại liên tục)
 - [x] Bước 65: sửa lỗi "Không tạo được file Excel" khi tải danh sách học sinh có ô mật khẩu trống
 - [x] Bước 66: trang Trợ lý AI - Chatbot lấp đầy màn hình (rộng hết, cao tới sát đáy)
+- [x] Bước 67: giáo viên bật / tắt AI cho học sinh lớp mình trong Cài đặt (trừ chatbot)
 
 ## Lịch sử cập nhật
+
+### 2026-12-27 - Công tắc bật / tắt AI cho học sinh (Bước 67)
+- Đã làm gì: trang Cài đặt của giáo viên có thẻ "AI dành cho học sinh" với 1 công tắc, bấm là
+  lưu ngay. Tắt thì học sinh lớp đó: không có nút "Giải cùng AI"; nộp bài AI không tự soạn / gửi
+  lộ trình và bài luyện thêm; mục Lộ trình ôn tập và các khung lộ trình bị ẩn. Lộ trình cũ giữ
+  nguyên, bật lại là hiện. Trợ lý AI - Chatbot không bị ảnh hưởng.
+- Chi tiết: lưu ở tài khoản giáo viên (`studentAiEnabled`, chưa có = bật), mỗi giáo viên một công
+  tắc riêng. Máy chủ chặn thật (403 `STUDENT_AI_OFF`), không chỉ ẩn nút. Bài đang xếp hàng thì bỏ,
+  không gọi Gemini; bài AI đang soạn dở thì chuyển sang chờ giáo viên duyệt. Trang học sinh đang mở
+  tự ẩn / hiện trong khoảng 15 giây (đi kèm tín hiệu online). Đề luyện tập AI đã giao trước đó vẫn
+  còn. Giáo viên vẫn tự bấm AI phân tích được, trang duyệt và form tạo đề có dòng nhắc đang tắt.
+- Vì sao làm như vậy: Giáo viên muốn chủ động cho hay không cho học sinh dùng AI.
+- Kiểm tra: 23 kiểm tra API (Gemini giả lập) và trình duyệt tự động với 2 tài khoản mở cùng lúc;
+  tiếng Anh, giao diện tối, điện thoại; không lỗi console; `vite build` chạy được.
+- File nào bị ảnh hưởng: mới `backend/src/utils/studentAi.js`,
+  `backend/src/controllers/studentAiController.js`, `frontend/src/components/StudentAiCard.jsx`,
+  `frontend/src/hooks/useStudentAi.js`; sửa `roadmapJobService.js`, `routes/ai.js`,
+  `routes/teacherRoutes.js`, `routes/meRoutes.js`, `authController.js`, `chatController.js`,
+  `generatedExerciseController.js`, các trang học sinh, `Sidebar.jsx`, `ChatWidget.jsx`,
+  `SettingsPage.jsx`, `AiRoadmapSettings.jsx`, `TeacherSubmissionDetailPage.jsx`, `uiEnglish.js`,
+  `index.css`, trang hướng dẫn sử dụng.
+- Việc cần làm tiếp theo: cập nhật server
+  (`cd ~/scienceiq && git pull && docker compose up -d --build`).
 
 ### 2026-12-04 - Trang Trợ lý AI lấp đầy màn hình (Bước 66)
 - Đã làm gì: khung chat ở trang Trợ lý AI (cả học sinh và giáo viên) rộng hết vùng nội dung

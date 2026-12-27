@@ -6,6 +6,7 @@ const { EMAIL_RE } = require('./passwordResetController');
 const { MIN_PASSWORD_LENGTH, mustChangePassword } = require('../utils/passwordPolicy');
 const { findUserByAccount } = require('../utils/accountName');
 const { checkTeacherAdmin } = require('../utils/teacherAdmin');
+const { studentAiFlagOf } = require('../utils/studentAi');
 
 const SALT_ROUNDS = 10;
 
@@ -78,6 +79,8 @@ async function login(req, res) {
       mustChangePassword: mustChangePassword(user),
       // Giáo viên quản trị: thấy mục "Tài khoản giáo viên" (utils/teacherAdmin.js).
       isAdmin: checkTeacherAdmin(user),
+      // Công tắc "Cho học sinh dùng AI" (utils/studentAi.js).
+      studentAiEnabled: studentAiFlagOf(user),
     },
   });
 }

@@ -1,4 +1,5 @@
 import UiIcon from './UiIcon';
+import useStudentAi from '../hooks/useStudentAi';
 
 // Cài đặt "Lộ trình ôn tập AI" của 1 đề thi (dùng ở form tạo đề và sửa đề):
 // - Tích "AI tự gửi lộ trình" (mặc định): học sinh nộp bài có câu sai là AI
@@ -9,12 +10,17 @@ import UiIcon from './UiIcon';
 export default function AiRoadmapSettings({ value, onChange, idPrefix = 'ai-roadmap' }) {
   const auto = value.aiRoadmapMode !== 'review';
   const withExercises = value.aiRoadmapExercises !== false;
+  const aiEnabled = useStudentAi();
 
   return (
     <fieldset className="ai-roadmap-settings">
       <legend>
         <UiIcon name="sparkles" size={15} className="ai-mark" /> Lộ trình ôn tập AI
       </legend>
+
+      {!aiEnabled && (
+        <p className="field-hint">Bạn đang tắt AI cho học sinh trong Cài đặt nên AI sẽ không tự gửi lộ trình cho tới khi bật lại.</p>
+      )}
 
       <label className={`check-row${auto ? ' is-checked' : ''}`} htmlFor={`${idPrefix}-auto`}>
         <input

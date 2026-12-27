@@ -5,9 +5,11 @@ import WeakTopicsChart from '../components/WeakTopicsChart';
 import RoadmapSteps, { RoadmapSummary } from '../components/RoadmapSteps';
 import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
 import { RoadmapSentPill, RoadmapGeneratingState } from '../components/RoadmapStatus';
+import useStudentAi from '../hooks/useStudentAi';
 
 export default function StudentHistoryDetailPage() {
   const { submissionId } = useParams();
+  const aiEnabled = useStudentAi();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -17,7 +19,8 @@ export default function StudentHistoryDetailPage() {
       .get(`/student/submissions/${submissionId}`)
       .then((res) => setData(res.data))
       .finally(() => setLoading(false));
-  }, [submissionId]);
+    // aiEnabled: giáo viên vừa bật lại AI thì tải lại để thấy lộ trình.
+  }, [submissionId, aiEnabled]);
 
   // AI đang soạn lộ trình cho lần làm này: hỏi lại tới khi có kết quả.
   const aiWorking = data?.roadmapStatus === 'generating';
@@ -154,6 +157,7 @@ export default function StudentHistoryDetailPage() {
       </div>
 
       {/* Lộ trình ôn tập cho lần làm này */}
+      {aiEnabled && (
       <div className="card">
         <div className="card-header">
           <div className="card-title-group">
@@ -205,6 +209,7 @@ export default function StudentHistoryDetailPage() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

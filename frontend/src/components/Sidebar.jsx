@@ -172,7 +172,7 @@ const STUDENT_MENU = [
   { to: '/announcements', icon: 'announcements', label: 'Thông tin chung' },
   { to: '/student', icon: 'practice', label: 'Luyện đề', end: true },
   { to: '/student/weak-topics', icon: 'results', label: 'Kết quả của tôi' },
-  { to: '/student/roadmaps', icon: 'roadmap', label: 'Lộ trình ôn tập' },
+  { to: '/student/roadmaps', icon: 'roadmap', label: 'Lộ trình ôn tập', needsAi: true },
   { to: '/student/games', icon: 'game', label: 'Trò chơi' },
   { to: '/student/leaderboard', icon: 'trophy', label: 'Bảng xếp hạng' },
   { to: '/student/ai-assistant', icon: 'ai', label: 'Trợ lý AI - Chatbot' },
@@ -211,7 +211,10 @@ export default function Sidebar() {
   const closeMenu = () => setMenuOpen(false);
 
   const isTeacher = user.role === 'teacher';
-  const menu = (isTeacher ? TEACHER_MENU : STUDENT_MENU).filter((item) => !item.adminOnly || user.isAdmin);
+  const menu = (isTeacher ? TEACHER_MENU : STUDENT_MENU)
+    .filter((item) => !item.adminOnly || user.isAdmin)
+    // Giáo viên tắt AI cho học sinh (trang Cài đặt): ẩn mục Lộ trình ôn tập, giữ chatbot.
+    .filter((item) => !item.needsAi || user.studentAiEnabled !== false);
 
   async function handleLogout() {
     await logout();

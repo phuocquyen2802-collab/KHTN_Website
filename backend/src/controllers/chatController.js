@@ -4,6 +4,7 @@ const multer = require('multer');
 const { v4: uuidv4 } = require('uuid');
 const dataAccess = require('../models/dataAccess');
 const { teacherIdOfStudent } = require('../utils/teacherScope');
+const { studentAiFlagOf } = require('../utils/studentAi');
 
 // Chỉ nhắn tin giữa giáo viên và học sinh của chính giáo viên đó.
 function canChat(user, partner) {
@@ -60,7 +61,9 @@ function heartbeat(req, res) {
     dataAccess.updateById('users', userId, { lastActiveAt: now });
   }
 
-  return res.json({ ok: true, lastActiveAt: now });
+  // Kèm công tắc AI để trang học sinh đang mở tự ẩn / hiện các mục AI khi giáo
+  // viên vừa bật / tắt, không cần tải lại trang.
+  return res.json({ ok: true, lastActiveAt: now, studentAiEnabled: user ? studentAiFlagOf(user) : true });
 }
 
 // Đặt trạng thái ngoại tuyến ngay lập tức khi đăng xuất

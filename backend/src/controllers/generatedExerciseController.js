@@ -1,6 +1,7 @@
 const dataAccess = require('../models/dataAccess');
 const weaknessAnalysisService = require('../services/weaknessAnalysisService');
 const roadmapJobService = require('../services/roadmapJobService');
+const { studentAiEnabled } = require('../utils/studentAi');
 const { ownStudentIds, findOwnStudent } = require('../utils/teacherScope');
 
 const NOT_FOUND = { message: 'Không tìm thấy đề xuất' };
@@ -171,6 +172,7 @@ function updateGeneratedExercise(req, res) {
 
 // [Học sinh] Xem các roadmap đã được giáo viên duyệt cho chính mình
 function getMyApprovedRoadmaps(req, res) {
+  if (!studentAiEnabled(req.user.id)) return res.json([]); // giáo viên đang tắt AI
   const records = dataAccess
     .findMany('generated_exercises', { studentId: req.user.id, status: 'approved' })
     .map(({ exercises, ...rest }) => {

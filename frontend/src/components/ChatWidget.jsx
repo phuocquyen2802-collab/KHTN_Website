@@ -78,7 +78,7 @@ function getFileMeta(fileName) {
 }
 
 export default function ChatWidget() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const [isPanelExpanded, setIsPanelExpanded] = useState(false);
   const [contacts, setContacts] = useState([]);
@@ -111,7 +111,13 @@ export default function ChatWidget() {
     if (!user) return;
 
     function sendHeartbeat() {
-      api.post('/chat/heartbeat').catch(() => {});
+      api.post('/chat/heartbeat').then(({ data }) => {
+        // Giáo viên vừa bật / tắt AI cho học sinh: ẩn / hiện ngay các mục AI.
+        const aiEnabled = data?.studentAiEnabled !== false;
+        if (user.role === 'student' && aiEnabled !== (user.studentAiEnabled !== false)) {
+          updateUser({ studentAiEnabled: aiEnabled });
+        }
+      }).catch(() => {});
     }
 
     sendHeartbeat();
@@ -130,7 +136,7 @@ export default function ChatWidget() {
       document.removeEventListener('visibilitychange', onFocus);
       window.removeEventListener('click', sendHeartbeat);
     };
-  }, [user]);
+  }, [user, updateUser]);
 
   // 2. Fetch danh sách liên hệ & trạng thái online mỗi 2.5s
   async function loadContacts() {

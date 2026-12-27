@@ -6,8 +6,10 @@ import RoadmapSteps, { RoadmapSummary } from '../components/RoadmapSteps';
 import UiIcon from '../components/UiIcon';
 import { RoadmapSentPill } from '../components/RoadmapStatus';
 import { EmptyBuddy } from '../components/Buddy';
+import useStudentAi from '../hooks/useStudentAi';
 
 export default function StudentRoadmapsPage() {
+  const aiEnabled = useStudentAi();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -134,13 +136,17 @@ export default function StudentRoadmapsPage() {
         </div>
       </div>
 
-      {submissionsWithRoadmap.length === 0 ? (
+      {!aiEnabled || submissionsWithRoadmap.length === 0 ? (
         <div className="card">
           <div className="empty-state">
             <EmptyBuddy />
-            <div className="empty-state-title">Chưa có lộ trình ôn tập nào</div>
+            <div className="empty-state-title">
+              {aiEnabled ? 'Chưa có lộ trình ôn tập nào' : 'Giáo viên đang tắt lộ trình ôn tập AI'}
+            </div>
             <p className="empty-state-desc">
-              Sau khi bạn nộp bài có câu sai, lộ trình ôn tập AI soạn riêng cho bạn sẽ hiện ở đây.
+              {aiEnabled
+                ? 'Sau khi bạn nộp bài có câu sai, lộ trình ôn tập AI soạn riêng cho bạn sẽ hiện ở đây.'
+                : 'Bạn vẫn xem được kết quả bài làm và hỏi Trợ lý AI - Chatbot. Lộ trình cũ sẽ hiện lại khi giáo viên bật AI.'}
             </p>
           </div>
         </div>

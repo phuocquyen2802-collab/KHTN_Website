@@ -23,6 +23,7 @@ const { teacherLeaderboard } = require('../controllers/goldMineController');
 const teacherAccounts = require('../controllers/teacherAccountController');
 const teacherGameHistory = require('../controllers/teacherGameHistoryController');
 const { teacherLeaderboard: combinedLeaderboard } = require('../controllers/raceController');
+const { updateStudentAi } = require('../controllers/studentAiController');
 
 const router = express.Router();
 
@@ -70,6 +71,9 @@ router.get('/leaderboard', combinedLeaderboard);
 // Lịch sử trò chơi của học sinh lớp mình: xem, xoá theo học sinh hoặc tất cả
 router.get('/game-history', teacherGameHistory.summary);
 router.post('/game-history/delete', teacherGameHistory.removeHistory);
+
+// Cài đặt: bật / tắt AI cho học sinh lớp mình (trừ chatbot)
+router.put('/student-ai', updateStudentAi);
 
 // Tài khoản giáo viên - chỉ giáo viên quản trị (tài khoản chính)
 router.get('/accounts', requireTeacherAdmin, teacherAccounts.listTeachers);

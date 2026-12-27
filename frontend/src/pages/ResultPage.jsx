@@ -8,6 +8,7 @@ import QuestionDiagram from '../components/QuestionDiagram';
 import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
 import { formatDuration, AUTO_SUBMIT_TEXT } from '../utils/examTime';
 import AiExplainPanel from '../components/AiExplainPanel';
+import useStudentAi from '../hooks/useStudentAi';
 import LevelBadge, { LevelResults } from '../components/LevelBadge';
 
 // Từ mức điểm này trở lên (thang 10) là làm bài xuất sắc: hiện cúp vàng,
@@ -25,6 +26,7 @@ export default function ResultPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const aiEnabled = useStudentAi();
   const [submission, setSubmission] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all' | 'wrong'
@@ -163,7 +165,7 @@ export default function ResultPage() {
           </div>
         )}
 
-        {submission.roadmapStatus === 'generating' && (
+        {aiEnabled && submission.roadmapStatus === 'generating' && (
           <div className="notice is-info" role="status">
             <span className="spinner" style={{ width: 18, height: 18, flexShrink: 0 }} aria-hidden="true" />
             <div className="notice-body">
@@ -177,7 +179,7 @@ export default function ResultPage() {
             </div>
           </div>
         )}
-        {submission.roadmapStatus === 'approved' && submission.roadmap?.autoApproved && (
+        {aiEnabled && submission.roadmapStatus === 'approved' && submission.roadmap?.autoApproved && (
           <div className="notice is-success" role="status">
             <UiIcon name="sparkles" size={18} />
             <div className="notice-body">
@@ -198,7 +200,7 @@ export default function ResultPage() {
           <span className={`score-pill is-${level}`}>{levelText}</span>
           <div className="result-verdict-actions">
             <Link to={`/student/history/${submission.id}`} className="btn sm secondary">
-              <UiIcon name="route" size={15} /> Phân tích và lộ trình
+              <UiIcon name={aiEnabled ? 'route' : 'chart'} size={15} /> {aiEnabled ? 'Phân tích và lộ trình' : 'Phân tích bài làm'}
             </Link>
             <Link to={`/student/exams/${submission.examId}`} className="btn sm secondary">
               <UiIcon name="refresh" size={15} /> Làm lại đề này
@@ -317,7 +319,7 @@ export default function ResultPage() {
                       </div>
                     )}
 
-                    {!a.isCorrect && (
+                    {!a.isCorrect && aiEnabled && (
                       <div className="ai-explain-cta">
                         <button
                           type="button"
@@ -337,7 +339,7 @@ export default function ResultPage() {
         </div>
       </div>
 
-      {explain && (
+      {explain && aiEnabled && (
         <AiExplainPanel
           key={explain.answer.questionId}
           submissionId={submission.id}

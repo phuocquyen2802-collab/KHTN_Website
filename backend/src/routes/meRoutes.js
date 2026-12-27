@@ -6,6 +6,7 @@ const { recoveryAddressOf } = require('../controllers/passwordResetController');
 const dataAccess = require('../models/dataAccess');
 const { mustChangePassword } = require('../utils/passwordPolicy');
 const { checkTeacherAdmin } = require('../utils/teacherAdmin');
+const { studentAiFlagOf } = require('../utils/studentAi');
 
 const router = express.Router();
 
@@ -26,6 +27,7 @@ router.get('/', verifyToken, (req, res) => {
     effectiveRecoveryEmail: recoveryAddressOf(user),
     mustChangePassword: mustChangePassword(user),
     isAdmin: checkTeacherAdmin(user),
+    studentAiEnabled: studentAiFlagOf(user),
   });
 });
 

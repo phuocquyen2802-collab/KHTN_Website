@@ -19,6 +19,7 @@ const dataAccess = require('../models/dataAccess');
 const weaknessAnalysisService = require('./weaknessAnalysisService');
 const geminiService = require('./geminiService');
 const { slugify } = require('../utils/slugify');
+const { studentAiEnabled } = require('../utils/studentAi');
 
 // Số bài được phân tích cùng lúc - tránh cả lớp nộp bài một lượt làm Gemini
 // từ chối vì quá giới hạn tần suất. Các bài còn lại xếp hàng chờ.
@@ -219,7 +220,8 @@ async function generateProposal(submissionId, mode) {
   };
   dataAccess.insert('generated_exercises', record);
 
-  if (mode === 'auto') {
+  // Giáo viên tắt AI đúng lúc AI đang soạn: không tự gửi, để chờ duyệt.
+  if (mode === 'auto' && studentAiEnabled(submission.studentId)) {
     const { generatedExercise } = approveProposal(record, {
       includeExercises: roadmapExercisesOf(currentExam),
       creatorId: currentExam.createdBy,
@@ -234,6 +236,11 @@ async function runJob(submissionId) {
   const submission = dataAccess.findById('submissions', submissionId);
   if (!submission || !submission.aiJob) return;
   const mode = submission.aiJob.mode === 'auto' ? 'auto' : 'manual';
+  // Giáo viên đã tắt AI trong lúc bài còn xếp hàng: bỏ job tự động, không gọi Gemini.
+  if (mode === 'auto' && !studentAiEnabled(submission.studentId)) {
+    dataAccess.updateById('submissions', submissionId, { aiJob: null });
+    return;
+  }
   const attempts = (submission.aiJob.attempts || 0) + 1;
   const startedMs = Date.now();
   const queuedSeconds = ((startedMs - new Date(submission.aiJob.requestedAt || startedMs).getTime()) / 1000).toFixed(1);
@@ -313,6 +320,7 @@ function enqueue(submissionId, mode, { priority = false } = {}) {
 function onSubmissionGraded(exam, submission) {
   if (!exam || !submission) return;
   if (roadmapModeOf(exam) !== 'auto') return;
+  if (!studentAiEnabled(submission.studentId)) return; // giáo viên đang tắt AI cho học sinh
   if (submission.correctCount >= submission.totalQuestions) return; // không có câu sai
   enqueue(submission.id, 'auto');
 }
@@ -330,8 +338,9 @@ function resumePending() {
 
 // Lộ trình hiển thị cho học sinh của 1 bài nộp: bản đã gửi (approved) nếu có,
 // trạng thái 'generating' khi AI đang soạn, 'pending_review' khi chờ giáo
-// viên duyệt, 'none' nếu chưa có gì.
+// viên duyệt, 'none' nếu chưa có gì, 'disabled' khi giáo viên đang tắt AI.
 function studentRoadmapView(submission, proposals) {
+  if (!studentAiEnabled(submission.studentId)) return { roadmap: null, roadmapStatus: 'disabled' };
   const candidates = (proposals || dataAccess.findMany('generated_exercises', { sourceSubmissionId: submission.id }))
     .filter((r) => r.sourceSubmissionId === submission.id)
     .sort((a, b) => {

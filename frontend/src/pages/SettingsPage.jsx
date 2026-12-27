@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import UiIcon from '../components/UiIcon';
+import StudentAiCard from '../components/StudentAiCard';
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState(null);
@@ -134,6 +135,8 @@ export default function SettingsPage() {
           </table>
         </div>
       </div>
+
+      {isTeacher && <StudentAiCard initialEnabled={profile.studentAiEnabled !== false} />}
 
       <div className="card">
         <div className="card-header">

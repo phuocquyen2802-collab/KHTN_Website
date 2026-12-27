@@ -8,8 +8,10 @@ import { renderMath } from '../utils/mathRender';
 import RoadmapSteps, { RoadmapSummary } from '../components/RoadmapSteps';
 import UiIcon from '../components/UiIcon';
 import { EmptyBuddy } from '../components/Buddy';
+import useStudentAi from '../hooks/useStudentAi';
 
 export default function StudentWeakTopicsPage() {
+  const aiEnabled = useStudentAi();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -142,7 +144,7 @@ export default function StudentWeakTopicsPage() {
         <span className="pick-item-title">{s.examTitle}</span>
         <span className="pick-item-meta">
           <span className="class-badge">Lần {s.attempt}</span>
-          {s.roadmapStatus === 'generating' ? (
+          {!aiEnabled || s.roadmapStatus === 'disabled' ? null : s.roadmapStatus === 'generating' ? (
             <span className="pick-item-flag" title="AI đang soạn lộ trình ôn tập cho lần làm này">
               AI đang soạn
             </span>
@@ -163,7 +165,11 @@ export default function StudentWeakTopicsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Kết quả của tôi</h1>
-          <p className="page-subtitle">Chuyên đề còn yếu, thống kê theo chuyên đề và lộ trình ôn tập của từng lần làm bài.</p>
+          <p className="page-subtitle">
+            {aiEnabled
+              ? 'Chuyên đề còn yếu, thống kê theo chuyên đề và lộ trình ôn tập của từng lần làm bài.'
+              : 'Chuyên đề còn yếu và thống kê theo chuyên đề của từng lần làm bài.'}
+          </p>
         </div>
       </div>
 
@@ -172,7 +178,11 @@ export default function StudentWeakTopicsPage() {
           <div className="empty-state">
             <EmptyBuddy />
             <div className="empty-state-title">Bạn chưa nộp bài nào</div>
-            <p className="empty-state-desc">Làm một đề trong mục Luyện đề để xem kết quả và lộ trình ôn tập ở đây.</p>
+            <p className="empty-state-desc">
+              {aiEnabled
+                ? 'Làm một đề trong mục Luyện đề để xem kết quả và lộ trình ôn tập ở đây.'
+                : 'Làm một đề trong mục Luyện đề để xem kết quả ở đây.'}
+            </p>
             <Link to="/student" className="btn sm">Đến Luyện đề</Link>
           </div>
         </div>
@@ -269,6 +279,7 @@ export default function StudentWeakTopicsPage() {
             </div>
 
             {/* Lộ trình ôn tập AI */}
+            {aiEnabled && (
             <div className="card">
               <div className="card-header">
                 <div className="card-title-group">
@@ -362,6 +373,7 @@ export default function StudentWeakTopicsPage() {
                 </div>
               )}
             </div>
+            )}
           </div>
         </div>
       )}
