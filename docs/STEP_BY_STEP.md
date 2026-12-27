@@ -240,8 +240,25 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 66: trang Trợ lý AI - Chatbot lấp đầy màn hình (rộng hết, cao tới sát đáy)
 - [x] Bước 67: giáo viên bật / tắt AI cho học sinh lớp mình trong Cài đặt (trừ chatbot)
 - [x] Bước 68: đề 3 phần (nhiều lựa chọn, đúng/sai, trả lời ngắn) và chế độ Luyện đề / Ôn tập
+- [x] Bước 69: khung trả lời ngắn chia ô, chuyển mục khi đang tải đề không mất dữ liệu
 
 ## Lịch sử cập nhật
+
+### 2026-12-27 - Khung trả lời ngắn chia ô, giữ đề đang tải (Bước 69)
+- Đã làm gì: câu trả lời ngắn nhập vào khung 4 ô liền nhau, mỗi ô 1 ký tự, như dòng "Trả lời"
+  trong file mẫu (cả lúc học sinh làm bài và lúc giáo viên xem trước, sửa đáp án). Giáo viên đang
+  tải đề mà bấm sang mục khác trong menu: file vẫn được đọc tiếp, xong thì có thông báo, quay lại
+  form còn nguyên câu hỏi và phần đã điền. Áp dụng cho Tạo đề, Sửa đề và Ngân hàng đề.
+- Chi tiết: `AnswerBoxes.jsx` vẫn dùng 1 ô nhập thật nằm trong suốt trên các ô nên dán, gõ tiếng
+  Việt, bàn phím điện thoại chạy bình thường. Đáp án dài hơn 4 ký tự thì máy chủ báo số ô nhiều
+  hơn (`answerBoxes`), quá 12 ký tự thì dùng ô nhập thường. `uploadDrafts.js` giữ bản nháp ngoài
+  trang (trong bộ nhớ): đóng form, tạo đề xong hoặc đăng xuất thì xoá; tải lại trang (F5) thì
+  trình duyệt hỏi trước vì lúc đó bản nháp mất thật.
+- Vì sao làm như vậy: trước đây câu hỏi vừa đọc chỉ nằm trong trang đang mở, sang mục khác là
+  trang bị gỡ và phải tải lại từ đầu.
+- Kiểm tra: trình duyệt tự động 37 kiểm tra (chuyển mục khi đang tải / đã tải / đang tạo đề, đổi
+  tài khoản, gõ - xoá - dán trong ô, điện thoại), chạy lại các kiểm tra của Bước 68; `vite build`
+  chạy được.
 
 ### 2026-12-27 - Đề 3 phần và chế độ Luyện đề / Ôn tập (Bước 68)
 - Đã làm gì: tải file Word theo mẫu mới (Phần I nhiều lựa chọn, Phần II đúng/sai, Phần III trả

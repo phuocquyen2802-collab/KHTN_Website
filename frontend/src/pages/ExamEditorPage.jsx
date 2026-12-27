@@ -6,6 +6,7 @@ import { matchesSearch } from '../utils/searchText';
 import QuestionDiagram from '../components/QuestionDiagram';
 import AiRoadmapSettings from '../components/AiRoadmapSettings';
 import ExamModeSettings from '../components/ExamModeSettings';
+import AnswerBoxes from '../components/AnswerBoxes';
 import { PartHeading, ScorePill, Solution, TrueFalseChoice } from '../components/ExamQuestion';
 import { confirmDialog, toast } from '../components/Notify';
 import LevelBadge, { LevelSelect, LevelCounts } from '../components/LevelBadge';
@@ -24,6 +25,7 @@ import {
   extractFormulaSize,
   listFormulaImgTags,
 } from '../utils/formulaResize';
+import { afterDraftClosed, getDraft, isDraftOpen, startUpload, useDraftField } from '../utils/uploadDrafts';
 
 // Kiểm tra phương án có dài hoặc nhiều dòng để trình bày dọc A B C D thay vì hàng ngang
 function isLongOptionQuestion(options) {
@@ -45,6 +47,8 @@ function isLongOptionQuestion(options) {
 export default function ExamEditorPage() {
   const { examId } = useParams();
   const navigate = useNavigate();
+  // Câu hỏi đang nạp dở của từng đề: chuyển sang mục khác rồi quay lại vẫn còn.
+  const draftKey = `exam-import:${examId}`;
   const [exam, setExam] = useState(null);
   const [students, setStudents] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -53,17 +57,20 @@ export default function ExamEditorPage() {
   const [submissions, setSubmissions] = useState([]);
 
   // UI Modes
-  const [isEditMode, setIsEditMode] = useState(false); // false: Xem đề (Preview), true: Chế độ sửa
+  const [isEditMode, setIsEditMode] = useState(() => {
+    const draft = getDraft(draftKey);
+    return Boolean(draft.parsedQuestions?.length || draft.uploadingWord);
+  }); // false: Xem đề (Preview), true: Chế độ sửa
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showSubmissionsModal, setShowSubmissionsModal] = useState(false);
   const [showEditExamModal, setShowEditExamModal] = useState(false);
 
   // Form nhập từ file Word (.docx)
-  const [parsedQuestions, setParsedQuestions] = useState([]);
-  const [uploadingWord, setUploadingWord] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [importingWord, setImportingWord] = useState(false);
-  const [importMessage, setImportMessage] = useState('');
+  const [parsedQuestions, setParsedQuestions] = useDraftField(draftKey, 'parsedQuestions', []);
+  const [uploadingWord, setUploadingWord] = useDraftField(draftKey, 'uploadingWord', false);
+  const [uploadProgress, setUploadProgress] = useDraftField(draftKey, 'uploadProgress', 0);
+  const [importingWord, setImportingWord] = useDraftField(draftKey, 'importingWord', false);
+  const [importMessage, setImportMessage] = useDraftField(draftKey, 'importMessage', '');
 
   // Giao đề
   const [assignMessage, setAssignMessage] = useState('');
@@ -108,10 +115,17 @@ export default function ExamEditorPage() {
     api.get('/teacher/groups').then((res) => setGroups(res.data || [])).catch(() => setGroups([]));
   }, [examId]);
 
+  // Rời trang mà không còn câu nào chờ nạp thì bỏ dòng thông báo cũ.
+  useEffect(() => afterDraftClosed(draftKey, () => {
+    const draft = getDraft(draftKey);
+    if (!draft.parsedQuestions?.length && !draft.uploadingWord && !draft.importingWord) setImportMessage('');
+  }), [draftKey, setImportMessage]);
+
   // Tải file Word lên Server
   async function handleFileUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const isCurrent = startUpload(draftKey);
     setImportMessage('');
     setUploadingWord(true);
     setUploadProgress(0);
@@ -119,7 +133,7 @@ export default function ExamEditorPage() {
     let simulateInterval = null;
     function startSimulatedProgress() {
       simulateInterval = setInterval(() => {
-        setUploadProgress((prev) => {
+        if (isCurrent()) setUploadProgress((prev) => {
           if (prev >= 92) return prev;
           const step = prev < 60 ? 4 : prev < 80 ? 2 : 0.5;
           return Math.min(92, prev + step);
@@ -138,7 +152,7 @@ export default function ExamEditorPage() {
           // phút với file nhiều công thức - dài hơn giới hạn 90s mặc định.
           timeout: 300000,
           onUploadProgress: (evt) => {
-            if (!evt.total) return;
+            if (!evt.total || !isCurrent()) return;
             const uploadPercent = Math.round((evt.loaded / evt.total) * 30);
             setUploadProgress((prev) => Math.max(prev, uploadPercent));
             if (evt.loaded >= evt.total && !simulateInterval) {
@@ -150,19 +164,26 @@ export default function ExamEditorPage() {
         const serverQuestions = res.data.questions || [];
 
         const mapped = serverQuestions.map(draftFromImport);
+        if (!isCurrent()) return;
 
         setParsedQuestions(mapped);
         setImportMessage(`✓ Đã phân tích thành công ${mapped.length} câu hỏi từ file Word! Hãy kiểm tra chủ đề và đáp án bên dưới trước khi lưu.`);
         setUploadProgress(100);
+        if (!isDraftOpen(draftKey)) toast.success(`Đã đọc xong file “${file.name}”: ${mapped.length} câu hỏi. Mở lại đề đang sửa để nạp vào đề.`);
       } else {
         setImportMessage('⚠️ Vui lòng chọn file Word (.docx) để hệ thống nhận diện câu hỏi và công thức.');
       }
     } catch (err) {
-      setImportMessage(`⚠️ Lỗi khi đọc file Word: ` + (err.response?.data?.message || err.message));
+      if (!isCurrent()) return;
+      const message = err.response?.data?.message || err.message;
+      setImportMessage(`⚠️ Lỗi khi đọc file Word: ${message}`);
+      if (!isDraftOpen(draftKey)) toast.error(message);
     } finally {
       if (simulateInterval) clearInterval(simulateInterval);
-      setUploadingWord(false);
-      setTimeout(() => setUploadProgress(0), 600);
+      if (isCurrent()) {
+        setUploadingWord(false);
+        setTimeout(() => { if (isCurrent()) setUploadProgress(0); }, 600);
+      }
     }
   }
 
@@ -1014,15 +1035,7 @@ export default function ExamEditorPage() {
                             </select>
                           )}
                           {typeOf(q) === 'short' && (
-                            <input
-                              type="text"
-                              value={q.correctAnswer}
-                              onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}
-                              placeholder="Nhập đáp án"
-                              aria-label="Đáp án đúng"
-                              maxLength={60}
-                              style={{ padding: '2px 8px', fontSize: 12, fontWeight: 700, width: 100 }}
-                            />
+                            <AnswerBoxes small grow value={q.correctAnswer} onChange={(v) => updateParsedQuestionAnswer(idx, v)} label="Đáp án đúng" />
                           )}
                           {typeOf(q) === 'tf' && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>chọn ở từng ý</span>}
                         </div>

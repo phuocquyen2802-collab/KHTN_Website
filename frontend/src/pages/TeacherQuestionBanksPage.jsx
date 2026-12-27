@@ -5,6 +5,7 @@ import { confirmDialog, toast } from '../components/Notify';
 import { renderMath } from '../utils/mathRender';
 import LevelBadge, { LevelCounts } from '../components/LevelBadge';
 import { LEVELS, countLevels, hasLevels } from '../utils/questionLevel';
+import { isDraftOpen, startUpload, useDraftField } from '../utils/uploadDrafts';
 
 // Ngân hàng đề: giáo viên tải nhiều file Word, mỗi file đặt 1 tên chủ đề.
 // Câu hỏi trong đó dùng cho trò chơi "Đường đua Khoa học" và "Đào vàng tri thức"
@@ -23,6 +24,9 @@ function formatDate(iso) {
   }
 }
 
+// Danh sách file đang tải: chuyển sang mục khác rồi quay lại vẫn còn, tải tiếp.
+const DRAFT = 'question-banks';
+
 let uploadSeq = 0;
 
 // "NB 20 · TH 20 · VD 10 · VDC 10" để ghi vào dòng trạng thái tải lên.
@@ -36,8 +40,8 @@ export default function TeacherQuestionBanksPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const [uploads, setUploads] = useState([]); // { key, file, title, status: ready|uploading|done|error, message }
-  const [uploading, setUploading] = useState(false);
+  const [uploads, setUploads] = useDraftField(DRAFT, 'uploads', []); // { key, file, title, status: ready|uploading|done|error, message }
+  const [uploading, setUploading] = useDraftField(DRAFT, 'uploading', false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -46,9 +50,9 @@ export default function TeacherQuestionBanksPage() {
   const [preview, setPreview] = useState(null); // { bank, questions } | { loading: true }
   const [previewLevel, setPreviewLevel] = useState('all'); // lọc câu hỏi theo mức độ khi xem
   // Kết quả lượt tải gần nhất, hiện thành hộp thoại: { done: [...], failed: [...] }
-  const [summary, setSummary] = useState(null);
+  const [summary, setSummary] = useDraftField(DRAFT, 'summary', null);
   // Chủ đề vừa thêm được tô sáng vài giây trong danh sách.
-  const [newIds, setNewIds] = useState([]);
+  const [newIds, setNewIds] = useDraftField(DRAFT, 'newIds', []);
 
   useEffect(() => {
     if (!newIds.length) return undefined;
@@ -68,9 +72,11 @@ export default function TeacherQuestionBanksPage() {
     }
   }
 
+  // Lúc mở trang và mỗi khi tải file xong (kể cả khi vừa rời trang rồi quay lại).
   useEffect(() => {
-    loadBanks();
-  }, []);
+    if (!uploading || loading) loadBanks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploading]);
 
   function addFiles(fileList) {
     const files = Array.from(fileList || []).filter((f) => /\.docx$/i.test(f.name));
@@ -94,11 +100,13 @@ export default function TeacherQuestionBanksPage() {
       pending.filter((u) => !u.title.trim()).forEach((u) => updateUpload(u.key, { status: 'error', message: 'Nhập tên chủ đề' }));
       return;
     }
+    const isCurrent = startUpload(DRAFT);
     setUploading(true);
     const done = [];
     const failed = [];
     // Xử lý lần lượt từng file: bóc tách công thức tốn nhiều tài nguyên máy chủ.
     for (const item of pending) {
+      if (!isCurrent()) return; // đã đăng xuất
       updateUpload(item.key, { status: 'uploading', message: '' });
       try {
         const form = new FormData();
@@ -120,10 +128,14 @@ export default function TeacherQuestionBanksPage() {
         updateUpload(item.key, { status: 'error', message });
       }
     }
+    if (!isCurrent()) return;
     setUploading(false);
-    await loadBanks();
     setNewIds(done.map((b) => b.id));
     setSummary({ done, failed });
+    if (!isDraftOpen(DRAFT)) {
+      if (failed.length) toast.warning(`Ngân hàng đề: tải xong ${done.length} file, lỗi ${failed.length} file.`);
+      else toast.success(`Ngân hàng đề: đã tải xong ${done.length} file.`);
+    }
   }
 
   // Đóng hộp thoại kết quả: bỏ các file đã tải xong khỏi danh sách chờ.

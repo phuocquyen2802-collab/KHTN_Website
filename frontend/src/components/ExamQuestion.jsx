@@ -2,6 +2,7 @@ import { renderMath } from '../utils/mathRender';
 import {
   PARTS, answeredParts, hasScore, parseTrueFalse, resultOutOfTen, setTrueFalse, truthLabel, typeOf,
 } from '../utils/questionType';
+import AnswerBoxes from './AnswerBoxes';
 import UiIcon, { formatScore, scoreLevel } from './UiIcon';
 
 // Các mảnh giao diện dùng chung cho 3 dạng câu hỏi (nhiều lựa chọn, đúng/sai,
@@ -60,19 +61,8 @@ export function AnswerInput({ question, value, onChange, disabled, label }) {
   if (type === 'short') {
     return (
       <label className="short-answer">
-        <span>Trả lời</span>
-        <input
-          type="text"
-          value={value || ''}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          maxLength={60}
-          placeholder="Nhập đáp án"
-          aria-label={`${label}: đáp án`}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-        />
+        <span>Trả lời:</span>
+        <AnswerBoxes value={value} onChange={onChange} boxes={question.answerBoxes} disabled={disabled} label={`${label}: đáp án`} />
       </label>
     );
   }

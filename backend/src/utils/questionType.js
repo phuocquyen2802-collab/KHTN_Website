@@ -144,7 +144,14 @@ function questionFields(q) {
 
 // Câu hỏi gửi cho học sinh ĐANG làm bài: bỏ đáp án đúng và mọi lời giải.
 function withoutAnswers({ correctAnswer, explanation, options, ...rest }) {
-  return { ...rest, options: (options || []).map(({ explanation: hidden, ...o }) => o) };
+  const question = { ...rest, options: (options || []).map(({ explanation: hidden, ...o }) => o) };
+  if (questionTypeOf(rest) === 'short') question.answerBoxes = answerBoxes(correctAnswer);
+  return question;
+}
+
+// Số ô của khung trả lời ngắn: 4 ô như phiếu trả lời, đáp án dài hơn thì thêm ô.
+function answerBoxes(correctAnswer) {
+  return Math.max(4, String(correctAnswer ?? '').trim().replace(/\s*([.,;])\s*/g, '$1').length);
 }
 
 // { mcq: 18, tf: 4, short: 6 }

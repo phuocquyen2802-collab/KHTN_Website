@@ -4,6 +4,7 @@ import api from '../services/api';
 import CountUp from '../components/CountUp';
 import AiRoadmapSettings from '../components/AiRoadmapSettings';
 import ExamModeSettings from '../components/ExamModeSettings';
+import AnswerBoxes from '../components/AnswerBoxes';
 import { PartHeading, ScorePill, ScoreText, Solution, TrueFalseChoice } from '../components/ExamQuestion';
 import useAutoRefresh, { setIfChanged } from '../hooks/useAutoRefresh';
 import { renderMath } from '../utils/mathRender';
@@ -26,6 +27,7 @@ import {
   extractFormulaSize,
   listFormulaImgTags,
 } from '../utils/formulaResize';
+import { afterDraftClosed, isDraftOpen, resetDraft, startUpload, useDraftField } from '../utils/uploadDrafts';
 
 // Nơi đề đánh số lại từ Câu 1: mỗi phần (đề 3 phần) hoặc mỗi chủ đề (đề cũ).
 function sectionKey(q, topic) {
@@ -53,35 +55,38 @@ const EMPTY_NEW_EXAM = {
   title: '', description: '', durationMinutes: 15, examMode: 'practice', aiRoadmapMode: 'auto', aiRoadmapExercises: true,
 };
 
+// Form tạo đề nằm trong bản nháp: chuyển sang mục khác rồi quay lại vẫn còn.
+const DRAFT = 'exam-create';
+
 export default function TeacherExamsPage() {
   const [exams, setExams] = useState([]);
   const [students, setStudents] = useState([]);
   const [groups, setGroups] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showCreateForm, setShowCreateForm] = useDraftField(DRAFT, 'showCreateForm', false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Tạo đề thi mới
-  const [newExam, setNewExam] = useState(EMPTY_NEW_EXAM);
-  const [createError, setCreateError] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [wordFile, setWordFile] = useState(null);
-  const [uploadingWord, setUploadingWord] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [parsedQuestions, setParsedQuestions] = useState([]);
-  const [uploadError, setUploadError] = useState('');
-  const [createAnswerKeyFile, setCreateAnswerKeyFile] = useState(null);
-  const [answerKeyCoverage, setAnswerKeyCoverage] = useState(null);
+  const [newExam, setNewExam] = useDraftField(DRAFT, 'newExam', EMPTY_NEW_EXAM);
+  const [createError, setCreateError] = useDraftField(DRAFT, 'createError', '');
+  const [creating, setCreating] = useDraftField(DRAFT, 'creating', false);
+  const [wordFile, setWordFile] = useDraftField(DRAFT, 'wordFile', null);
+  const [uploadingWord, setUploadingWord] = useDraftField(DRAFT, 'uploadingWord', false);
+  const [uploadProgress, setUploadProgress] = useDraftField(DRAFT, 'uploadProgress', 0);
+  const [parsedQuestions, setParsedQuestions] = useDraftField(DRAFT, 'parsedQuestions', []);
+  const [uploadError, setUploadError] = useDraftField(DRAFT, 'uploadError', '');
+  const [createAnswerKeyFile, setCreateAnswerKeyFile] = useDraftField(DRAFT, 'createAnswerKeyFile', null);
+  const [answerKeyCoverage, setAnswerKeyCoverage] = useDraftField(DRAFT, 'answerKeyCoverage', null);
   const [checkingCoverage, setCheckingCoverage] = useState(false);
-  const [forceCreateDespiteMissing, setForceCreateDespiteMissing] = useState(false);
-  const [createAssignedStudents, setCreateAssignedStudents] = useState([]);
+  const [forceCreateDespiteMissing, setForceCreateDespiteMissing] = useDraftField(DRAFT, 'forceCreateDespiteMissing', false);
+  const [createAssignedStudents, setCreateAssignedStudents] = useDraftField(DRAFT, 'createAssignedStudents', []);
   // Nút "Chọn theo lớp/nhóm" nào đang được coi là "đang áp dụng" (chỉ để tô
   // nổi bật đúng 1 nút vừa bấm) - KHÔNG suy ra từ việc trùng khớp học sinh
   // ngẫu nhiên giữa lớp và nhóm (VD: chọn 1 nhóm mà vô tình đủ hết học sinh
   // của 1 lớp khác cũng không được tô nổi bật nhầm nút lớp đó).
-  const [activeQuickSelect, setActiveQuickSelect] = useState({ type: null, key: null });
+  const [activeQuickSelect, setActiveQuickSelect] = useDraftField(DRAFT, 'activeQuickSelect', { type: null, key: null });
   const [createAssignSearch, setCreateAssignSearch] = useState('');
   const [createAssignClassFilter, setCreateAssignClassFilter] = useState('all');
   const [wordDragActive, setWordDragActive] = useState(false);
@@ -114,7 +119,7 @@ export default function TeacherExamsPage() {
   });
   const [editError, setEditError] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useDraftField(DRAFT, 'successMessage', '');
   const [expandedExamIds, setExpandedExamIds] = useState(new Set());
   const [expandedAiFolderIds, setExpandedAiFolderIds] = useState(new Set());
   const [uploadingAnswerKeyExamId, setUploadingAnswerKeyExamId] = useState(null);
@@ -292,6 +297,16 @@ export default function TeacherExamsPage() {
     loadData();
   }, []);
 
+  // Tạo đề xong thì làm mới danh sách (kể cả khi vừa rời trang rồi quay lại).
+  const wasCreating = useRef(creating);
+  useEffect(() => {
+    if (wasCreating.current && !creating) loadData({ silent: true });
+    wasCreating.current = creating;
+  }, [creating]);
+
+  // Rời trang thì bỏ dòng báo thành công đã xem.
+  useEffect(() => afterDraftClosed(DRAFT, () => setSuccessMessage('')), [setSuccessMessage]);
+
   // Học sinh nộp bài: số bài nộp và điểm trung bình tự cập nhật.
   useAutoRefresh(() => loadData({ silent: true }), 20000);
 
@@ -346,6 +361,7 @@ export default function TeacherExamsPage() {
     const file = e.target.files[0];
     if (!file) return;
 
+    const isCurrent = startUpload(DRAFT);
     setWordFile(file);
     setUploadError('');
     setUploadingWord(true);
@@ -373,7 +389,7 @@ export default function TeacherExamsPage() {
     let simulateInterval = null;
     function startSimulatedProgress() {
       simulateInterval = setInterval(() => {
-        setUploadProgress((prev) => {
+        if (isCurrent()) setUploadProgress((prev) => {
           if (prev >= 92) return prev;
           const step = prev < 60 ? 4 : prev < 80 ? 2 : 0.5;
           return Math.min(92, prev + step);
@@ -389,7 +405,7 @@ export default function TeacherExamsPage() {
         // dùng cho các request thông thường khác, nên đặt riêng ở đây.
         timeout: 300000,
         onUploadProgress: (evt) => {
-          if (!evt.total) return;
+          if (!evt.total || !isCurrent()) return;
           const uploadPercent = Math.round((evt.loaded / evt.total) * 30); // tải file chiếm ~30% thanh tiến trình
           setUploadProgress((prev) => Math.max(prev, uploadPercent));
           if (evt.loaded >= evt.total && !simulateInterval) {
@@ -401,16 +417,23 @@ export default function TeacherExamsPage() {
       const rawQuestions = Array.isArray(res.data) ? res.data : (res.data.questions || []);
 
       const list = rawQuestions.map(draftFromImport);
+      if (!isCurrent()) return;
 
       setParsedQuestions(list);
       setUploadProgress(100);
+      if (!isDraftOpen(DRAFT)) toast.success(`Đã đọc xong file “${file.name}”: ${list.length} câu hỏi. Vào Quản lý bài tập để tạo đề tiếp.`);
     } catch (err) {
       console.error(err);
-      setUploadError(err.response?.data?.message || err.message || 'Không thể đọc và bóc tách file Word này.');
+      if (!isCurrent()) return;
+      const message = err.response?.data?.message || err.message || 'Không thể đọc và bóc tách file Word này.';
+      setUploadError(message);
+      if (!isDraftOpen(DRAFT)) toast.error(message);
     } finally {
       if (simulateInterval) clearInterval(simulateInterval);
-      setUploadingWord(false);
-      setTimeout(() => setUploadProgress(0), 600);
+      if (isCurrent()) {
+        setUploadingWord(false);
+        setTimeout(() => { if (isCurrent()) setUploadProgress(0); }, 600);
+      }
     }
   }
 
@@ -706,6 +729,7 @@ export default function TeacherExamsPage() {
       return;
     }
 
+    const isCurrent = startUpload(DRAFT);
     setCreating(true);
     try {
       // 1. Tạo đề thi mới (luôn giao cho học sinh)
@@ -739,25 +763,17 @@ export default function TeacherExamsPage() {
         }
       }
 
-      setNewExam(EMPTY_NEW_EXAM);
-      setWordFile(null);
-      setParsedQuestions([]);
-      setCreateAssignedStudents([]);
-      setCreateAnswerKeyFile(null);
-      setAnswerKeyCoverage(null);
-      setForceCreateDespiteMissing(false);
-      setShowCreateForm(false);
+      if (!isCurrent()) return; // đã đăng xuất
+      resetDraft(DRAFT);
       window.dispatchEvent(new Event('app:refresh-notifications'));
       setSuccessMessage(
         `🎉 Tạo đề thi "${createdExam.title}" thành công! 🚀 Đã giao ngay cho ${assignedCount} học sinh.${importedCount > 0 ? ` (Đã nạp ${importedCount} câu hỏi)` : ''}${answerKeyUploaded ? ' (Đã đính kèm đáp án chi tiết)' : ''}`
       );
-      // KHÔNG await ở đây: việc tạo/giao đề đã XONG và THÀNH CÔNG ở trên rồi -
-      // làm mới danh sách chỉ là cập nhật UI, lỡ bị treo/chậm (mất mạng, backend
-      // đang bận xử lý file khác) không được phép giữ nút bấm ở trạng thái
-      // "Đang tạo..." vĩnh viễn dù việc tạo đề thật đã xong từ trước đó.
-      loadData().catch((err) => console.error('Lỗi làm mới danh sách sau khi tạo đề:', err));
+      if (!isDraftOpen(DRAFT)) toast.success(`Đã tạo đề “${createdExam.title}” và giao cho ${assignedCount} học sinh.`);
     } catch (err) {
-      setCreateError(err.response?.data?.message || 'Tạo đề thi thất bại');
+      const message = err.response?.data?.message || 'Tạo đề thi thất bại';
+      setCreateError(message);
+      if (!isDraftOpen(DRAFT)) toast.error(message);
     } finally {
       setCreating(false);
     }
@@ -936,10 +952,7 @@ export default function TeacherExamsPage() {
         const allStudentsSelected = students.length > 0 && createAssignedStudents.length === students.length;
 
         function closeCreateForm() {
-          setShowCreateForm(false);
-          setWordFile(null);
-          setParsedQuestions([]);
-          setCreateAssignedStudents([]);
+          resetDraft(DRAFT);
         }
 
         function pickWordFile(fileList) {
@@ -954,7 +967,7 @@ export default function TeacherExamsPage() {
                 <h2>Tạo đề thi mới</h2>
                 <p>Tải file Word đề thi, kiểm tra câu hỏi rồi giao cho học sinh.</p>
               </div>
-              <button type="button" className="ce-close" onClick={closeCreateForm} aria-label="Đóng form tạo đề">
+              <button type="button" className="ce-close" onClick={closeCreateForm} disabled={creating} aria-label="Đóng form tạo đề">
                 <UiIcon name="close" size={18} />
               </button>
             </div>
@@ -1130,15 +1143,7 @@ export default function TeacherExamsPage() {
                                         </select>
                                       )}
                                       {type === 'short' && (
-                                        <input
-                                          type="text"
-                                          className="ce-short-answer"
-                                          value={q.correctAnswer}
-                                          onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}
-                                          placeholder="Nhập đáp án"
-                                          maxLength={60}
-                                          spellCheck={false}
-                                        />
+                                        <AnswerBoxes small grow value={q.correctAnswer} onChange={(v) => updateParsedQuestionAnswer(idx, v)} />
                                       )}
                                       {type === 'tf' && <span>chọn ở từng ý</span>}
                                     </label>
@@ -1477,7 +1482,7 @@ export default function TeacherExamsPage() {
                     : `Còn thiếu: ${missing.join(', ')}.`}
                 </p>
                 <div className="ce-footer-actions">
-                  <button type="button" className="btn secondary" onClick={closeCreateForm}>
+                  <button type="button" className="btn secondary" onClick={closeCreateForm} disabled={creating}>
                     Huỷ
                   </button>
                   <button className="btn" type="submit" disabled={!canSubmit}>
