@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import WeakTopicsChart from '../components/WeakTopicsChart';
 import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
+import { ScorePill } from '../components/ExamQuestion';
+import { averageScore } from '../utils/questionType';
 import GameHistoryPanel from '../components/GameHistory';
 import { renderMath } from '../utils/mathRender';
 import { BuddyAvatar } from '../components/Buddy';
@@ -85,9 +87,7 @@ export default function TeacherStudentDetailPage() {
     );
   }
 
-  const avgScore = submissions.length > 0
-    ? submissions.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / submissions.length
-    : null;
+  const avgScore = averageScore(submissions); // bỏ qua bài Ôn tập (không có điểm)
   const statusLabel = (status) => {
     if (status === 'approved') return 'Đã duyệt';
     if (status === 'rejected') return 'Đã từ chối';
@@ -226,9 +226,7 @@ export default function TeacherStudentDetailPage() {
                   <tr key={sub.id}>
                     <td><span className="exam-item-title">{sub.examTitle}</span></td>
                     <td className="nowrap">
-                      <span className={`score-pill is-${scoreLevel(sub.score)}`}>
-                        {formatScore(sub.score)}<small>/10</small>
-                      </span>
+                      <ScorePill submission={sub} countShown />
                     </td>
                     <td className="nowrap">{sub.correctCount}/{sub.totalQuestions}</td>
                     <td className="nowrap text-muted-cell">{new Date(sub.submittedAt).toLocaleString('vi-VN')}</td>

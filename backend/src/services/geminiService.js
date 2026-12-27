@@ -1,6 +1,8 @@
 // Service gọi Google Gemini API để sinh roadmap ôn tập và bài tập trắc nghiệm
 // tương tự dựa trên các câu hỏi học sinh làm sai thực tế.
 
+const { questionTypeOf } = require('../utils/questionType');
+
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 
 function cleanMathContent(html) {
@@ -90,6 +92,15 @@ function shuffleExerciseOptions(exercises) {
   });
 }
 
+// Lời giải có sẵn trong file đề của giáo viên (nếu có), để AI giải khớp với đề.
+function teacherSolution(question, images) {
+  const notes = (question.options || [])
+    .filter((o) => o.explanation)
+    .map((o) => `${o.key}) ${questionText(o.explanation, images)}`);
+  if (question.explanation) notes.push(questionText(question.explanation, images));
+  return notes.join('\n');
+}
+
 function buildPrompt(studentName, weakTags = [], wrongQuestions = [], images = null) {
   const tagList = weakTags
     .map((t) => `- "${t.tag}" (tỷ lệ sai: ${Math.round(t.wrongRate * 100)}%, sai ${t.totalWrong}/${t.totalAnswered} câu)`)
@@ -103,7 +114,23 @@ function buildPrompt(studentName, weakTags = [], wrongQuestions = [], images = n
         const optionsText = (q.options || [])
           .map((opt) => `    ${opt.key}. ${questionText(opt.text, images)}`)
           .join('\n');
-        return `[Câu sai ${idx + 1}] (Chủ đề: ${(q.tags || []).join(', ') || 'Khoa học tự nhiên 8'})
+        const type = questionTypeOf(q);
+        const heading = `[Câu sai ${idx + 1}] (Chủ đề: ${(q.tags || []).join(', ') || 'Khoa học tự nhiên 8'})`;
+        const solution = type === 'mcq' ? '' : teacherSolution(q, images);
+        const solutionText = solution ? `\n- Lời giải của giáo viên: ${solution}` : '';
+        if (type === 'tf') {
+          return `${heading} [Dạng ĐÚNG/SAI]
+- Đề bài gốc: ${cleanContent}
+- Các ý cần xét Đúng (Đ) hay Sai (S):
+${optionsText}
+- Đáp án đúng: ${q.correctAnswer} | Học sinh trả lời: ${q.selectedOption || 'Bỏ trống'}${solutionText}`;
+        }
+        if (type === 'short') {
+          return `${heading} [Dạng TRẢ LỜI NGẮN]
+- Đề bài gốc: ${cleanContent}
+- Đáp án đúng: ${q.correctAnswer} | Học sinh trả lời: ${q.selectedOption || 'Bỏ trống'}${solutionText}`;
+        }
+        return `${heading}
 - Đề bài gốc: ${cleanContent}
 - 4 đáp án gốc:
 ${optionsText}
@@ -662,17 +689,30 @@ const EXPLAIN_MAX_CHARS = 4000;
 
 function buildExplainContents(question, selectedAnswer, messages, userContext) {
   const images = [];
+  const type = questionTypeOf(question);
   const options = (question.options || [])
     .map((o) => `${o.key}. ${questionText(o.text, images)}`)
     .join('\n');
+  const solution = teacherSolution(question, images);
+  const typeName = { tf: 'trắc nghiệm đúng/sai', short: 'trả lời ngắn' }[type] || 'trắc nghiệm';
+  const optionsTitle = type === 'tf' ? 'Các ý cần xét Đúng (Đ) hay Sai (S)' : 'Các phương án';
   const picked = selectedAnswer
-    ? `Học sinh đã chọn: ${selectedAnswer} (SAI).`
+    ? `Học sinh đã ${type === 'mcq' ? 'chọn' : 'trả lời'}: ${selectedAnswer} (${type === 'tf' ? 'có ý sai hoặc bỏ trống' : 'SAI'}).`
     : 'Học sinh đã BỎ TRỐNG câu này.';
+  const mistakeStep = {
+    mcq: selectedAnswer
+      ? `**Vì sao ${selectedAnswer} sai:** chỉ ra lỗi hiểu nhầm hay bẫy dễ mắc khiến học sinh chọn ${selectedAnswer}.`
+      : '**Mẹo nhận ra đáp án:** cách loại nhanh các phương án sai.',
+    tf: '**Các ý bạn làm chưa đúng:** với từng ý học sinh trả lời khác đáp án (hoặc bỏ trống), chỉ ra lỗi hiểu nhầm hay bẫy trong câu chữ.',
+    short: selectedAnswer
+      ? `**Vì sao ${selectedAnswer} chưa đúng:** đoán lỗi tính toán hoặc lỗi hiểu nhầm dễ dẫn tới kết quả này.`
+      : '**Mẹo làm nhanh:** cách nhận ra hướng giải của dạng câu này.',
+  }[type];
   const topic = (question.tags || []).join(', ');
   const name = userContext.name || 'em';
   const english = userContext.lang === 'en';
 
-  const instruction = `Bạn là gia sư AI của "Science IQ", dạy Khoa học tự nhiên lớp 8 (chương trình GDPT 2018), đang kèm riêng học sinh "${name}" xem lại 1 câu trắc nghiệm làm sai. Xưng "mình", gọi học sinh là "bạn"; giọng thân thiện, khích lệ, dễ hiểu với học sinh lớp 8.
+  const instruction = `Bạn là gia sư AI của "Science IQ", dạy Khoa học tự nhiên lớp 8 (chương trình GDPT 2018), đang kèm riêng học sinh "${name}" xem lại 1 câu ${typeName} làm sai. Xưng "mình", gọi học sinh là "bạn"; giọng thân thiện, khích lệ, dễ hiểu với học sinh lớp 8.
 Dùng tên chất theo danh pháp IUPAC như sách giáo khoa hiện hành; thể tích mol chất khí ở điều kiện chuẩn (25 °C, 1 bar) là 24,79 lít.
 
 QUY TẮC CÔNG THỨC VÀ BỐ CỤC:
@@ -684,16 +724,16 @@ QUY TẮC CÔNG THỨC VÀ BỐ CỤC:
 
 CÂU HỎI${topic ? ` (chuyên đề: ${topic})` : ''}:
 ${questionText(question.content, images)}
-${options ? `\nCác phương án:\n${options}\n` : ''}
-Đáp án đúng: ${question.correctAnswer}.
+${options ? `\n${optionsTitle}:\n${options}\n` : ''}
+Đáp án đúng: ${question.correctAnswer}.${solution ? `\nLời giải của giáo viên (dựa vào đây, giải thích kĩ hơn):\n${solution}` : ''}
 ${picked}`;
 
   const kickoff = `${instruction}
 
 YÊU CẦU: Giải chi tiết câu này cho học sinh theo đúng thứ tự:
 1. **Phân tích đề:** đề cho gì, hỏi gì, cần dùng kiến thức/công thức nào.
-2. **Lời giải từng bước** dẫn tới đáp án ${question.correctAnswer}.
-3. ${selectedAnswer ? `**Vì sao ${selectedAnswer} sai:** chỉ ra lỗi hiểu nhầm hay bẫy dễ mắc khiến học sinh chọn ${selectedAnswer}.` : '**Mẹo nhận ra đáp án:** cách loại nhanh các phương án sai.'}
+2. ${type === 'tf' ? '**Xét từng ý** a, b, c, d: Đúng hay Sai và vì sao.' : `**Lời giải từng bước** dẫn tới đáp án ${question.correctAnswer}.`}
+3. ${mistakeStep}
 4. **Ghi nhớ:** 1-2 ý ngắn gọn để lần sau không sai.
 Kết thúc bằng 1 câu mời học sinh hỏi lại phần chưa hiểu. Không chào hỏi dài dòng.`;
 

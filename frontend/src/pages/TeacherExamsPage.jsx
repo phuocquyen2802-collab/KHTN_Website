@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import CountUp from '../components/CountUp';
 import AiRoadmapSettings from '../components/AiRoadmapSettings';
+import ExamModeSettings from '../components/ExamModeSettings';
+import { PartHeading, ScorePill, ScoreText, Solution, TrueFalseChoice } from '../components/ExamQuestion';
 import useAutoRefresh, { setIfChanged } from '../hooks/useAutoRefresh';
 import { renderMath } from '../utils/mathRender';
 import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
@@ -10,6 +12,10 @@ import { confirmDialog, toast } from '../components/Notify';
 import { matchesSearch } from '../utils/searchText';
 import { LevelSelect, LevelCounts } from '../components/LevelBadge';
 import { countLevels } from '../utils/questionLevel';
+import {
+  PARTS, averageScore, countTypes, draftFromImport, draftLabel, examModeLabel, hasParts, hasScore,
+  isMissingAnswer, numberQuestions, parseTrueFalse, questionPayload, setTrueFalse, typeOf,
+} from '../utils/questionType';
 import {
   FORMULA_SIZE_PRESETS,
   valignForHeightEm,
@@ -20,6 +26,11 @@ import {
   extractFormulaSize,
   listFormulaImgTags,
 } from '../utils/formulaResize';
+
+// Nơi đề đánh số lại từ Câu 1: mỗi phần (đề 3 phần) hoặc mỗi chủ đề (đề cũ).
+function sectionKey(q, topic) {
+  return `${typeOf(q)}|${topic}`;
+}
 
 function isLongOptionQuestion(options) {
   if (!options || options.length === 0) return false;
@@ -38,7 +49,9 @@ function isLongOptionQuestion(options) {
 }
 
 // Form tạo đề trống. Mặc định AI tự gửi lộ trình + bài luyện tập khi học sinh nộp bài.
-const EMPTY_NEW_EXAM = { title: '', description: '', durationMinutes: 15, aiRoadmapMode: 'auto', aiRoadmapExercises: true };
+const EMPTY_NEW_EXAM = {
+  title: '', description: '', durationMinutes: 15, examMode: 'practice', aiRoadmapMode: 'auto', aiRoadmapExercises: true,
+};
 
 export default function TeacherExamsPage() {
   const [exams, setExams] = useState([]);
@@ -97,7 +110,7 @@ export default function TeacherExamsPage() {
 
   const [editingExam, setEditingExam] = useState(null);
   const [editForm, setEditForm] = useState({
-    title: '', description: '', durationMinutes: 15, status: 'draft', aiRoadmapMode: 'auto', aiRoadmapExercises: true,
+    title: '', description: '', durationMinutes: 15, status: 'draft', examMode: 'practice', aiRoadmapMode: 'auto', aiRoadmapExercises: true,
   });
   const [editError, setEditError] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
@@ -151,7 +164,7 @@ export default function TeacherExamsPage() {
     }
     let cancelled = false;
     setCheckingCoverage(true);
-    const topicCounts = computeTopicCounts(parsedQuestions, (q) => q.topic);
+    const topicCounts = computeTopicCounts(parsedQuestions, (q) => sectionKey(q, q.topic));
     checkCoverage(createAnswerKeyFile, topicCounts)
       .then((data) => { if (!cancelled) setAnswerKeyCoverage(data); })
       .catch(() => { if (!cancelled) setAnswerKeyCoverage(null); })
@@ -173,7 +186,7 @@ export default function TeacherExamsPage() {
         const { data: examDetail } = await api.get(`/exams/${examId}`);
         const questions = examDetail.questions || [];
         if (questions.length > 0) {
-          const topicCounts = computeTopicCounts(questions, (q) => (q.tags && q.tags[0]) || 'Kiến thức chung');
+          const topicCounts = computeTopicCounts(questions, (q) => sectionKey(q, q.tags?.[0] || 'Kiến thức chung'));
           const coverage = await checkCoverage(file, topicCounts);
           if (coverage.supported && !coverage.isComplete) {
             const proceed = await confirmDialog({
@@ -387,22 +400,7 @@ export default function TeacherExamsPage() {
 
       const rawQuestions = Array.isArray(res.data) ? res.data : (res.data.questions || []);
 
-      const list = rawQuestions.map((q, idx) => ({
-        tempId: q.tempId || `q-${idx}`,
-        content: q.contentHtml,
-        topic: q.topic || q.tag || 'Kiến thức chung',
-        qNum: q.qNum || (idx + 1),
-        options: (q.options || []).map((opt) => ({
-          key: opt.key,
-          text: opt.html || '',
-        })),
-        correctAnswer: q.suggestedAnswer || 'A',
-        tags: q.tag ? [q.tag] : (q.topic ? [q.topic] : ['Kiến thức chung']),
-        difficulty: 'medium',
-        // Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (nhận từ đề mục trong file Word)
-        level: q.level || null,
-        warnings: q.warnings || [],
-      }));
+      const list = rawQuestions.map(draftFromImport);
 
       setParsedQuestions(list);
       setUploadProgress(100);
@@ -519,7 +517,6 @@ export default function TeacherExamsPage() {
       });
     });
     setSelectedFormulaKeys(keys);
-    setIsMultiFormulaSelect(true);
   }
 
   // Chọn toàn bộ công thức trong 1 câu cụ thể
@@ -560,7 +557,6 @@ export default function TeacherExamsPage() {
       }
     });
     setSelectedFormulaKeys((prev) => Array.from(new Set([...prev, ...keys])));
-    setIsMultiFormulaSelect(true);
   }
 
   function clearFormulaSelection() {
@@ -689,6 +685,12 @@ export default function TeacherExamsPage() {
       return;
     }
 
+    const incomplete = parsedQuestions.filter(isMissingAnswer);
+    if (incomplete.length > 0) {
+      setCreateError(`Còn thiếu đáp án ở: ${incomplete.map(draftLabel).join(', ')}.`);
+      return;
+    }
+
     if (
       createAnswerKeyFile &&
       answerKeyCoverage?.supported &&
@@ -717,14 +719,7 @@ export default function TeacherExamsPage() {
       // 2. Nếu có file Word đã bóc tách câu hỏi, nạp ngay vào đề thi
       const importedCount = parsedQuestions.length;
       if (importedCount > 0) {
-        const payload = parsedQuestions.map((q) => ({
-          content: q.content,
-          options: q.options,
-          correctAnswer: q.correctAnswer || 'A',
-          tags: q.tags && q.tags.length > 0 ? q.tags : ['Kiến thức chung'],
-          difficulty: q.difficulty || 'medium',
-          level: q.level || null,
-        }));
+        const payload = parsedQuestions.map(questionPayload);
 
         await api.post(`/exams/${createdExam.id}/questions/bulk`, { questions: payload });
       }
@@ -775,6 +770,7 @@ export default function TeacherExamsPage() {
       description: exam.description || '',
       durationMinutes: exam.durationMinutes,
       status: exam.status || 'draft',
+      examMode: exam.examMode || 'practice',
       aiRoadmapMode: exam.aiRoadmapMode || 'auto',
       aiRoadmapExercises: exam.aiRoadmapExercises !== false,
     });
@@ -929,7 +925,10 @@ export default function TeacherExamsPage() {
           createAnswerKeyFile && answerKeyCoverage?.supported && !answerKeyCoverage.isComplete && !forceCreateDespiteMissing
         );
         const missing = [];
+        const typeCounts = countTypes(parsedQuestions);
+        const incompleteCount = parsedQuestions.filter(isMissingAnswer).length;
         if (!step1Done) missing.push('tải file đề thi');
+        if (incompleteCount > 0) missing.push(`điền đáp án cho ${incompleteCount} câu còn thiếu`);
         if (!(newExam.title && newExam.title.trim())) missing.push('đặt tên đề');
         if (!step4Done) missing.push('chọn học sinh nhận đề');
         if (answerKeyNeedsConfirm) missing.push('xác nhận đáp án chi tiết còn thiếu lời giải');
@@ -982,7 +981,9 @@ export default function TeacherExamsPage() {
                   <div className="ce-step-head">
                     <h3>Tải đề thi lên</h3>
                   </div>
-                  <p className="ce-step-desc">File Word (.docx) có câu hỏi trắc nghiệm, công thức Vật lí, Hoá học được giữ nguyên.</p>
+                  <p className="ce-step-desc">
+                    File Word (.docx), tự nhận dạng đề 3 phần (nhiều lựa chọn, đúng/sai, trả lời ngắn) và đề trắc nghiệm A-B-C-D. Công thức Vật lí, Hoá học được giữ nguyên.
+                  </p>
 
                   {uploadingWord ? (
                     <div className="ce-progress" role="status" aria-live="polite">
@@ -1005,6 +1006,13 @@ export default function TeacherExamsPage() {
                           {parsedQuestions.length} câu hỏi
                           {totalFormulaCount > 0 ? `, ${totalFormulaCount} ảnh công thức` : ''}
                         </span>
+                        {hasParts(typeCounts) && (
+                          <span className="part-counts">
+                            {PARTS.filter((part) => typeCounts[part.id] > 0).map((part) => (
+                              <span key={part.id}><b>{part.name}</b>{` ${typeCounts[part.id]} câu`}</span>
+                            ))}
+                          </span>
+                        )}
                         <LevelCounts counts={countLevels(parsedQuestions)} />
                       </div>
                       <button type="button" className="btn sm secondary" onClick={() => wordInputRef.current?.click()} disabled={creating}>
@@ -1064,24 +1072,16 @@ export default function TeacherExamsPage() {
                       </div>
 
                       <div className="ce-question-list">
-                        {(() => {
-                          let currentTopicName = null;
-                          let qNumInTopic = 0;
-
-                          return parsedQuestions.map((q, idx) => {
-                            const isLong = isLongOptionQuestion(q.options);
-                            const topicName = q.tags?.[0] || q.topic || 'Kiến thức chung';
-                            const isNewTopic = topicName !== currentTopicName;
-                            if (isNewTopic) {
-                              currentTopicName = topicName;
-                              qNumInTopic = 1;
-                            } else {
-                              qNumInTopic += 1;
-                            }
-                            const displayQNum = q.qNum || qNumInTopic;
+                        {numberQuestions(parsedQuestions).map(({
+                          question: q, type, part, isNewPart, topicName, isNewTopic, displayQNum: orderNum,
+                        }, idx) => {
+                            const isLong = type === 'tf' || isLongOptionQuestion(q.options);
+                            const displayQNum = q.qNum || orderNum;
+                            const truths = type === 'tf' ? parseTrueFalse(q.correctAnswer) : null;
 
                             return (
                               <React.Fragment key={q.tempId || idx}>
+                                {isNewPart && <PartHeading part={part} />}
                                 {isNewTopic && (
                                   <div className="ce-topic">
                                     <span className="ce-topic-name">{topicName}</span>
@@ -1122,11 +1122,25 @@ export default function TeacherExamsPage() {
                                     </label>
                                     <label className="ce-inline-field ce-answer-field">
                                       <span>Đáp án đúng</span>
-                                      <select value={q.correctAnswer || 'A'} onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}>
-                                        {['A', 'B', 'C', 'D'].map((key) => (
-                                          <option key={key} value={key}>{key}</option>
-                                        ))}
-                                      </select>
+                                      {type === 'mcq' && (
+                                        <select value={q.correctAnswer || 'A'} onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}>
+                                          {['A', 'B', 'C', 'D'].map((key) => (
+                                            <option key={key} value={key}>{key}</option>
+                                          ))}
+                                        </select>
+                                      )}
+                                      {type === 'short' && (
+                                        <input
+                                          type="text"
+                                          className="ce-short-answer"
+                                          value={q.correctAnswer}
+                                          onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}
+                                          placeholder="Nhập đáp án"
+                                          maxLength={60}
+                                          spellCheck={false}
+                                        />
+                                      )}
+                                      {type === 'tf' && <span>chọn ở từng ý</span>}
                                     </label>
                                   </div>
 
@@ -1142,7 +1156,7 @@ export default function TeacherExamsPage() {
 
                                   <div className={`ce-options${isLong ? ' is-stacked' : ''}`}>
                                     {q.options.map((opt) => {
-                                      const isCorrect = opt.key === q.correctAnswer;
+                                      const isCorrect = type === 'mcq' && opt.key === q.correctAnswer;
                                       return (
                                         <div key={opt.key} className={`option-row ${isCorrect ? 'correct' : ''}`}>
                                           <strong className="ce-option-key">{opt.key}.</strong>
@@ -1156,6 +1170,19 @@ export default function TeacherExamsPage() {
                                             dangerouslySetInnerHTML={{ __html: renderMath(opt.text) }}
                                             onClick={(e) => handlePreviewContentClick(e, idx, 'option', opt.key)}
                                           />
+                                          {truths && (
+                                            <TrueFalseChoice
+                                              name={`${q.tempId}-${opt.key}`}
+                                              value={truths[opt.key]}
+                                              onChange={(truth) => updateParsedQuestionAnswer(idx, setTrueFalse(q.correctAnswer, q.options, opt.key, truth))}
+                                              label={`Đáp án ý ${opt.key}`}
+                                            />
+                                          )}
+                                          {opt.explanation && (
+                                            <span className="tf-note">
+                                              <b>Giải thích:</b> <span dangerouslySetInnerHTML={{ __html: renderMath(opt.explanation) }} />
+                                            </span>
+                                          )}
                                           {isCorrect && (
                                             <span className="ce-correct-mark" aria-label="Đáp án đúng">
                                               <UiIcon name="check" size={15} />
@@ -1166,14 +1193,15 @@ export default function TeacherExamsPage() {
                                     })}
                                   </div>
 
+                                  <Solution content={q.explanation} />
+
                                   {q.warnings && q.warnings.length > 0 && (
                                     <div className="ce-question-warning">{q.warnings.join(' ')}</div>
                                   )}
                                 </div>
                               </React.Fragment>
                             );
-                          });
-                        })()}
+                        })}
                       </div>
                     </div>
                   )}
@@ -1233,6 +1261,13 @@ export default function TeacherExamsPage() {
                       />
                     </div>
                   </div>
+
+                  <ExamModeSettings
+                    name="create-exam-mode"
+                    value={newExam.examMode}
+                    counts={typeCounts}
+                    onChange={(examMode) => setNewExam({ ...newExam, examMode })}
+                  />
 
                   <AiRoadmapSettings
                     idPrefix="create-ai-roadmap"
@@ -1548,13 +1583,10 @@ export default function TeacherExamsPage() {
                   // Điểm trung bình của các học sinh đã nộp (lấy lần làm mới nhất)
                   let avgScore = null;
                   if (submittedCount > 0) {
-                    let totalScore = 0;
-                    distinctSubmittedStudentIds.forEach((stId) => {
+                    avgScore = averageScore([...distinctSubmittedStudentIds].map((stId) => {
                       const stSubs = examSubmissions.filter((s) => s.studentId === stId);
-                      const latest = stSubs[stSubs.length - 1];
-                      totalScore += latest?.score || 0;
-                    });
-                    avgScore = totalScore / submittedCount;
+                      return stSubs[stSubs.length - 1];
+                    }));
                   }
 
                   return (
@@ -1564,6 +1596,7 @@ export default function TeacherExamsPage() {
                           <Link className="exam-title" to={`/teacher/exams/${exam.id}`}>{exam.title}</Link>
                           {exam.description && <div className="exam-desc">{exam.description}</div>}
                           <div className="meta-row" style={{ marginTop: 6 }}>
+                            <span className={`mode-badge is-${exam.examMode === 'review' ? 'review' : 'practice'}`}>{examModeLabel(exam.examMode)}</span>
                             <span><UiIcon name="list" size={14} />{exam.questionsCount ?? (exam.questions?.length || 0)} câu hỏi</span>
                             <span><UiIcon name="clock" size={14} />{exam.durationMinutes} phút</span>
                             {exam.answerKeyFile && <span><UiIcon name="file" size={14} />Có đáp án chi tiết</span>}
@@ -1595,7 +1628,7 @@ export default function TeacherExamsPage() {
                               <div className="progress-cell-top">
                                 <span><b>{submittedCount}</b>/{assignedStudentIds.length} đã nộp</span>
                                 {avgScore !== null && (
-                                  <span className={`score-text is-${scoreLevel(avgScore)}`}>TB {avgScore.toFixed(1)}</span>
+                                  <span className={`score-text is-${scoreLevel(avgScore)}`}>TB {formatScore(avgScore)}</span>
                                 )}
                               </div>
                               <div className="score-bar is-thin" aria-hidden="true">
@@ -1741,19 +1774,17 @@ export default function TeacherExamsPage() {
                                       <div className="result-score">
                                         {attemptsCount > 1 ? (
                                           <>
-                                            <span>Lần 1 <b>{formatScore(firstSub.score)}</b></span>
+                                            <span>Lần 1 <ScoreText submission={firstSub} plain /></span>
                                             <UiIcon name="arrow-right" size={14} />
                                             <span>
                                               Lần {attemptsCount}{' '}
-                                              <b className={`score-text is-${scoreLevel(latestSub.score)}`}>{formatScore(latestSub.score)}</b>
+                                              <ScoreText submission={latestSub} />
                                             </span>
-                                            <ScoreTrend diff={(latestSub.score || 0) - (firstSub.score || 0)} />
+                                            {hasScore(firstSub) && hasScore(latestSub) && <ScoreTrend diff={latestSub.score - firstSub.score} />}
                                           </>
                                         ) : (
                                           <>
-                                            <span className={`score-pill is-${scoreLevel(latestSub.score)}`}>
-                                              {formatScore(latestSub.score)}<small>/10</small>
-                                            </span>
+                                            <ScorePill submission={latestSub} />
                                             <span className="result-attempts">1 lần làm</span>
                                           </>
                                         )}
@@ -1910,6 +1941,13 @@ export default function TeacherExamsPage() {
                   autoComplete="off"
                 />
               </div>
+
+              <ExamModeSettings
+                name="edit-exam-mode"
+                value={editForm.examMode}
+                counts={editingExam.typeCounts}
+                onChange={(examMode) => setEditForm({ ...editForm, examMode })}
+              />
 
               <AiRoadmapSettings
                 idPrefix="edit-ai-roadmap"

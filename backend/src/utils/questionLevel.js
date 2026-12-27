@@ -91,19 +91,24 @@ function stripInlineLevel(html) {
 }
 
 // Dòng tóm tắt "Câu 1–20: Nhận biết; 21–40: Thông hiểu..." -> [{ from, to, level }] hoặc null.
-const LEGEND_PAIR_RE = new RegExp(`(\\d{1,3})\\s*[-–—]\\s*(\\d{1,3})\\s*[:.)]?\\s*(${LEVEL_WORDS})\\b`, 'g');
+// Một câu lẻ phải có dấu hai chấm ("9: vận dụng") và chỉ tính khi dòng đó có ít
+// nhất 1 khoảng, để không nhầm với nội dung câu hỏi ("Câu 3: Biết rằng...").
+const LEGEND_PAIR_RE = new RegExp(`(\\d{1,3})(?:\\s*[-–—]\\s*(\\d{1,3})\\s*[:.)]?|\\s*:)\\s*(${LEVEL_WORDS})\\b`, 'g');
 function levelLegend(text) {
   const f = fold(text);
   if (!f || f.length > 300) return null;
   const ranges = [];
+  let hasRange = false;
   let m;
   LEGEND_PAIR_RE.lastIndex = 0;
   while ((m = LEGEND_PAIR_RE.exec(f)) !== null) {
     const from = Number(m[1]);
-    const to = Number(m[2]);
+    const to = Number(m[2] || m[1]);
     const level = levelFromWords(m[3]);
     if (level && from <= to) ranges.push({ from, to, level });
+    if (m[2]) hasRange = true;
   }
+  if (!hasRange) return null;
   // 1 khoảng thì phải là cả dòng ngắn bắt đầu bằng "Câu" (tránh nhầm với nội dung câu hỏi).
   if (ranges.length >= 2 || (ranges.length === 1 && /^CAU\s*\d/.test(f) && f.length < 60)) return ranges;
   return null;

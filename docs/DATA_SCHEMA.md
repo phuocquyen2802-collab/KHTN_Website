@@ -44,6 +44,7 @@ question_banks (1) -- (N) game_history    [game_history.bankId -> question_banks
 | createdBy | string | FK -> `users.id` (giáo viên tạo đề) |
 | assignedTo | string[] | Mảng FK -> `users.id` (học sinh được giao) |
 | durationMinutes | number | Thời gian làm bài |
+| examMode | 'practice' \| 'review' | Luyện đề (chấm điểm) hoặc Ôn tập (chỉ đếm câu đúng, câu sai). Không có = 'practice' |
 | status | 'draft' \| 'assigned' \| 'closed' | |
 | createdAt | ISO date string | |
 
@@ -57,9 +58,11 @@ sửa câu hỏi).
 |---|---|---|
 | id | string | UUID |
 | examId | string | FK -> `exams.id` |
+| type | 'mcq' \| 'tf' \| 'short' | Nhiều lựa chọn, đúng/sai, trả lời ngắn. Không có = 'mcq' |
 | content | string | Nội dung câu hỏi |
-| options | {key: string, text: string}[] | Các phương án (A/B/C/D) |
-| correctAnswer | string | key của đáp án đúng, ví dụ "B" |
+| options | {key, text, explanation?}[] | mcq: phương án A/B/C/D. tf: các ý a/b/c/d, có thể kèm lời giải thích từng ý. short: mảng rỗng |
+| correctAnswer | string | mcq: "B". tf: "a-Đ, b-S, c-Đ, d-Đ". short: "2,4" |
+| explanation | string? | Lời giải (HTML) lấy từ file đề, chỉ gửi cho học sinh sau khi nộp bài |
 | tags | string[] | Tag chủ đề/dạng bài, ví dụ ["Cực trị hàm số"] |
 | difficulty | 'easy' \| 'medium' \| 'hard' | |
 | createdAt | ISO date string | |
@@ -73,9 +76,17 @@ sửa câu hỏi).
 | studentId | string | FK -> `users.id` |
 | totalQuestions | number | |
 | correctCount | number | |
-| score | number | Thang điểm 10, tính từ correctCount/totalQuestions |
+| examMode | 'practice' \| 'review' | Chế độ của đề lúc nộp bài; đổi chế độ đề sau đó không chấm lại bài cũ |
+| points, maxPoints | number | Tổng điểm theo quy tắc từng phần (xem dưới) |
+| score | number \| null | Thang điểm 10 = points / maxPoints x 10, làm tròn 2 số lẻ. null nếu là bài Ôn tập |
 | status | 'in_progress' \| 'submitted' \| 'graded' | |
 | submittedAt | ISO date string \| null | |
+
+Quy tắc điểm (`backend/src/utils/questionType.js`): câu nhiều lựa chọn và trả lời ngắn
+đúng được 0,25; câu đúng/sai đúng 1, 2, 3, 4 ý được 0,1 - 0,25 - 0,5 - 1. Đề 18 - 4 - 6
+câu được đúng 10 điểm, đề khác số câu thì quy về thang 10. Từng câu trả lời lưu thêm
+`points`, `maxPoints` (đơn vị 0,01 điểm) và với câu đúng/sai là `correctParts`,
+`totalParts`; câu đúng/sai chỉ tính là câu đúng khi đúng mọi ý.
 
 Chi tiết từng câu trả lời nằm ở `submission_answers.json` (tách riêng để dễ
 tính thống kê theo tag mà không phải parse nội dung lồng nhau).

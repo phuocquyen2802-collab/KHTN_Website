@@ -13472,3 +13472,374 @@ button.btn.secondary.is-danger-outline:hover:not(:disabled),
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   Đề 3 phần: nhiều lựa chọn, đúng/sai, trả lời ngắn (components/ExamQuestion)
+   ========================================================================== */
+.q-part {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 18px 0 6px;
+}
+
+.q-part:first-child {
+  margin-top: 0;
+}
+
+.q-part-name {
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--primary);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.q-part-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tf-row {
+  flex-wrap: wrap;
+  cursor: default;
+}
+
+.tf-row .option-text {
+  flex: 1 1 260px;
+}
+
+.tf-row.is-done {
+  border-color: var(--primary-border);
+}
+
+.tf-choices {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.tf-choice {
+  position: relative;
+  min-width: 62px;
+  padding: 5px 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.tf-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tf-choice:hover {
+  border-color: var(--primary);
+}
+
+.tf-choice.is-checked {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.tf-choice:has(input:focus-visible) {
+  outline: 3px solid var(--primary-border);
+  outline-offset: 2px;
+}
+
+.tf-choice:has(input:disabled) {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.tf-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.tf-tags .option-tag {
+  margin-left: 0;
+}
+
+.tf-row.is-review {
+  align-items: flex-start;
+}
+
+.tf-row.is-review .option-text,
+.tf-row.is-review .tf-tags {
+  padding-top: 4px;
+}
+
+.tf-row.is-review.wrong {
+  border-color: var(--danger-border);
+}
+
+/* Lời giải thích của từng ý đúng/sai */
+.tf-note {
+  display: block;
+  flex-basis: 100%;
+  margin-top: 4px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.tf-note > span > .mr-p:first-child {
+  display: inline;
+}
+
+.short-answer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.short-answer input {
+  width: 220px;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.short-review {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.short-review > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.short-review dt {
+  font-size: 13.5px;
+}
+
+.short-review dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.short-review .is-right {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.short-review .is-wrong {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* Lời giải trong file đề của giáo viên */
+.q-solution {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 2px solid var(--success-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.q-solution-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--success-text);
+}
+
+.q-solution-body {
+  overflow-x: auto;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.q-solution-body p {
+  margin: 0 0 4px;
+}
+
+.score-pill.is-review,
+.mode-badge.is-review {
+  border-color: var(--insight);
+  background: var(--insight-soft);
+  color: var(--insight-text);
+}
+
+.mode-badge {
+  padding: 1px 10px;
+  border: 1px solid var(--primary-border);
+  border-radius: 999px;
+  background: var(--primary-light);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary-strong);
+}
+
+.part-results {
+  margin-bottom: 14px;
+}
+
+.part-results .level-results-name {
+  white-space: nowrap;
+}
+
+.part-results ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.part-results li {
+  grid-template-columns: 62px minmax(0, 1fr) 190px;
+}
+
+.part-count {
+  display: inline-block;
+  min-width: 66px;
+}
+
+.part-points {
+  margin-left: 6px;
+}
+
+.part-results-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.part-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.exam-mode-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.scoring-rules {
+  padding: 4px 16px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.scoring-rules ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scoring-rules li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 0;
+}
+
+.scoring-rules li + li {
+  border-top: 1px solid var(--line);
+}
+
+.scoring-part {
+  flex: 0 0 62px;
+  font-weight: 700;
+  color: var(--primary-strong);
+}
+
+.scoring-text {
+  flex: 1 1 280px;
+}
+
+.scoring-text b,
+.scoring-text span {
+  display: block;
+}
+
+.scoring-max {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.scoring-rules p {
+  margin: 6px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.ce-inline-field input.ce-short-answer {
+  width: 130px;
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  font-weight: 700;
+  color: var(--success-text);
+}
+
+.ce-options .tf-choice,
+.formula-editable ~ .tf-choices .tf-choice {
+  min-width: 52px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+
+.ce-options.is-stacked .option-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .tf-row .option-text {
+    flex: 1 1 calc(100% - 42px);
+  }
+
+  .part-results li {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+
+  .part-results .level-results-value {
+    grid-column: 2;
+  }
+}

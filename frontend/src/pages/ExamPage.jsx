@@ -5,6 +5,9 @@ import { renderMath } from '../utils/mathRender';
 import { formatClock } from '../utils/examTime';
 import QuestionDiagram from '../components/QuestionDiagram';
 import UiIcon, { formatScore } from '../components/UiIcon';
+import { AnswerInput, AnswerStatus, PartHeading, TopicHeading } from '../components/ExamQuestion';
+import { ScoringRules } from '../components/ExamModeSettings';
+import { examModeLabel, hasScore, isAnswered, numberQuestions, typeOf } from '../utils/questionType';
 
 // Trang làm bài gồm 2 bước:
 // 1. Màn hình "Bắt đầu làm bài": thông tin đề + quy định. Chưa hiện câu hỏi.
@@ -37,24 +40,6 @@ function enterFullscreen() {
 
 function exitFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-}
-
-// Số thứ tự câu hỏi THEO TỪNG CHỦ ĐỀ (mỗi chủ đề bắt đầu lại từ Câu 1) - dùng
-// chung cho danh sách câu hỏi và bảng điều hướng để số luôn khớp nhau.
-function withTopicNumbers(questions) {
-  let currentTopicName = null;
-  let qNumInTopic = 0;
-  return questions.map((q) => {
-    const topicName = q.tags?.[0] || 'Kiến thức chung';
-    const isNewTopic = topicName !== currentTopicName;
-    if (isNewTopic) {
-      currentTopicName = topicName;
-      qNumInTopic = 1;
-    } else {
-      qNumInTopic += 1;
-    }
-    return { question: q, topicName, isNewTopic, displayQNum: qNumInTopic };
-  });
 }
 
 export default function ExamPage() {
@@ -252,6 +237,7 @@ export default function ExamPage() {
   function selectAnswer(questionId, key) {
     if (finishingRef.current) return;
     const next = { ...answersRef.current, [questionId]: key };
+    if (!key) delete next[questionId]; // xoá trắng ô trả lời ngắn
     answersRef.current = next;
     setAnswers(next);
     window.clearTimeout(saveTimerRef.current);
@@ -372,7 +358,9 @@ export default function ExamPage() {
   // ---------------------------------------------------------------- Bắt đầu
   if (phase === 'intro') {
     const prevCount = info.previousSubmissions?.length || 0;
-    const bestPrev = prevCount > 0 ? Math.max(...info.previousSubmissions.map((s) => s.score || 0)) : null;
+    const scoredPrev = (info.previousSubmissions || []).filter(hasScore);
+    const bestPrev = scoredPrev.length > 0 ? Math.max(...scoredPrev.map((s) => s.score)) : null;
+    const isReview = info.examMode === 'review';
     const active = info.activeSession;
     const activeLeftMin = active
       ? Math.max(
@@ -393,7 +381,7 @@ export default function ExamPage() {
         <div className="card exam-intro">
           <div>
             <span className="exam-intro-eyebrow">
-              <UiIcon name="file" size={15} /> Bài kiểm tra
+              <UiIcon name="file" size={15} /> {examModeLabel(info.examMode)}
             </span>
             <h1 className="exam-intro-title">{info.title}</h1>
             {info.description && <p className="exam-intro-desc">{info.description}</p>}
@@ -419,6 +407,18 @@ export default function ExamPage() {
               </div>
             )}
           </dl>
+
+          {isReview ? (
+            <div className="notice is-info">
+              <UiIcon name="book" size={18} />
+              <div className="notice-body">
+                <div className="notice-title">Chế độ Ôn tập, không chấm điểm</div>
+                <div className="notice-text">Nộp bài xong bạn xem được số câu đúng, số câu sai và lời giải.</div>
+              </div>
+            </div>
+          ) : (
+            <ScoringRules counts={info.typeCounts} />
+          )}
 
           {active && (
             <div className="notice is-warning">
@@ -497,10 +497,12 @@ export default function ExamPage() {
   }
 
   // ---------------------------------------------------------- Đang làm bài
-  const questionsWithMeta = withTopicNumbers(questions);
-  const answeredCount = Object.keys(answers).length;
+  const questionsWithMeta = numberQuestions(questions);
+  const answeredCount = questions.filter((q) => isAnswered(q, answers[q.id])).length;
   const totalCount = questions.length;
   const unanswered = totalCount - answeredCount;
+  // Câu đúng/sai làm dở vẫn được điểm theo số ý đúng nên không ghi "tính là sai".
+  const hasOtherTypes = questions.some((q) => typeOf(q) !== 'mcq');
   const progressPercent = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
   const left = remaining ?? 0;
   const clockLevel = left <= DANGER_MS ? 'danger' : left <= WARN_MS ? 'warn' : 'normal';
@@ -508,9 +510,10 @@ export default function ExamPage() {
   const leavesLeft = Math.max(0, maxViolations - violations);
 
   const navGroups = [];
-  questionsWithMeta.forEach(({ question: q, topicName, displayQNum }, idx) => {
-    if (!navGroups.length || navGroups[navGroups.length - 1].topicName !== topicName) {
-      navGroups.push({ topicName, items: [] });
+  questionsWithMeta.forEach(({ question: q, part, isNewPart, topicName, displayQNum }, idx) => {
+    const groupName = part ? `${part.name}: ${part.title}` : topicName;
+    if (!navGroups.length || isNewPart || navGroups[navGroups.length - 1].topicName !== groupName) {
+      navGroups.push({ topicName: groupName, items: [] });
     }
     navGroups[navGroups.length - 1].items.push({ q, displayQNum, idx });
   });
@@ -588,52 +591,33 @@ export default function ExamPage() {
           )}
 
           <div className="question-list exam-questions">
-            {questionsWithMeta.map(({ question: q, topicName, isNewTopic, displayQNum }, idx) => {
+            {questionsWithMeta.map(({ question: q, part, isNewPart, topicName, isNewTopic, displayQNum }, idx) => {
               const selected = answers[q.id];
               return (
                 <React.Fragment key={q.id}>
-                  {isNewTopic && (
-                    <div className="q-topic">
-                      <span className="q-topic-label">Chuyên đề</span>
-                      <span className="q-topic-name">{topicName}</span>
-                    </div>
-                  )}
+                  {isNewPart && <PartHeading part={part} />}
+                  {isNewTopic && <TopicHeading name={topicName} />}
 
                   <div
                     id={`exam-question-${idx}`}
-                    className={`question-card exam-question${selected ? ' is-answered' : ''}`}
+                    className={`question-card exam-question${isAnswered(q, selected) ? ' is-answered' : ''}`}
                   >
                     <div className="question-header">
                       <span className="question-num">Câu {displayQNum}</span>
-                      {selected ? (
-                        <span className="class-badge is-answered">Đã chọn {selected}</span>
-                      ) : (
-                        <span className="class-badge">Chưa chọn</span>
-                      )}
+                      <AnswerStatus question={q} value={selected} />
                     </div>
 
                     <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(q.content) }} />
 
                     <QuestionDiagram diagram={q.diagram} />
 
-                    <div className="option-list" role="radiogroup" aria-label={`Câu ${displayQNum}`}>
-                      {q.options.map((opt) => {
-                        const isChecked = selected === opt.key;
-                        return (
-                          <label key={opt.key} className={`option-row is-choice${isChecked ? ' is-checked' : ''}`}>
-                            <input
-                              type="radio"
-                              name={q.id}
-                              checked={isChecked}
-                              disabled={locked}
-                              onChange={() => selectAnswer(q.id, opt.key)}
-                            />
-                            <span className="option-key">{opt.key}</span>
-                            <span className="option-text" dangerouslySetInnerHTML={{ __html: renderMath(opt.text) }} />
-                          </label>
-                        );
-                      })}
-                    </div>
+                    <AnswerInput
+                      question={q}
+                      value={selected}
+                      onChange={(value) => selectAnswer(q.id, value)}
+                      disabled={locked}
+                      label={`Câu ${displayQNum}`}
+                    />
                   </div>
                 </React.Fragment>
               );
@@ -654,7 +638,7 @@ export default function ExamPage() {
             <button className="btn btn-lg" onClick={() => setConfirmOpen(true)} disabled={locked}>
               {submitting && !autoReason ? (
                 <>
-                  <span className="spinner is-on-primary" /> Đang chấm điểm…
+                  <span className="spinner is-on-primary" /> Đang chấm bài…
                 </>
               ) : (
                 <>
@@ -674,14 +658,14 @@ export default function ExamPage() {
                 <div className="exam-question-nav-group-title">{group.topicName}</div>
                 <div className="exam-question-nav-grid">
                   {group.items.map(({ q, displayQNum, idx }) => {
-                    const isAnswered = Boolean(answers[q.id]);
+                    const done = isAnswered(q, answers[q.id]);
                     return (
                       <button
                         key={q.id}
                         type="button"
-                        className={`exam-question-nav-item${isAnswered ? ' answered' : ''}`}
+                        className={`exam-question-nav-item${done ? ' answered' : ''}`}
                         onClick={() => scrollToQuestion(idx)}
-                        aria-label={`Câu ${displayQNum} - ${group.topicName}${isAnswered ? ' - đã làm' : ' - chưa làm'}`}
+                        aria-label={`Câu ${displayQNum} - ${group.topicName}${done ? ' - đã làm' : ' - chưa làm'}`}
                       >
                         {displayQNum}
                       </button>
@@ -710,7 +694,7 @@ export default function ExamPage() {
                 <h3 id="exam-confirm-title">Nộp bài?</h3>
                 <p>
                   Bạn đã làm {answeredCount}/{totalCount} câu
-                  {unanswered > 0 ? `, còn ${unanswered} câu chưa chọn đáp án (tính là sai)` : ''}. Thời gian còn
+                  {unanswered > 0 ? `, còn ${unanswered} câu chưa ${hasOtherTypes ? 'làm xong' : 'chọn đáp án (tính là sai)'}` : ''}. Thời gian còn
                   lại {formatClock(left)}.
                 </p>
               </div>

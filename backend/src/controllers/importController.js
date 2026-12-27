@@ -2,6 +2,7 @@ const { v4: uuidv4 } = require('uuid');
 const { normalizeLevel } = require('../utils/questionLevel');
 const dataAccess = require('../models/dataAccess');
 const { importExamFromDocx } = require('../services/docxImportService');
+const { questionError, questionFields } = require('../utils/questionType');
 
 // [Giáo viên] Tải file .docx lên để bóc tách câu hỏi xem trước (không cần examId trước)
 async function previewImportStandalone(req, res) {
@@ -60,17 +61,8 @@ function addQuestionsBulk(req, res) {
 
   const errors = [];
   questions.forEach((q, index) => {
-    if (!q.content || !Array.isArray(q.options) || q.options.length < 2 || !q.correctAnswer) {
-      errors.push(`Câu ${index + 1}: thiếu content, options hoặc correctAnswer`);
-      return;
-    }
-    if (!q.options.some((o) => o.key === q.correctAnswer)) {
-      errors.push(`Câu ${index + 1}: correctAnswer không khớp key nào trong options`);
-      return;
-    }
-    if (!Array.isArray(q.tags) || q.tags.length === 0) {
-      errors.push(`Câu ${index + 1}: thiếu tag chủ đề`);
-    }
+    const error = questionError(q);
+    if (error) errors.push(`Câu ${index + 1}: ${error}`);
   });
 
   if (errors.length > 0) {
@@ -81,9 +73,7 @@ function addQuestionsBulk(req, res) {
     const question = {
       id: `q-${uuidv4()}`,
       examId: exam.id,
-      content: q.content,
-      options: q.options,
-      correctAnswer: q.correctAnswer,
+      ...questionFields(q),
       tags: q.tags,
       difficulty: q.difficulty || 'medium',
       // Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (utils/questionLevel.js)

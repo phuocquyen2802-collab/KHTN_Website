@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import UiIcon from './UiIcon';
 import GameCharacter from './GameCharacters';
+import { AnswerReview } from './ExamQuestion';
+import { typeOf } from '../utils/questionType';
 
 // "Giải cùng AI": bảng trượt bên phải trang kết quả. Mở ra là AI giải chi tiết
 // câu học sinh làm sai, sau đó học sinh hỏi tiếp về đúng câu đó. Đoạn trò
@@ -225,13 +227,22 @@ export default function AiExplainPanel({ submissionId, answer, label, onClose })
           <summary>
             <span>Xem lại đề bài</span>
             <span className="ai-explain-answers">
-              <span className="ai-explain-pick is-wrong">Bạn chọn: <b>{answer.selectedAnswer || 'Bỏ trống'}</b></span>
-              <span className="ai-explain-pick is-right">Đáp án: <b>{answer.correctAnswer}</b></span>
+              {typeOf(answer) === 'tf' ? (
+                <span className="ai-explain-pick is-wrong">
+                  {answer.selectedAnswer ? `Đúng ${answer.correctParts || 0}/${answer.options.length} ý` : 'Bỏ trống'}
+                </span>
+              ) : (
+                <>
+                  <span className="ai-explain-pick is-wrong">Bạn chọn: <b>{answer.selectedAnswer || 'Bỏ trống'}</b></span>
+                  <span className="ai-explain-pick is-right">Đáp án: <b>{answer.correctAnswer}</b></span>
+                </>
+              )}
             </span>
           </summary>
           <div className="ai-explain-question-body">
             <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(answer.content) }} />
-            {Array.isArray(answer.options) && answer.options.length > 0 && (
+            {typeOf(answer) === 'tf' && <AnswerReview answer={answer} />}
+            {typeOf(answer) === 'mcq' && Array.isArray(answer.options) && answer.options.length > 0 && (
               <ul className="ai-explain-options">
                 {answer.options.map((opt) => (
                   <li

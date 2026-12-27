@@ -237,10 +237,9 @@ export function scoreLevel(score) {
   return 'low';
 }
 
-// Điểm hiển thị gọn: 8 -> "8", 7.25 -> "7.3"
+// Điểm hiển thị gọn, tối đa 2 số lẻ: 8 -> "8", 7.5 -> "7.5", 7.25 -> "7.25"
 export function formatScore(score) {
-  const s = Number(score) || 0;
-  return Number.isInteger(s) ? String(s) : s.toFixed(1);
+  return String(Math.round((Number(score) || 0) * 100) / 100);
 }
 
 // Nhãn tăng/giảm điểm giữa lần đầu và lần gần nhất (VD "+1.5", "-0.5").

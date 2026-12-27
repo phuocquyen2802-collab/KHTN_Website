@@ -3,7 +3,11 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import { renderMath } from '../utils/mathRender';
 import RoadmapSteps, { RoadmapSummary } from '../components/RoadmapSteps';
-import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
+import UiIcon, { ScoreTrend } from '../components/UiIcon';
+import {
+  AnswerReview, PartHeading, PartResults, ResultStats, ResultStatus, ScoreText, Solution, TopicHeading,
+} from '../components/ExamQuestion';
+import { hasScore, numberQuestions } from '../utils/questionType';
 import QuestionDiagram from '../components/QuestionDiagram';
 import { toast } from '../components/Notify';
 import { formatDuration, AUTO_SUBMIT_TEXT } from '../utils/examTime';
@@ -312,9 +316,6 @@ export default function TeacherSubmissionDetailPage() {
   }
 
   const initial = submission.studentName ? submission.studentName.trim().charAt(0).toUpperCase() : 'H';
-  const percentage = submission.totalQuestions
-    ? Math.round((submission.correctCount / submission.totalQuestions) * 100)
-    : 0;
   const proposal = submission.proposal;
   const history = submission.historySubmissions || [];
   const autoMode = submission.aiRoadmapMode === 'auto';
@@ -366,26 +367,10 @@ export default function TeacherSubmissionDetailPage() {
             </div>
           </div>
 
-          <dl className="profile-stats">
-            <div className="profile-stat">
-              <dt>Điểm</dt>
-              <dd className={`score-text is-${scoreLevel(submission.score)}`}>
-                {formatScore(submission.score)}<small>/10</small>
-              </dd>
-            </div>
-            <div className="profile-stat">
-              <dt>Số câu đúng</dt>
-              <dd>
-                {submission.correctCount}<small>/{submission.totalQuestions}</small>
-              </dd>
-            </div>
-            <div className="profile-stat">
-              <dt>Tỉ lệ đúng</dt>
-              <dd>{percentage}<small>%</small></dd>
-            </div>
-          </dl>
+          <ResultStats submission={submission} />
         </div>
 
+        <PartResults submission={submission} />
         <LevelResults answers={submission.answers} />
 
         {history.length > 1 && (
@@ -402,12 +387,14 @@ export default function TeacherSubmissionDetailPage() {
                     aria-current={isCurrent ? 'page' : undefined}
                   >
                     Lần {h.attempt || idx + 1}
-                    <b className={`score-text is-${scoreLevel(h.score)}`}>{formatScore(h.score)}</b>
+                    <ScoreText submission={h} />
                   </Link>
                 </React.Fragment>
               );
             })}
-            <ScoreTrend diff={history[history.length - 1].score - history[0].score} />
+            {hasScore(history[0]) && hasScore(history[history.length - 1]) && (
+              <ScoreTrend diff={history[history.length - 1].score - history[0].score} />
+            )}
           </div>
         )}
 
@@ -678,72 +665,27 @@ export default function TeacherSubmissionDetailPage() {
         </div>
 
         <div className="question-list">
-          {(() => {
-            let currentTopicName = null;
-            let qNumInTopic = 0;
-
-            return (submission.answers || []).map((ans, idx) => {
+          {numberQuestions(submission.answers, 'Chưa phân loại').map(({ question: ans, part, isNewPart, topicName, isNewTopic, displayQNum }, idx) => {
               const isCorrect = ans.isCorrect;
-              const topicName = (ans.tags && ans.tags.length > 0) ? ans.tags[0] : 'Chưa phân loại';
-              const isNewTopic = topicName !== currentTopicName;
-              if (isNewTopic) {
-                currentTopicName = topicName;
-                qNumInTopic = 1;
-              } else {
-                qNumInTopic += 1;
-              }
-              const displayQNum = qNumInTopic;
 
               return (
                 <React.Fragment key={ans.questionId || idx}>
-                  {isNewTopic && (
-                    <div className="q-topic">
-                      <span className="q-topic-label">Chuyên đề</span>
-                      <span className="q-topic-name">{topicName}</span>
-                    </div>
-                  )}
+                  {isNewPart && <PartHeading part={part} />}
+                  {isNewTopic && <TopicHeading name={topicName} />}
 
                   <div className={`question-card ${isCorrect ? 'is-correct' : 'is-wrong'}`}>
                     <div className="question-header">
                       <span className="question-num">Câu {displayQNum}</span>
                       <LevelBadge level={ans.level} className="question-level" />
-                      <span className={`status-pill ${isCorrect ? 'approved' : 'rejected'}`}>
-                        <UiIcon name={isCorrect ? 'check' : 'close'} size={13} />
-                        {isCorrect ? 'Làm đúng' : 'Làm sai'}
-                      </span>
+                      <ResultStatus answer={ans} labels={['Làm đúng', 'Làm sai']} />
                     </div>
 
                     <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(ans.content) }} />
 
                     <QuestionDiagram diagram={ans.diagram} />
 
-                    <div className="option-list">
-                      {(ans.options || []).map((opt) => {
-                        const isSelected = opt.key === ans.selectedAnswer;
-                        const isCorrectOpt = opt.key === ans.correctAnswer;
-                        let rowClass = 'option-row';
-                        if (isCorrectOpt) rowClass += ' correct';
-                        if (isSelected) rowClass += isCorrect ? ' is-picked-right' : ' wrong';
-
-                        return (
-                          <div key={opt.key} className={rowClass}>
-                            <span className="option-key">{opt.key}</span>
-                            <span className="option-text" dangerouslySetInnerHTML={{ __html: renderMath(opt.text) }} />
-                            {isSelected && (
-                              <span className={`option-tag ${isCorrect ? 'is-right' : 'is-wrong'}`}>
-                                <UiIcon name={isCorrect ? 'check' : 'close'} size={12} />
-                                Học sinh chọn
-                              </span>
-                            )}
-                            {!isSelected && isCorrectOpt && (
-                              <span className="option-tag is-right">
-                                <UiIcon name="check" size={12} /> Đáp án đúng
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                    <AnswerReview answer={ans} who="Học sinh" />
+                    <Solution content={ans.explanation} />
 
                     {/* Phân tích AI riêng cho câu làm sai (sau khi đã chạy AI) */}
                     {!isCorrect && proposal?.questionAnalyses && (() => {
@@ -777,8 +719,7 @@ export default function TeacherSubmissionDetailPage() {
                   </div>
                 </React.Fragment>
               );
-            });
-          })()}
+          })}
         </div>
       </div>
 

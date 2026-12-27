@@ -3,6 +3,9 @@ const { normalizeLevel } = require('../utils/questionLevel');
 const dataAccess = require('../models/dataAccess');
 const weaknessAnalysisService = require('../services/weaknessAnalysisService');
 const roadmapJobService = require('../services/roadmapJobService');
+const {
+  questionTypeOf, examModeOf, cleanAnswer, gradeAnswer, totalScore, withoutAnswers, countTypes,
+} = require('../utils/questionType');
 
 // Danh sách đề thi đã được giao cho học sinh hiện tại
 function listAssignedExams(req, res) {
@@ -57,14 +60,13 @@ function publicSession(session) {
   };
 }
 
-// Chỉ giữ các cặp {questionId: "A"} hợp lệ của đề này.
+// Chỉ giữ các cặp {questionId: đáp án} hợp lệ của đề này (utils/questionType.js).
 function sanitizeAnswerMap(raw, questions) {
   const result = {};
   if (!raw || typeof raw !== 'object') return result;
   questions.forEach((q) => {
-    const key = raw[q.id];
-    if (typeof key !== 'string') return;
-    if ((q.options || []).some((o) => o.key === key)) result[q.id] = key;
+    const answer = cleanAnswer(q, raw[q.id]);
+    if (answer) result[q.id] = answer;
   });
   return result;
 }
@@ -89,7 +91,7 @@ function gradeAndSaveSubmission(exam, studentId, questions, answerMap, meta = {}
   const prevSubmissions = dataAccess.findMany('submissions', { examId: exam.id, studentId });
   const attempt = prevSubmissions.length + 1;
 
-  let correctCount = 0;
+  const mode = examModeOf(exam);
   const submissionId = `s-${uuidv4()}`;
   const now = new Date().toISOString();
   const answerRecords = [];
@@ -98,29 +100,30 @@ function gradeAndSaveSubmission(exam, studentId, questions, answerMap, meta = {}
     const selectedAnswer = Object.prototype.hasOwnProperty.call(answerMap, question.id)
       ? answerMap[question.id] ?? null
       : null;
-    const isCorrect = selectedAnswer === question.correctAnswer;
-    if (isCorrect) correctCount += 1;
-
     answerRecords.push({
       id: `sa-${uuidv4()}`,
       submissionId,
       questionId: question.id,
       selectedAnswer,
-      isCorrect,
+      ...gradeAnswer(question, selectedAnswer),
       tags: question.tags,
     });
   });
 
   const totalQuestions = questions.length;
-  const score = Math.round((correctCount / totalQuestions) * 10 * 10) / 10; // thang điểm 10, làm tròn 1 chữ số thập phân
+  const correctCount = answerRecords.filter((a) => a.isCorrect).length;
+  // Luyện đề: chấm điểm theo từng phần. Ôn tập: không có điểm (score = null),
+  // chỉ có số câu đúng và số câu sai.
+  const grading = mode === 'review' ? { score: null } : totalScore(answerRecords);
 
   const submission = {
     id: submissionId,
     examId: exam.id,
     studentId,
+    examMode: mode,
     totalQuestions,
     correctCount,
-    score,
+    ...grading,
     attempt,
     status: 'graded',
     submittedAt: now,
@@ -190,7 +193,7 @@ function getExamToDo(req, res) {
     return res.json({ ...examPublicInfo(exam), finalizedSubmissionId: submission.id, finalizedReason: 'timeout' });
   }
 
-  const questionCount = dataAccess.findMany('questions', { examId: exam.id }).length;
+  const questions = dataAccess.findMany('questions', { examId: exam.id });
 
   // Lịch sử các lần nộp bài trước đó của học sinh với đề thi này
   const previousSubmissions = dataAccess
@@ -199,7 +202,9 @@ function getExamToDo(req, res) {
 
   return res.json({
     ...examPublicInfo(exam),
-    questionCount,
+    examMode: examModeOf(exam),
+    questionCount: questions.length,
+    typeCounts: countTypes(questions),
     previousSubmissions,
     maxViolations: MAX_EXAM_VIOLATIONS,
     activeSession: session ? publicSession(session) : null,
@@ -207,7 +212,7 @@ function getExamToDo(req, res) {
 }
 
 // Học sinh bấm "Bắt đầu làm bài": tạo phiên mới (hoặc tiếp tục phiên đang làm
-// dở) và trả về câu hỏi - KHÔNG kèm correctAnswer để tránh lộ đáp án.
+// dở) và trả về câu hỏi - KHÔNG kèm đáp án đúng và lời giải.
 function startExam(req, res) {
   const exam = loadAssignedExam(req, res);
   if (!exam) return null;
@@ -259,7 +264,7 @@ function startExam(req, res) {
   return res.json({
     resumed,
     exam: examPublicInfo(exam),
-    questions: questions.map(({ correctAnswer, ...rest }) => rest), // ẩn đáp án đúng
+    questions: questions.map(withoutAnswers),
     session: publicSession(session),
   });
 }
@@ -363,7 +368,7 @@ function submitExam(req, res) {
     exam,
     req.user.id,
     questions,
-    answerArrayToMap(answers)
+    sanitizeAnswerMap(answerArrayToMap(answers), questions)
   );
   return res.status(201).json({ ...submission, answers: answerRecords });
 }
@@ -410,7 +415,9 @@ function getSubmissionDetail(req, res) {
       questionId: question.id,
       selectedAnswer: answer ? answer.selectedAnswer : null,
       isCorrect: answer ? answer.isCorrect : false,
+      type: questionTypeOf(question),
       correctAnswer: question.correctAnswer,
+      explanation: question.explanation || null,
       content: question.content,
       options: question.options || [],
       tags: question.tags || [],

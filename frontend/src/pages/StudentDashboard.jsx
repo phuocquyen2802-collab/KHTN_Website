@@ -4,7 +4,9 @@ import api from '../services/api';
 import CountUp from '../components/CountUp';
 import useAutoRefresh, { setIfChanged } from '../hooks/useAutoRefresh';
 import AnswerKeyPanel from '../components/AnswerKeyPanel';
-import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
+import UiIcon from '../components/UiIcon';
+import { ScorePill } from '../components/ExamQuestion';
+import { examModeLabel } from '../utils/questionType';
 import { BuddyGreeting } from '../components/Buddy';
 import { useAuth } from '../context/AuthContext';
 import useStudentAi from '../hooks/useStudentAi';
@@ -189,15 +191,6 @@ export default function StudentDashboard() {
   );
 }
 
-function ScorePill({ score }) {
-  const s = score !== undefined ? score : 0;
-  return (
-    <span className={`score-pill is-${scoreLevel(s)}`}>
-      {formatScore(s)}<small>/10</small>
-    </span>
-  );
-}
-
 function ExamCardItem({ exam, examSubs, submitted, aiChildren = [], submissions = [] }) {
   const [expanded, setExpanded] = useState(false);
   const [aiFolderExpanded, setAiFolderExpanded] = useState(false);
@@ -216,11 +209,12 @@ function ExamCardItem({ exam, examSubs, submitted, aiChildren = [], submissions 
               {!submitted && <span className="status-pill pending_review">Chưa làm</span>}
             </div>
             <div className="meta-row">
+              <span className={`mode-badge is-${exam.examMode === 'review' ? 'review' : 'practice'}`}>{examModeLabel(exam.examMode)}</span>
               <span><UiIcon name="clock" size={14} /> {exam.durationMinutes} phút</span>
               {exam.description && <span>{exam.description}</span>}
               {latest && (
                 <span>
-                  Lần gần nhất <ScorePill score={latest.score} />
+                  Lần gần nhất <ScorePill submission={latest} />
                 </span>
               )}
             </div>
@@ -275,7 +269,7 @@ function ExamCardItem({ exam, examSubs, submitted, aiChildren = [], submissions 
             {examSubs.map((sub) => (
               <div key={sub.id} className="attempt-row">
                 <span className="class-badge">Lần {sub.attempt || 1}</span>
-                <ScorePill score={sub.score} />
+                <ScorePill submission={sub} countShown />
                 <span className="attempt-row-meta">
                   Đúng {sub.correctCount || 0}/{sub.totalQuestions || 0} câu
                 </span>
@@ -303,7 +297,7 @@ function ExamCardItem({ exam, examSubs, submitted, aiChildren = [], submissions 
                   <span className="attempt-row-title">{child.title}</span>
                   {lastChildSub ? (
                     <>
-                      <ScorePill score={lastChildSub.score} />
+                      <ScorePill submission={lastChildSub} />
                       <Link to={`/student/submissions/${lastChildSub.id}`} className="btn sm secondary attempt-row-action">
                         Xem kết quả
                       </Link>

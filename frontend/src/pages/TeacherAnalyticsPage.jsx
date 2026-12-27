@@ -4,6 +4,8 @@ import api from '../services/api';
 import useAutoRefresh, { setIfChanged } from '../hooks/useAutoRefresh';
 import WeakTopicsChart from '../components/WeakTopicsChart';
 import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
+import { ScorePill, ScoreText } from '../components/ExamQuestion';
+import { averageScore, hasScore } from '../utils/questionType';
 import { BuddyAvatar } from '../components/Buddy';
 import StudentPicker from '../components/StudentPicker';
 
@@ -187,9 +189,8 @@ export default function TeacherAnalyticsPage() {
 
   // Average score of selected student
   const avgScore = useMemo(() => {
-    if (studentSubmissions.length === 0) return null;
-    const total = studentSubmissions.reduce((acc, cur) => acc + (cur.score || 0), 0);
-    return (total / studentSubmissions.length).toFixed(1);
+    const avg = averageScore(studentSubmissions); // bỏ qua bài Ôn tập (không có điểm)
+    return avg === null ? null : formatScore(avg);
   }, [studentSubmissions]);
 
   const weakCount = studentStats?.weakTags?.length || 0;
@@ -364,7 +365,7 @@ export default function TeacherAnalyticsPage() {
                   const latestAttempt = group.submissions[0];
                   const firstAttempt = group.submissions[group.submissions.length - 1];
                   const attemptsCount = group.submissions.length;
-                  const scoreDiff = (latestAttempt.score || 0) - (firstAttempt.score || 0);
+                  const comparable = hasScore(latestAttempt) && hasScore(firstAttempt);
 
                   return (
                     <div key={group.examId || group.examTitle} className="attempt-group">
@@ -375,13 +376,13 @@ export default function TeacherAnalyticsPage() {
                         </div>
                         {attemptsCount > 1 && (
                           <div className="attempt-progress">
-                            <span>Lần 1 <b>{formatScore(firstAttempt.score)}</b></span>
+                            <span>Lần 1 <ScoreText submission={firstAttempt} plain /></span>
                             <UiIcon name="arrow-right" size={14} />
                             <span>
                               Lần {attemptsCount}{' '}
-                              <b className={`score-text is-${scoreLevel(latestAttempt.score)}`}>{formatScore(latestAttempt.score)}</b>
+                              <ScoreText submission={latestAttempt} />
                             </span>
-                            <ScoreTrend diff={scoreDiff} />
+                            {comparable && <ScoreTrend diff={latestAttempt.score - firstAttempt.score} />}
                           </div>
                         )}
                       </div>
@@ -400,7 +401,6 @@ export default function TeacherAnalyticsPage() {
                           <tbody>
                             {group.submissions.map((sub, idx) => {
                               const isSelected = selectedSubmissionId === sub.id;
-                              const score = sub.score !== undefined ? sub.score : 0;
                               const toggle = () => setSelectedSubmissionId(isSelected ? 'all' : sub.id);
                               return (
                                 <tr
@@ -424,9 +424,7 @@ export default function TeacherAnalyticsPage() {
                                     </span>
                                   </td>
                                   <td>
-                                    <span className={`score-pill is-${scoreLevel(score)}`}>
-                                      {formatScore(score)}<small>/10</small>
-                                    </span>
+                                    <ScorePill submission={sub} countShown />
                                   </td>
                                   <td>Đúng {sub.correctCount || 0}/{sub.totalQuestions || sub.totalCount || 0} câu</td>
                                   <td className="text-muted-cell">
@@ -464,7 +462,9 @@ export default function TeacherAnalyticsPage() {
                 <p className="card-hint">
                   {activeSubmission ? (
                     <>
-                      {activeSubmission.examTitle || 'Đề thi'}, lần {activeSubmission.attempt || 1} ({formatScore(activeSubmission.score)}/10 điểm)
+                      {activeSubmission.examTitle || 'Đề thi'}, lần {activeSubmission.attempt || 1} ({hasScore(activeSubmission)
+                        ? `${formatScore(activeSubmission.score)}/10 điểm`
+                        : `Đúng ${activeSubmission.correctCount}/${activeSubmission.totalQuestions} câu`})
                     </>
                   ) : (
                     `Tổng hợp ${studentSubmissions.length} bài đã nộp`

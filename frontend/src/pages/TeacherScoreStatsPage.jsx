@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
+import { averageScore, hasScore } from '../utils/questionType';
 
 export default function TeacherScoreStatsPage() {
   const [loading, setLoading] = useState(true);
@@ -52,7 +53,7 @@ export default function TeacherScoreStatsPage() {
     }
 
     const relevantSubs = allSubmissions.filter(
-      (s) => scopeStudentIds.has(s.studentId) && (compareExamId === 'all' || s.examId === compareExamId)
+      (s) => hasScore(s) && scopeStudentIds.has(s.studentId) && (compareExamId === 'all' || s.examId === compareExamId)
     );
 
     const byStudent = new Map();
@@ -69,7 +70,7 @@ export default function TeacherScoreStatsPage() {
       let score;
       let label;
       if (compareExamId === 'all') {
-        score = subs.reduce((sum, s) => sum + (s.score || 0), 0) / subs.length;
+        score = averageScore(subs);
         label = `Trung bình ${subs.length} đề`;
       } else {
         const latest = [...subs].sort((a, b) => (b.attempt || 1) - (a.attempt || 1))[0];
@@ -203,7 +204,7 @@ export default function TeacherScoreStatsPage() {
               </div>
               <div className="stat-item">
                 <span className="stat-item-label">Điểm trung bình</span>
-                <span className={`stat-item-value score-text is-${scoreLevel(summary.avg)}`}>{summary.avg.toFixed(1)}</span>
+                <span className={`stat-item-value score-text is-${scoreLevel(summary.avg)}`}>{formatScore(summary.avg)}</span>
               </div>
               <div className="stat-item">
                 <span className="stat-item-label">Cao nhất</span>
@@ -220,7 +221,7 @@ export default function TeacherScoreStatsPage() {
             <div className="empty-state">
               <div className="empty-state-icon is-svg"><UiIcon name="chart" size={22} /></div>
               <div className="empty-state-title">Chưa có bài nộp trong phạm vi này</div>
-              <p className="empty-state-desc">Khi học sinh nộp bài, bảng xếp hạng sẽ hiện ở đây. Thử chọn lớp, nhóm hoặc đề khác.</p>
+              <p className="empty-state-desc">Khi học sinh nộp bài, bảng xếp hạng sẽ hiện ở đây. Đề ở chế độ Ôn tập không chấm điểm nên không có trong bảng này.</p>
             </div>
           ) : (
             <ol className="rank-list">
@@ -239,7 +240,7 @@ export default function TeacherScoreStatsPage() {
                       <span className={`is-${level}`} style={{ width: `${barPercent}%` }} />
                     </div>
                     <span className={`rank-score score-text is-${level}`}>
-                      {row.score.toFixed(1)}<small>/10</small>
+                      {formatScore(row.score)}<small>/10</small>
                     </span>
                     <span className="rank-meta">{row.label}</span>
                   </li>

@@ -239,8 +239,32 @@ ngay bằng tài khoản mẫu trong README.md.
 - [x] Bước 65: sửa lỗi "Không tạo được file Excel" khi tải danh sách học sinh có ô mật khẩu trống
 - [x] Bước 66: trang Trợ lý AI - Chatbot lấp đầy màn hình (rộng hết, cao tới sát đáy)
 - [x] Bước 67: giáo viên bật / tắt AI cho học sinh lớp mình trong Cài đặt (trừ chatbot)
+- [x] Bước 68: đề 3 phần (nhiều lựa chọn, đúng/sai, trả lời ngắn) và chế độ Luyện đề / Ôn tập
 
 ## Lịch sử cập nhật
+
+### 2026-12-27 - Đề 3 phần và chế độ Luyện đề / Ôn tập (Bước 68)
+- Đã làm gì: tải file Word theo mẫu mới (Phần I nhiều lựa chọn, Phần II đúng/sai, Phần III trả
+  lời ngắn) là tự nhận dạng câu hỏi, đáp án và lời giải trong file; file A-B-C-D kiểu cũ vẫn đọc
+  như trước. Nộp bài xong học sinh thấy đáp án, giải thích từng ý / lời giải của đề và nút "Giải
+  cùng AI" ở câu sai. Giáo viên chọn chế độ khi tạo hoặc sửa đề: Luyện đề (chấm điểm) hoặc Ôn tập
+  (chỉ đếm số câu đúng, câu sai).
+- Cách chấm Luyện đề: Phần I và III mỗi câu đúng 0,25; Phần II đúng 1 - 2 - 3 - 4 ý được
+  0,1 - 0,25 - 0,5 - 1. Đề 18 - 4 - 6 câu là tròn 10 điểm; đề khác số câu thì quy về thang 10 và
+  ghi rõ tổng điểm gốc. Đề cũ toàn A-B-C-D vẫn là số câu đúng / tổng số câu x 10. Điểm hiển thị
+  tối đa 2 số lẻ (7.25 thay vì 7.3).
+- Chi tiết: `structuredExamParser.js` đọc đề 3 phần, `docxNumbering.js` lấy lại số câu Word tự
+  đánh (mammoth bỏ mất), `questionType.js` (máy chủ và giao diện) giữ quy tắc dạng câu và điểm.
+  Lúc làm bài máy chủ không gửi đáp án và lời giải. Trả lời ngắn: "2.4" = "2,4" = "2,40", không
+  phân biệt hoa thường. Bài Ôn tập có `score = null`, không tính vào điểm trung bình, thống kê.
+  Còn thiếu đáp án thì chưa cho tạo đề. Ngân hàng đề của trò chơi chỉ lấy câu A-B-C-D.
+- Sửa thêm: bấm chọn công thức ở trang tạo / sửa đề không còn báo lỗi trong console; dòng "9: vận
+  dụng; 10: vận dụng cao" trong file Word giờ nhận đúng mức độ cho từng câu lẻ.
+- Vì sao làm như vậy: đề mới theo cấu trúc 3 phần, giáo viên cần vừa giao để chấm điểm vừa giao
+  để ôn tập.
+- Kiểm tra: 2 file mẫu và 4 file ngân hàng đề cũ (file cũ ra kết quả giống hệt trước), 21 kiểm
+  tra đọc đề / chấm điểm, 23 kiểm tra API, trình duyệt tự động cả hai vai trò; tiếng Anh, giao
+  diện tối, điện thoại; không lỗi console; `vite build` chạy được.
 
 ### 2026-12-27 - Công tắc bật / tắt AI cho học sinh (Bước 67)
 - Đã làm gì: trang Cài đặt của giáo viên có thẻ "AI dành cho học sinh" với 1 công tắc, bấm là

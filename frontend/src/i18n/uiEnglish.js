@@ -374,8 +374,6 @@ export const EXACT = {
   '⚙️ Sửa tên & thời gian đề': '⚙️ Edit name & time',
   '✓ Hoàn tất sửa': '✓ Finish editing',
   '📄 Nạp thêm câu hỏi từ File Word (.docx)': '📄 Add questions from a Word file (.docx)',
-  'Hệ thống tự động nhận diện tiêu đề chủ đề, công thức MathType và bảng đáp án.':
-    'The system detects topic headings, MathType formulas and the answer table automatically.',
   '⏳ Đang xử lí file. Vui lòng đợi giây lát ...': '⏳ Processing the file. Please wait a moment ...',
   'câu hỏi nhận diện từ file:': 'questions detected in the file:',
   '💡 Bấm vào công thức nào chưa vừa cỡ để chỉnh tay ngay tại đây, trước khi nạp vào đề':
@@ -466,7 +464,6 @@ export const EXACT = {
   'Chưa chọn': 'Not answered',
   'Bạn đã chọn đáp án cho': 'You have answered',
   'Câu bỏ trống sẽ tính là sai.': 'Blank questions count as wrong.',
-  'Đang chấm điểm…': 'Grading…',
   'Danh sách câu hỏi': 'Questions',
   '- đã làm': '- answered',
   '- chưa làm': '- not answered',
@@ -542,7 +539,6 @@ export const EXACT = {
   'Thử lại': 'Try again',
   'Hỏi thêm về câu này…': 'Ask more about this question…',
   'Câu hỏi của bạn về câu này': 'Your question about this item',
-  'Xem lại từng câu để biết mình sai ở đâu.': 'Go through each question to see where you went wrong.',
   'Lọc câu hỏi': 'Filter questions',
   'Câu sai': 'Wrong',
   'Bỏ trống': 'Blank',
@@ -804,7 +800,6 @@ export const EXACT = {
   'Tải file Word đề thi, kiểm tra câu hỏi rồi giao cho học sinh.': 'Upload the Word test file, check the questions and assign it to students.',
   'Đóng form tạo đề': 'Close the new test form',
   'Tải đề thi lên': 'Upload the test',
-  'File Word (.docx) có câu hỏi trắc nghiệm, công thức Vật lí, Hoá học được giữ nguyên.': 'A Word file (.docx) with multiple-choice questions; physics and chemistry formulas are kept as they are.',
   'Đang xử lí': 'Processing',
   'Đề có nhiều công thức sẽ mất thêm thời gian để dựng ảnh công thức.': 'Tests with many formulas take longer to render.',
   'File đề thi': 'Test file',
@@ -885,7 +880,6 @@ export const EXACT = {
   'Cao nhất': 'Highest',
   'Dưới 5 điểm': 'Below 5',
   'Chưa có bài nộp trong phạm vi này': 'No submissions in this scope',
-  'Khi học sinh nộp bài, bảng xếp hạng sẽ hiện ở đây. Thử chọn lớp, nhóm hoặc đề khác.': 'The leaderboard appears once students submit. Try another class, group or test.',
 
   // ---- Hồ sơ học sinh (giáo viên) ----
   'Sinh bài tập AI thất bại': 'Could not generate AI exercises',
@@ -1506,6 +1500,50 @@ export const EXACT = {
   'AI đã soạn lộ trình ôn tập và giao thêm bài tập luyện tập cho bạn.': 'AI has written your review plan and assigned extra practice exercises.',
   'AI đã soạn lộ trình ôn tập riêng cho lần làm này.': 'AI has written a review plan for this attempt.',
   'Xem lộ trình': 'View plan',
+
+  // ---- Đề 3 phần (nhiều lựa chọn, đúng/sai, trả lời ngắn), Luyện đề / Ôn tập ----
+  'Ôn tập': 'Review',
+  'Phần I': 'Part I',
+  'Phần II': 'Part II',
+  'Phần III': 'Part III',
+  'Trắc nghiệm nhiều lựa chọn': 'Multiple choice',
+  'Trắc nghiệm Đúng/Sai': 'True/False',
+  'Trả lời ngắn': 'Short answer',
+  'Trả lời': 'Answer',
+  'Đã trả lời': 'Answered',
+  'Chưa trả lời': 'Not answered',
+  'Nhập đáp án': 'Type your answer',
+  'chọn ở từng ý': 'chosen for each statement',
+  'Bạn trả lời': 'Your answer',
+  'Học sinh trả lời': 'Student answered',
+  'Giải thích:': 'Explanation:',
+  'Lời giải': 'Solution',
+  'Kết quả từng phần': 'Result by part',
+  'Số câu sai': 'Wrong answers',
+  'Đúng tất cả các câu!': 'Every answer correct!',
+  'Bạn làm đúng tất cả các câu': 'You got every question right',
+  'Đang chấm bài…': 'Marking…',
+  'Xem lại đáp án và lời giải từng câu để biết mình sai ở đâu.': 'Go through the answers and solutions to see where you went wrong.',
+  'Chế độ:': 'Mode:',
+  '🎯 Chế độ:': '🎯 Mode:',
+  'Chế độ làm bài': 'Test mode',
+  'Chấm điểm theo thang 10.': 'Marked out of 10.',
+  'Không chấm điểm, chỉ đếm số câu đúng và số câu sai.': 'No score, only counts the correct and wrong answers.',
+  'Chế độ Ôn tập, không chấm điểm': 'Review mode, no score',
+  'Nộp bài xong bạn xem được số câu đúng, số câu sai và lời giải.': 'After submitting you can see the number of correct and wrong answers, and the solutions.',
+  'Mỗi câu đúng được 0.25 điểm.': '0.25 points for each correct answer.',
+  'Mỗi câu đúng 1 ý được 0.1 điểm; 2 ý được 0.25 điểm; 3 ý được 0.5 điểm; cả 4 ý được 1 điểm.': 'For each question, 1 correct statement earns 0.1 points; 2 earn 0.25; 3 earn 0.5; all 4 earn 1 point.',
+  'File Word (.docx), tự nhận dạng đề 3 phần (nhiều lựa chọn, đúng/sai, trả lời ngắn) và đề trắc nghiệm A-B-C-D. Công thức Vật lí, Hoá học được giữ nguyên.':
+    'A Word file (.docx). Both 3-part tests (multiple choice, true/false, short answer) and A-B-C-D tests are recognised automatically. Physics and chemistry formulas are kept as they are.',
+  'Hệ thống tự động nhận diện đề 3 phần (nhiều lựa chọn, đúng/sai, trả lời ngắn), tiêu đề chủ đề, mức độ (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao), công thức MathType và bảng đáp án.':
+    'The system recognises 3-part tests (multiple choice, true/false, short answer), topic headings, levels (Recall, Understanding, Application, Advanced), MathType formulas and answer tables automatically.',
+  'Khi học sinh nộp bài, bảng xếp hạng sẽ hiện ở đây. Đề ở chế độ Ôn tập không chấm điểm nên không có trong bảng này.':
+    'The leaderboard appears once students submit. Tests in Review mode have no score, so they are not included.',
+  'Không tách được đủ 4 đáp án A/B/C/D, vui lòng kiểm tra lại file Word.': 'Could not find all 4 options A/B/C/D, please check the Word file.',
+  'Không tách được các ý a, b, c, d, vui lòng kiểm tra lại file Word.': 'Could not find the statements a, b, c, d, please check the Word file.',
+  'Chưa thấy dòng "Đáp án: ..." của câu này, vui lòng chọn đáp án đúng.': 'No "Đáp án: ..." line was found for this question, please choose the correct answer.',
+  'Chưa thấy dòng "Đáp án: ..." của câu này, vui lòng nhập đáp án.': 'No "Đáp án: ..." line was found for this question, please type the answer.',
+  'Chế độ đề không hợp lệ (Luyện đề hoặc Ôn tập)': 'Invalid test mode (Practice or Review)',
 };
 
 const t = (s) => (Object.prototype.hasOwnProperty.call(EXACT, s) ? EXACT[s] : s);
@@ -1526,9 +1564,36 @@ const ownedEn = (text, sep = ', ') => String(text).split(sep).map((part) => {
   return words ? plural(m[1], words[0], words[1]) : part;
 }).join(sep);
 
+// "Phần II câu 3, Phần III câu 1" -> "Part II question 3, Part III question 1"
+const draftLabelsEn = (text) => text.replace(/Phần (I{1,3}) câu/g, 'Part $1 question');
+
 // [biểu thức chính quy, chuỗi thay thế hoặc hàm]. Thứ tự quan trọng: mẫu cụ
 // thể đặt trước mẫu chung.
 export const PATTERNS = [
+  // Đề 3 phần, Luyện đề / Ôn tập
+  [/^Câu (\d+) - (Phần I{1,3}): (.+?) - (đã làm|chưa làm)$/, (m, n, p, title, s) => `Question ${n} - ${t(p)}: ${t(title)} - ${t(s)}`],
+  [/^(Phần I{1,3}): (.+)$/, (m, p, title) => `${t(p)}: ${t(title)}`],
+  [/^(Bạn|Học sinh) chọn (Đúng|Sai)$/, (m, who, v) => `${who === 'Bạn' ? 'You' : 'Student'} chose ${v === 'Đúng' ? 'True' : 'False'}`],
+  [/^Đáp án: (Đúng|Sai)$/, (m, v) => `Answer: ${v === 'Đúng' ? 'True' : 'False'}`],
+  [/^Đã chọn (\d+)\/(\d+) ý$/, '$1/$2 statements answered'],
+  [/^Đã chọn ([A-Z])$/, 'Chose $1'],
+  [/^Đúng (\d+)\/(\d+) ý$/, '$1/$2 statements correct'],
+  [/^Đúng (\d+)\/(\d+)$/, '$1/$2 correct'],
+  [/^\/([\d.]+) điểm$/, '/$1 points'],
+  [/^\/(\d+) câu$/, '/$1 questions'],
+  [/^Tổng ([\d.]+)\/([\d.]+) điểm, quy về thang 10 là ([\d.]+) điểm\.$/, 'Total $1/$2 points, which is $3 out of 10.'],
+  [/^(\d+) câu, tối đa ([\d.]+) điểm$/, (m, n, max) => `${plural(n, 'question', 'questions')}, up to ${max} points`],
+  [/^Tổng tối đa của đề là ([\d.]+) điểm nên kết quả được quy về thang 10\.$/, 'This test adds up to $1 points, so the result is scaled to 10.'],
+  [/^Còn thiếu đáp án ở: (.+)\.$/, (m, list) => `Answers still missing in: ${draftLabelsEn(list)}.`],
+  [/^⚠️ Còn thiếu đáp án ở: (.+)\.$/, (m, list) => `⚠️ Answers still missing in: ${draftLabelsEn(list)}.`],
+  [/^(Phần I{1,3}) câu (\d+)(:?)$/, (m) => draftLabelsEn(m)],
+  [/^điền đáp án cho (\d+) câu còn thiếu$/, (m, n) => `answers for ${plural(n, 'question', 'questions')}`],
+  [/^Đáp án ý ([a-z])$/, 'Answer for statement $1'],
+  [/^Câu (\d+), ý ([a-z])$/, 'Question $1, statement $2'],
+  [/^Câu (\d+): đáp án$/, 'Question $1: answer'],
+  [/^Câu (\d+) · (.+)$/, (m, n, x) => `Question ${n} · ${t(x)}`],
+  [/^Chưa thấy đáp án Đúng\/Sai của ý (.+), vui lòng chọn\.$/, 'No True/False answer was found for statement $1, please choose.'],
+  [/^, còn (\d+) câu chưa làm xong$/, ', $1 not finished'],
   // Thời gian tương đối, thời lượng
   [/^(\d+) phút trước$/, (m, n) => `${plural(n, 'minute', 'minutes')} ago`],
   [/^(\d+) giờ trước$/, (m, n) => `${plural(n, 'hour', 'hours')} ago`],

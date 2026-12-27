@@ -93,6 +93,8 @@ function collectWrongQuestions(submissionId) {
       const q = dataAccess.findById('questions', ans.questionId);
       return {
         id: ans.questionId,
+        ...(q && q.type ? { type: q.type } : {}),
+        ...(q && q.explanation ? { explanation: q.explanation } : {}),
         content: q ? q.content : '',
         options: q ? q.options : [],
         correctAnswer: q ? q.correctAnswer : '',

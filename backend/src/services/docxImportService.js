@@ -20,6 +20,8 @@ const JSZip = require('jszip');
 const mammoth = require('mammoth');
 const sharp = require('sharp');
 const wmfConvertService = require('./wmfConvertService');
+const { withTypedNumbers } = require('./docxNumbering');
+const { parseStructuredExam } = require('./structuredExamParser');
 
 function md5(buffer) {
   return crypto.createHash('md5').update(buffer).digest('hex');
@@ -512,11 +514,38 @@ function trimDanglingParagraphTags(html) {
   return s;
 }
 
+function cleanFragment(html) {
+  return trimDanglingParagraphTags(html)
+    .replace(/^[.\s]+/, '')
+    .replace(/[.\s]+$/, (m) => (m.includes('<') ? m : ''));
+}
+
+const structuredHelpers = {
+  cleanOption: cleanFragment,
+  parseAnswerKey: parseAnswerKeyFromHtml,
+};
+
+// Tự nhận dạng 2 kiểu đề:
+//   - Đề 3 phần (nhiều lựa chọn / đúng sai / trả lời ngắn): structuredExamParser.
+//   - Đề trắc nghiệm A-D kiểu cũ, bảng đáp án ở cuối: parseQuestionsFromHtml.
+// Đề chỉ có trắc nghiệm A-D vẫn dùng bộ tách cũ, trừ khi bộ cũ tách được ít câu
+// hơn (VD "Câu 1:" là số thứ tự tự động của Word nên không có trong chữ).
+function pickQuestions(html, numberedHtml) {
+  const structured = parseStructuredExam(numberedHtml, structuredHelpers);
+  if (structured.some((q) => q.type !== 'mcq')) return structured;
+  const classic = parseQuestionsFromHtml(html);
+  const candidates = [classic, structured];
+  if (numberedHtml !== html && classic.length === 0) candidates.push(parseQuestionsFromHtml(numberedHtml));
+  return candidates.reduce((best, list) => (list.length > best.length ? list : best));
+}
+
 // Hàm chính: nhận buffer file .docx, trả về danh sách câu hỏi nháp.
 async function importExamFromDocx(docxBuffer) {
   const hashToPng = await buildWmfPngMap(docxBuffer);
   const html = await convertDocxToHtml(docxBuffer, hashToPng);
-  const questions = parseQuestionsFromHtml(html);
+  const numbered = await withTypedNumbers(docxBuffer);
+  const numberedHtml = numbered ? await convertDocxToHtml(numbered, hashToPng) : html;
+  const questions = pickQuestions(html, numberedHtml);
 
   return {
     questions,
@@ -524,4 +553,4 @@ async function importExamFromDocx(docxBuffer) {
   };
 }
 
-module.exports = { importExamFromDocx, parseQuestionsFromHtml };
+module.exports = { importExamFromDocx, parseQuestionsFromHtml, pickQuestions };

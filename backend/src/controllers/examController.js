@@ -8,6 +8,9 @@ const wmfConvertService = require('../services/wmfConvertService');
 const answerKeyCoverageService = require('../services/answerKeyCoverageService');
 const roadmapJobService = require('../services/roadmapJobService');
 const { ownStudentIds } = require('../utils/teacherScope');
+const {
+  EXAM_MODES, examModeOf, questionTypeOf, questionError, questionFields, countTypes,
+} = require('../utils/questionType');
 
 // Cài đặt lộ trình AI của đề (chuẩn hoá cho đề cũ chưa có trường này):
 // - aiRoadmapMode 'auto': học sinh nộp bài là AI tự sinh và gửi lộ trình
@@ -16,6 +19,7 @@ const { ownStudentIds } = require('../utils/teacherScope');
 function withRoadmapSettings(exam) {
   return {
     ...exam,
+    examMode: examModeOf(exam),
     aiRoadmapMode: roadmapJobService.roadmapModeOf(exam),
     aiRoadmapExercises: roadmapJobService.roadmapExercisesOf(exam),
   };
@@ -210,10 +214,15 @@ async function checkAnswerKeyCoverage(req, res) {
 
 // Tạo đề thi mới (có thể kèm danh sách học sinh được giao ngay)
 function createExam(req, res) {
-  const { title, description, durationMinutes, assignedTo, status } = req.body;
+  const {
+    title, description, durationMinutes, assignedTo, status, examMode,
+  } = req.body;
 
   if (!title || !durationMinutes) {
     return res.status(400).json({ message: 'Thiếu title hoặc durationMinutes' });
+  }
+  if (examMode !== undefined && !EXAM_MODES.includes(examMode)) {
+    return res.status(400).json({ message: 'Chế độ đề không hợp lệ (Luyện đề hoặc Ôn tập)' });
   }
 
   const roadmapSettings = readRoadmapSettings(req.body);
@@ -234,6 +243,8 @@ function createExam(req, res) {
     assignedTo: assignedStudentIds,
     durationMinutes: Number(durationMinutes),
     status: initialStatus,
+    // 'practice' Luyện đề (chấm điểm) | 'review' Ôn tập (chỉ đếm câu đúng, câu sai)
+    examMode: examMode || 'practice',
     // Mặc định: AI tự gửi lộ trình + bài luyện tập ngay khi học sinh nộp bài.
     aiRoadmapMode: 'auto',
     aiRoadmapExercises: true,
@@ -251,10 +262,11 @@ function listMyExams(req, res) {
   const allQuestions = dataAccess.findAll('questions');
 
   const enriched = exams.map((exam) => {
-    const questionsCount = allQuestions.filter((q) => q.examId === exam.id).length;
+    const questions = allQuestions.filter((q) => q.examId === exam.id);
     return {
       ...withRoadmapSettings(exam),
-      questionsCount,
+      questionsCount: questions.length,
+      typeCounts: countTypes(questions),
     };
   });
 
@@ -285,7 +297,9 @@ function updateExam(req, res) {
     return res.status(403).json({ message: 'Bạn không có quyền chỉnh sửa đề thi này' });
   }
 
-  const { title, description, durationMinutes, status } = req.body;
+  const {
+    title, description, durationMinutes, status, examMode,
+  } = req.body;
   const changes = {};
 
   if (title !== undefined) {
@@ -305,6 +319,13 @@ function updateExam(req, res) {
       return res.status(400).json({ message: 'Trạng thái đề thi không hợp lệ (draft hoặc assigned)' });
     }
     changes.status = status;
+  }
+  // Chỉ áp dụng cho các lần nộp sau; bài đã nộp giữ nguyên cách chấm lúc nộp.
+  if (examMode !== undefined) {
+    if (!EXAM_MODES.includes(examMode)) {
+      return res.status(400).json({ message: 'Chế độ đề không hợp lệ (Luyện đề hoặc Ôn tập)' });
+    }
+    changes.examMode = examMode;
   }
   const roadmapSettings = readRoadmapSettings(req.body);
   if (roadmapSettings.error) {
@@ -390,10 +411,12 @@ function getExamSubmissions(req, res) {
       .filter((s) => s.studentId === submission.studentId)
       .sort((a, b) => (a.attempt || 1) - (b.attempt || 1));
     const attemptsCount = studentExamSubs.length;
-    const firstScore = studentExamSubs[0]?.score ?? submission.score;
-    const latestScore = studentExamSubs[studentExamSubs.length - 1]?.score ?? submission.score;
-    const maxScore = Math.max(...studentExamSubs.map((s) => s.score ?? 0));
-    const scoreDiff = Math.round((latestScore - firstScore) * 10) / 10;
+    // Bài ở chế độ Ôn tập không có điểm (score = null) nên không so sánh.
+    const scored = studentExamSubs.filter((s) => typeof s.score === 'number');
+    const firstScore = scored[0]?.score ?? null;
+    const latestScore = scored[scored.length - 1]?.score ?? null;
+    const maxScore = scored.length ? Math.max(...scored.map((s) => s.score)) : null;
+    const scoreDiff = scored.length ? Math.round((latestScore - firstScore) * 100) / 100 : null;
 
     return {
       submissionId: submission.id,
@@ -452,10 +475,13 @@ function getSubmissionDetailForTeacher(req, res) {
   const detailedAnswers = questions.map((q) => {
     const ans = answers.find((a) => a.questionId === q.id);
     return {
+      ...(ans || {}),
       questionId: q.id,
+      type: questionTypeOf(q),
       content: q.content,
       options: q.options,
       correctAnswer: q.correctAnswer,
+      explanation: q.explanation || null,
       selectedAnswer: ans ? ans.selectedAnswer : null,
       isCorrect: ans ? ans.isCorrect : false,
       tags: q.tags || [],
@@ -500,25 +526,14 @@ function addQuestion(req, res) {
     return res.status(403).json({ message: 'Bạn không có quyền sửa đề thi này' });
   }
 
-  const { content, options, correctAnswer, tags, difficulty, level } = req.body;
-
-  if (!content || !Array.isArray(options) || options.length < 2 || !correctAnswer) {
-    return res.status(400).json({ message: 'Thiếu content, options (>=2 lựa chọn) hoặc correctAnswer' });
-  }
-  if (!Array.isArray(tags) || tags.length === 0) {
-    return res.status(400).json({ message: 'Câu hỏi phải có ít nhất 1 tag chủ đề' });
-  }
-  const validKeys = options.map((o) => o.key);
-  if (!validKeys.includes(correctAnswer)) {
-    return res.status(400).json({ message: 'correctAnswer phải trùng với 1 key trong options' });
-  }
+  const { tags, difficulty, level } = req.body;
+  const error = questionError(req.body);
+  if (error) return res.status(400).json({ message: `Câu hỏi chưa hợp lệ: ${error}` });
 
   const question = {
     id: `q-${uuidv4()}`,
     examId: exam.id,
-    content,
-    options,
-    correctAnswer,
+    ...questionFields(req.body),
     tags,
     difficulty: difficulty || 'medium',
     level: normalizeLevel(level),
@@ -544,15 +559,25 @@ function updateQuestion(req, res) {
     return res.status(404).json({ message: 'Không tìm thấy câu hỏi trong đề thi này' });
   }
 
-  const { content, options, correctAnswer, tags, difficulty, level } = req.body;
+  const {
+    content, options, correctAnswer, tags, difficulty, level, explanation,
+  } = req.body;
   const changes = {};
   // Đổi mức độ (gửi '' hoặc null để bỏ mức độ)
   if (level !== undefined) changes.level = normalizeLevel(level);
   if (content) changes.content = content;
   if (options) changes.options = options;
   if (correctAnswer) changes.correctAnswer = correctAnswer;
+  if (explanation !== undefined) changes.explanation = explanation || null;
   if (tags) changes.tags = tags;
   if (difficulty) changes.difficulty = difficulty;
+  // Đổi phương án / đáp án thì câu hỏi sau khi sửa vẫn phải chấm được.
+  if (options || correctAnswer) {
+    const next = { ...question, ...changes };
+    const error = questionError(next);
+    if (error) return res.status(400).json({ message: `Câu hỏi chưa hợp lệ: ${error}` });
+    changes.correctAnswer = questionFields(next).correctAnswer;
+  }
 
   const updated = dataAccess.updateById('questions', question.id, changes);
   return res.json(updated);

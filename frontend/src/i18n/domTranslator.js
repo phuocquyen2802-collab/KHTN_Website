@@ -98,7 +98,9 @@ function processText(node) {
   const current = node.nodeValue;
   if (state && current === state.en) return; // chính mình vừa đổi
   if (!isUiText(node)) return;
-  const en = translateText(current);
+  // Chữ có nghĩa khác tuỳ chỗ ("Đúng" của câu đúng/sai là True, không phải
+  // Correct): phần tử chứa nó ghi sẵn bản dịch ở data-en.
+  const en = node.parentElement.getAttribute('data-en') ?? translateText(current);
   if (en == null) {
     if (state) textState.delete(node);
     return;

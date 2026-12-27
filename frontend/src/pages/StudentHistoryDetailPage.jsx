@@ -3,7 +3,9 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import WeakTopicsChart from '../components/WeakTopicsChart';
 import RoadmapSteps, { RoadmapSummary } from '../components/RoadmapSteps';
-import UiIcon, { scoreLevel, formatScore, ScoreTrend } from '../components/UiIcon';
+import UiIcon, { scoreLevel, ScoreTrend } from '../components/UiIcon';
+import { ResultStats } from '../components/ExamQuestion';
+import { hasScore, resultOutOfTen } from '../utils/questionType';
 import { RoadmapSentPill, RoadmapGeneratingState } from '../components/RoadmapStatus';
 import useStudentAi from '../hooks/useStudentAi';
 
@@ -49,14 +51,13 @@ export default function StudentHistoryDetailPage() {
   const currentAttempt = data.attempt || 1;
   const history = data.historySubmissions || [];
   const prevAttemptSub = history.find((h) => (h.attempt || 1) === currentAttempt - 1);
-  const maxScore = history.length > 0 ? Math.max(...history.map((h) => h.score || 0)) : data.score;
-  const isBestScore = data.score >= maxScore;
+  const isBestScore = hasScore(data) && history.every((h) => (h.score || 0) <= data.score);
+  const isPerfect = data.totalQuestions > 0 && data.correctCount === data.totalQuestions;
 
   const roadmap = data.roadmap;
   const roadmapStatus = data.roadmapStatus;
 
-  const accuracy = data.totalQuestions > 0 ? Math.round((data.correctCount / data.totalQuestions) * 100) : 0;
-  const level = scoreLevel(data.score);
+  const level = scoreLevel(resultOutOfTen(data));
   const levelText = level === 'good' ? 'Kết quả tốt' : level === 'ok' ? 'Đạt yêu cầu' : 'Cần ôn tập thêm';
 
   return (
@@ -84,29 +85,12 @@ export default function StudentHistoryDetailPage() {
             </div>
           </div>
 
-          <dl className="profile-stats">
-            <div className="profile-stat">
-              <dt>Điểm</dt>
-              <dd className={`score-text is-${level}`}>
-                {formatScore(data.score)}<small>/10</small>
-              </dd>
-            </div>
-            <div className="profile-stat">
-              <dt>Số câu đúng</dt>
-              <dd>
-                {data.correctCount}<small>/{data.totalQuestions}</small>
-              </dd>
-            </div>
-            <div className="profile-stat">
-              <dt>Tỉ lệ đúng</dt>
-              <dd>{accuracy}<small>%</small></dd>
-            </div>
-          </dl>
+          <ResultStats submission={data} />
         </div>
 
         <div className="result-verdict">
           <span className={`score-pill is-${level}`}>{levelText}</span>
-          {prevAttemptSub && (
+          {prevAttemptSub && hasScore(data) && hasScore(prevAttemptSub) && (
             <span className="result-verdict-compare">
               So với lần {currentAttempt - 1}: <ScoreTrend diff={data.score - prevAttemptSub.score} />
             </span>
@@ -196,13 +180,13 @@ export default function StudentHistoryDetailPage() {
         ) : (
           <div className="empty-state">
             <div className="empty-state-icon is-svg">
-              <UiIcon name={data.score === 10 ? 'check' : 'route'} size={24} />
+              <UiIcon name={isPerfect ? 'check' : 'route'} size={24} />
             </div>
             <div className="empty-state-title">
-              {data.score === 10 ? 'Bạn đạt điểm tuyệt đối' : 'Chưa có lộ trình cho lần làm này'}
+              {isPerfect ? 'Bạn làm đúng tất cả các câu' : 'Chưa có lộ trình cho lần làm này'}
             </div>
             <p className="empty-state-desc">
-              {data.score === 10
+              {isPerfect
                 ? 'Không có câu sai nào cần khắc phục.'
                 : 'Bạn có thể làm lại đề hoặc hỏi giáo viên để được hướng dẫn thêm.'}
             </p>

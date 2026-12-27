@@ -6,17 +6,22 @@ import { useAuth } from '../context/AuthContext';
 import { renderMath } from '../utils/mathRender';
 import QuestionDiagram from '../components/QuestionDiagram';
 import UiIcon, { scoreLevel, formatScore } from '../components/UiIcon';
+import {
+  AnswerReview, PartHeading, PartResults, ResultStats, ResultStatus, Solution, TopicHeading,
+} from '../components/ExamQuestion';
+import { hasScore, numberQuestions, resultOutOfTen } from '../utils/questionType';
 import { formatDuration, AUTO_SUBMIT_TEXT } from '../utils/examTime';
 import AiExplainPanel from '../components/AiExplainPanel';
 import useStudentAi from '../hooks/useStudentAi';
 import LevelBadge, { LevelResults } from '../components/LevelBadge';
 
-// Từ mức điểm này trở lên (thang 10) là làm bài xuất sắc: hiện cúp vàng,
+// Từ mức điểm này trở lên (thang 10; bài Ôn tập tính theo tỉ lệ câu đúng) là làm bài xuất sắc: hiện cúp vàng,
 // lời chúc mừng và pháo giấy ngay sau khi nộp bài.
 export const EXCELLENT_SCORE = 8;
 
-function celebrationTitle(score) {
-  if (score >= 10) return 'Điểm tuyệt đối!';
+function celebrationTitle(submission) {
+  const score = resultOutOfTen(submission);
+  if (score >= 10) return hasScore(submission) ? 'Điểm tuyệt đối!' : 'Đúng tất cả các câu!';
   if (score >= 9) return 'Xuất sắc!';
   return 'Làm bài rất tốt!';
 }
@@ -49,7 +54,7 @@ export default function ResultPage() {
   useEffect(() => {
     if (celebratedRef.current || !justSubmitted || !submission) return;
     celebratedRef.current = true;
-    if (Number(submission.score) >= EXCELLENT_SCORE && submission.submitReason !== 'violations') {
+    if (resultOutOfTen(submission) >= EXCELLENT_SCORE && submission.submitReason !== 'violations') {
       setCelebrate(true);
     }
   }, [justSubmitted, submission]);
@@ -94,17 +99,18 @@ export default function ResultPage() {
   const currentAttempt = submission.attempt || 1;
   const answers = submission.answers || [];
   const wrongCount = answers.filter((a) => !a.isCorrect).length;
-  const accuracy = submission.totalQuestions > 0 ? Math.round((submission.correctCount / submission.totalQuestions) * 100) : 0;
-  const level = scoreLevel(submission.score);
+  const level = scoreLevel(resultOutOfTen(submission));
   const levelText = level === 'good' ? 'Kết quả tốt' : level === 'ok' ? 'Đạt yêu cầu' : 'Cần ôn tập thêm';
 
   return (
     <div className="container">
       {celebrate && (
         <Celebration
-          title={celebrationTitle(Number(submission.score))}
+          title={celebrationTitle(submission)}
           message={`Chúc mừng ${user?.name || 'bạn'} đã hoàn thành xuất sắc bài "${submission.examTitle || 'kiểm tra'}"!`}
-          highlight={`${formatScore(submission.score)}/10 điểm · đúng ${submission.correctCount}/${submission.totalQuestions} câu`}
+          highlight={hasScore(submission)
+            ? `${formatScore(submission.score)}/10 điểm · đúng ${submission.correctCount}/${submission.totalQuestions} câu`
+            : `Đúng ${submission.correctCount}/${submission.totalQuestions} câu`}
           onClose={() => setCelebrate(false)}
         />
       )}
@@ -121,6 +127,7 @@ export default function ResultPage() {
             <h1 className="profile-name">{submission.examTitle || 'Kết quả bài làm'}</h1>
             <div className="meta-row">
               <span className="class-badge">Lần {currentAttempt}</span>
+              {!hasScore(submission) && <span className="score-pill is-review">Ôn tập</span>}
               <span>
                 <UiIcon name="clock" size={14} />
                 {submission.submittedAt ? new Date(submission.submittedAt).toLocaleString('vi-VN') : '—'}
@@ -136,26 +143,10 @@ export default function ResultPage() {
             </div>
           </div>
 
-          <dl className="profile-stats">
-            <div className="profile-stat">
-              <dt>Điểm</dt>
-              <dd className={`score-text is-${level}`}>
-                {formatScore(submission.score)}<small>/10</small>
-              </dd>
-            </div>
-            <div className="profile-stat">
-              <dt>Số câu đúng</dt>
-              <dd>
-                {submission.correctCount}<small>/{submission.totalQuestions}</small>
-              </dd>
-            </div>
-            <div className="profile-stat">
-              <dt>Tỉ lệ đúng</dt>
-              <dd>{accuracy}<small>%</small></dd>
-            </div>
-          </dl>
+          <ResultStats submission={submission} />
         </div>
 
+        <PartResults submission={submission} />
         <LevelResults answers={answers} />
 
         {AUTO_SUBMIT_TEXT[submission.submitReason] && (
@@ -217,7 +208,7 @@ export default function ResultPage() {
               <h2>Đối chiếu đáp án</h2>
               <span className="count-badge">{answers.length} câu</span>
             </div>
-            <p className="card-hint">Xem lại từng câu để biết mình sai ở đâu.</p>
+            <p className="card-hint">Xem lại đáp án và lời giải từng câu để biết mình sai ở đâu.</p>
           </div>
           {wrongCount > 0 && (
             <div className="segmented" role="group" aria-label="Lọc câu hỏi">
@@ -242,89 +233,34 @@ export default function ResultPage() {
         </div>
 
         <div className="question-list">
-          {(() => {
-            let currentTopicName = null;
-            let qNumInTopic = 0;
-
-            return answers.map((a, idx) => {
-              const topicName = (a.tags && a.tags.length > 0) ? a.tags[0] : 'Chưa phân loại';
-              const isNewTopic = topicName !== currentTopicName;
-              if (isNewTopic) {
-                currentTopicName = topicName;
-                qNumInTopic = 1;
-              } else {
-                qNumInTopic += 1;
-              }
-              const displayQNum = qNumInTopic;
+          {numberQuestions(answers, 'Chưa phân loại').map(({ question: a, part, isNewPart, topicName, isNewTopic, displayQNum }, idx) => {
               if (filter === 'wrong' && a.isCorrect) return null;
 
               return (
                 <React.Fragment key={a.questionId || a.id || idx}>
-                  {isNewTopic && (
-                    <div className="q-topic">
-                      <span className="q-topic-label">Chuyên đề</span>
-                      <span className="q-topic-name">{topicName}</span>
-                    </div>
-                  )}
+                  {isNewPart && <PartHeading part={part} />}
+                  {isNewTopic && <TopicHeading name={topicName} />}
 
                   <div className={`question-card ${a.isCorrect ? 'is-correct' : 'is-wrong'}`}>
                     <div className="question-header">
                       <span className="question-num">Câu {displayQNum}</span>
                       <LevelBadge level={a.level} className="question-level" />
-                      <span className={`status-pill ${a.isCorrect ? 'approved' : 'rejected'}`}>
-                        <UiIcon name={a.isCorrect ? 'check' : 'close'} size={13} />
-                        {a.isCorrect ? 'Đúng' : a.selectedAnswer ? 'Sai' : 'Bỏ trống'}
-                      </span>
+                      <ResultStatus answer={a} />
                     </div>
 
                     <div className="question-content" dangerouslySetInnerHTML={{ __html: renderMath(a.content) }} />
 
                     <QuestionDiagram diagram={a.diagram} />
 
-                    {Array.isArray(a.options) && a.options.length > 0 ? (
-                      <div className="option-list">
-                        {a.options.map((opt) => {
-                          const isSelected = opt.key === a.selectedAnswer;
-                          const isCorrectOpt = opt.key === a.correctAnswer;
-                          let rowClass = 'option-row';
-                          if (isCorrectOpt) rowClass += ' correct';
-                          if (isSelected) rowClass += a.isCorrect ? ' is-picked-right' : ' wrong';
-                          return (
-                            <div key={opt.key} className={rowClass}>
-                              <span className="option-key">{opt.key}</span>
-                              <span className="option-text" dangerouslySetInnerHTML={{ __html: renderMath(opt.text) }} />
-                              {isSelected && (
-                                <span className={`option-tag ${a.isCorrect ? 'is-right' : 'is-wrong'}`}>
-                                  <UiIcon name={a.isCorrect ? 'check' : 'close'} size={12} /> Bạn chọn
-                                </span>
-                              )}
-                              {!isSelected && isCorrectOpt && (
-                                <span className="option-tag is-right">
-                                  <UiIcon name="check" size={12} /> Đáp án đúng
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="meta-row">
-                        <span>
-                          Bạn chọn{' '}
-                          <b className={`score-text is-${a.isCorrect ? 'good' : 'low'}`}>{a.selectedAnswer || 'Bỏ trống'}</b>
-                        </span>
-                        <span>
-                          Đáp án đúng <b className="score-text is-good">{a.correctAnswer}</b>
-                        </span>
-                      </div>
-                    )}
+                    <AnswerReview answer={a} />
+                    <Solution content={a.explanation} />
 
                     {!a.isCorrect && aiEnabled && (
                       <div className="ai-explain-cta">
                         <button
                           type="button"
                           className="ai-explain-btn"
-                          onClick={() => setExplain({ answer: a, label: `Câu ${displayQNum} · ${topicName}` })}
+                          onClick={() => setExplain({ answer: a, label: `Câu ${displayQNum} · ${part ? part.name : topicName}` })}
                         >
                           <UiIcon name="sparkles" size={16} /> Giải cùng AI
                         </button>
@@ -334,8 +270,7 @@ export default function ResultPage() {
                   </div>
                 </React.Fragment>
               );
-            });
-          })()}
+          })}
         </div>
       </div>
 

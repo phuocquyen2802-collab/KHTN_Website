@@ -5,9 +5,15 @@ import { renderMath } from '../utils/mathRender';
 import { matchesSearch } from '../utils/searchText';
 import QuestionDiagram from '../components/QuestionDiagram';
 import AiRoadmapSettings from '../components/AiRoadmapSettings';
+import ExamModeSettings from '../components/ExamModeSettings';
+import { PartHeading, ScorePill, Solution, TrueFalseChoice } from '../components/ExamQuestion';
 import { confirmDialog, toast } from '../components/Notify';
 import LevelBadge, { LevelSelect, LevelCounts } from '../components/LevelBadge';
 import { countLevels } from '../utils/questionLevel';
+import {
+  countTypes, draftFromImport, draftLabel, examModeLabel, isMissingAnswer, numberQuestions,
+  parseTrueFalse, questionPayload, setTrueFalse, truthLabel, typeOf,
+} from '../utils/questionType';
 import {
   FORMULA_SIZE_PRESETS,
   valignForHeightEm,
@@ -68,7 +74,7 @@ export default function ExamEditorPage() {
 
   // Sửa thông tin đề
   const [editExamForm, setEditExamForm] = useState({
-    title: '', description: '', durationMinutes: 15, status: 'draft', aiRoadmapMode: 'auto', aiRoadmapExercises: true,
+    title: '', description: '', durationMinutes: 15, status: 'draft', examMode: 'practice', aiRoadmapMode: 'auto', aiRoadmapExercises: true,
   });
   const [editExamError, setEditExamError] = useState('');
   const [savingExam, setSavingExam] = useState(false);
@@ -87,6 +93,7 @@ export default function ExamEditorPage() {
         description: examRes.data.description || '',
         durationMinutes: examRes.data.durationMinutes,
         status: examRes.data.status || 'draft',
+        examMode: examRes.data.examMode || 'practice',
         aiRoadmapMode: examRes.data.aiRoadmapMode || 'auto',
         aiRoadmapExercises: examRes.data.aiRoadmapExercises !== false,
       });
@@ -142,19 +149,7 @@ export default function ExamEditorPage() {
 
         const serverQuestions = res.data.questions || [];
 
-        const mapped = serverQuestions.map((q, idx) => ({
-          tempId: q.tempId || `import-${idx}`,
-          content: q.contentHtml,
-          topic: q.topic || q.tag || 'Kiến thức chung',
-          qNum: q.qNum || (idx + 1),
-          options: (q.options || []).map((o) => ({ key: o.key, text: o.html })),
-          correctAnswer: q.suggestedAnswer || 'A',
-          tags: q.tag ? [q.tag] : (q.topic ? [q.topic] : ['Kiến thức chung']),
-          difficulty: 'medium',
-          // Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao (nhận từ đề mục trong file Word)
-          level: q.level || null,
-          warnings: q.warnings || [],
-        }));
+        const mapped = serverQuestions.map(draftFromImport);
 
         setParsedQuestions(mapped);
         setImportMessage(`✓ Đã phân tích thành công ${mapped.length} câu hỏi từ file Word! Hãy kiểm tra chủ đề và đáp án bên dưới trước khi lưu.`);
@@ -215,18 +210,16 @@ export default function ExamEditorPage() {
 
   async function handleBatchImport() {
     if (parsedQuestions.length === 0) return;
+    const incomplete = parsedQuestions.filter(isMissingAnswer);
+    if (incomplete.length > 0) {
+      setImportMessage(`⚠️ Còn thiếu đáp án ở: ${incomplete.map(draftLabel).join(', ')}.`);
+      return;
+    }
     setImportingWord(true);
     setImportMessage('');
 
     try {
-      const payload = parsedQuestions.map((q) => ({
-        content: q.content,
-        options: q.options,
-        correctAnswer: q.correctAnswer || 'A',
-        tags: q.tags && q.tags.length > 0 ? q.tags : ['Kiến thức chung'],
-        difficulty: q.difficulty || 'medium',
-        level: q.level || null,
-      }));
+      const payload = parsedQuestions.map(questionPayload);
 
       const res = await api.post(`/exams/${examId}/questions/bulk`, { questions: payload });
 
@@ -361,7 +354,6 @@ export default function ExamEditorPage() {
       });
     });
     setSelectedFormulaKeys(keys);
-    setIsMultiFormulaSelect(true);
   }
 
   // Chọn toàn bộ công thức trong danh sách câu đã lưu
@@ -380,7 +372,6 @@ export default function ExamEditorPage() {
       });
     });
     setSelectedFormulaKeys(keys);
-    setIsMultiFormulaSelect(true);
   }
 
   // Chọn toàn bộ công thức trong 1 câu hỏi cụ thể
@@ -414,7 +405,6 @@ export default function ExamEditorPage() {
       });
     }
     setSelectedFormulaKeys((prev) => Array.from(new Set([...prev, ...keys])));
-    setIsMultiFormulaSelect(true);
   }
 
   function clearFormulaSelection() {
@@ -798,6 +788,9 @@ export default function ExamEditorPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
               <span className="tag-badge" style={{ fontSize: 12.5, padding: '4px 10px' }}>
+                🎯 Chế độ: <strong>{examModeLabel(exam.examMode)}</strong>
+              </span>
+              <span className="tag-badge" style={{ fontSize: 12.5, padding: '4px 10px' }}>
                 ⏱️ Thời gian: <strong>{exam.durationMinutes} phút</strong>
               </span>
               <span className="tag-badge" style={{ fontSize: 12.5, padding: '4px 10px' }}>
@@ -927,7 +920,7 @@ export default function ExamEditorPage() {
                 />
               </div>
               <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
-                Hệ thống tự động nhận diện tiêu đề chủ đề, mức độ (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao), công thức MathType và bảng đáp án.
+                Hệ thống tự động nhận diện đề 3 phần (nhiều lựa chọn, đúng/sai, trả lời ngắn), tiêu đề chủ đề, mức độ (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao), công thức MathType và bảng đáp án.
               </small>
 
               {uploadingWord && (
@@ -993,7 +986,9 @@ export default function ExamEditorPage() {
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <strong style={{ fontSize: 13, color: 'var(--primary)' }}>Câu {idx + 1}:</strong>
+                        <strong style={{ fontSize: 13, color: 'var(--primary)' }}>
+                          {typeOf(q) === 'mcq' ? `Câu ${idx + 1}:` : `${draftLabel(q)}:`}
+                        </strong>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Chủ đề:</span>
                           <input
@@ -1005,17 +1000,31 @@ export default function ExamEditorPage() {
                           <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>Mức độ:</span>
                           <LevelSelect value={q.level} onChange={(v) => updateParsedQuestionLevel(idx, v)} small />
                           <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>Đáp án đúng:</span>
-                          <select
-                            value={q.correctAnswer || 'A'}
-                            onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}
-                            style={{ padding: '2px 8px', fontSize: 12, fontWeight: 700 }}
-                          >
-                            {['A', 'B', 'C', 'D'].map((key) => (
-                              <option key={key} value={key}>
-                                {key}
-                              </option>
-                            ))}
-                          </select>
+                          {typeOf(q) === 'mcq' && (
+                            <select
+                              value={q.correctAnswer || 'A'}
+                              onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}
+                              style={{ padding: '2px 8px', fontSize: 12, fontWeight: 700 }}
+                            >
+                              {['A', 'B', 'C', 'D'].map((key) => (
+                                <option key={key} value={key}>
+                                  {key}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {typeOf(q) === 'short' && (
+                            <input
+                              type="text"
+                              value={q.correctAnswer}
+                              onChange={(e) => updateParsedQuestionAnswer(idx, e.target.value)}
+                              placeholder="Nhập đáp án"
+                              aria-label="Đáp án đúng"
+                              maxLength={60}
+                              style={{ padding: '2px 8px', fontSize: 12, fontWeight: 700, width: 100 }}
+                            />
+                          )}
+                          {typeOf(q) === 'tf' && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>chọn ở từng ý</span>}
                         </div>
                       </div>
                       <div
@@ -1034,7 +1043,8 @@ export default function ExamEditorPage() {
                               gap: 6,
                               fontSize: 12.5,
                               padding: '4px 8px',
-                              background: opt.key === (q.correctAnswer || 'A') ? 'var(--success-bg)' : 'var(--surface)',
+                              flexWrap: 'wrap',
+                              background: typeOf(q) === 'mcq' && opt.key === (q.correctAnswer || 'A') ? 'var(--success-bg)' : 'var(--surface)',
                               border: '1px solid var(--border-light)',
                               borderRadius: 6,
                             }}
@@ -1046,9 +1056,23 @@ export default function ExamEditorPage() {
                               dangerouslySetInnerHTML={{ __html: renderMath(opt.text) }}
                               onClick={(e) => handleContentClick(e, { source: 'preview', previewIdx: idx }, 'option', opt.key)}
                             />
+                            {typeOf(q) === 'tf' && (
+                              <TrueFalseChoice
+                                name={`${q.tempId}-${opt.key}`}
+                                value={parseTrueFalse(q.correctAnswer)[opt.key]}
+                                onChange={(truth) => updateParsedQuestionAnswer(idx, setTrueFalse(q.correctAnswer, q.options, opt.key, truth))}
+                                label={`Đáp án ý ${opt.key}`}
+                              />
+                            )}
+                            {opt.explanation && (
+                              <span className="tf-note">
+                                <b>Giải thích:</b> <span dangerouslySetInnerHTML={{ __html: renderMath(opt.explanation) }} />
+                              </span>
+                            )}
                           </div>
                         ))}
                       </div>
+                      <Solution content={q.explanation} />
                       {q.warnings && q.warnings.length > 0 && (
                         <p style={{ fontSize: 11.5, color: 'var(--warning-text)', marginTop: 6, marginBottom: 0 }}>
                           ⚠️ {q.warnings.join('; ')}
@@ -1117,24 +1141,15 @@ export default function ExamEditorPage() {
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {(() => {
-              let currentTopicName = null;
-              let qNumInTopic = 0;
-
-              return exam.questions.map((q, idx) => {
-                const isLong = isLongOptionQuestion(q.options);
-                const topicName = q.tags?.[0] || 'Kiến thức chung';
-                const isNewTopic = topicName !== currentTopicName;
-                if (isNewTopic) {
-                  currentTopicName = topicName;
-                  qNumInTopic = 1;
-                } else {
-                  qNumInTopic += 1;
-                }
-                const displayQNum = qNumInTopic;
+            {numberQuestions(exam.questions).map(({
+              question: q, type, part, isNewPart, topicName, isNewTopic, displayQNum,
+            }, idx) => {
+                const isLong = type === 'tf' || isLongOptionQuestion(q.options);
+                const truths = type === 'tf' ? parseTrueFalse(q.correctAnswer) : null;
 
                 return (
                   <React.Fragment key={q.id}>
+                    {isNewPart && <PartHeading part={part} />}
                     {isNewTopic && (
                       <div
                         style={{
@@ -1260,14 +1275,20 @@ export default function ExamEditorPage() {
                             }
                         }
                       >
+                        {type === 'short' && (
+                          <div className="option-row correct" style={{ margin: 0 }}>
+                            <span className="option-text">{'Đáp án đúng: '}<strong>{q.correctAnswer}</strong></span>
+                          </div>
+                        )}
                         {q.options.map((opt) => {
-                          const isCorrect = opt.key === q.correctAnswer;
+                          const isCorrect = truths ? truths[opt.key] === 'Đ' : opt.key === q.correctAnswer;
                           return (
                             <div
                               key={opt.key}
                               className={`option-row ${isCorrect ? 'correct' : ''}`}
                               style={{
                                 margin: 0,
+                                flexWrap: opt.explanation ? 'wrap' : 'nowrap',
                                 padding: '8px 12px',
                                 borderRadius: 8,
                                 fontSize: 14,
@@ -1289,20 +1310,31 @@ export default function ExamEditorPage() {
                                 dangerouslySetInnerHTML={{ __html: renderMath(opt.text) }}
                                 onClick={(e) => isEditMode && handleContentClick(e, { source: 'saved', questionId: q.id }, 'option', opt.key)}
                               />
+                              {truths && !isCorrect && (
+                                <span data-en={truths[opt.key] === 'S' ? '✗ False' : undefined} style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 700, color: 'var(--danger-text)' }}>
+                                  {`✗ ${truthLabel(truths[opt.key])}`}
+                                </span>
+                              )}
                               {isCorrect && (
-                                <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 700, color: 'var(--success-text)' }}>
+                                <span data-en={truths ? '✓ True' : undefined} style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 700, color: 'var(--success-text)' }}>
                                   ✓ Đúng
+                                </span>
+                              )}
+                              {opt.explanation && (
+                                <span className="tf-note">
+                                  <b>Giải thích:</b> <span dangerouslySetInnerHTML={{ __html: renderMath(opt.explanation) }} />
                                 </span>
                               )}
                             </div>
                           );
                         })}
                       </div>
+
+                      <Solution content={q.explanation} />
                     </div>
                   </React.Fragment>
                 );
-              });
-            })()}
+            })}
           </div>
         )}
 
@@ -1702,15 +1734,7 @@ export default function ExamEditorPage() {
                           </div>
                         </td>
                         <td className="nowrap">
-                          <span
-                            style={{
-                              fontWeight: 800,
-                              fontSize: 14,
-                              color: sub.score >= 5 ? 'var(--success)' : 'var(--danger)',
-                            }}
-                          >
-                            {sub.score} / 10
-                          </span>
+                          <ScorePill submission={sub} countShown />
                         </td>
                         <td className="nowrap" style={{ fontSize: 13 }}>
                           Đúng {sub.correctCount}/{sub.totalQuestions}
@@ -1838,6 +1862,13 @@ export default function ExamEditorPage() {
                   onChange={(e) => setEditExamForm({ ...editExamForm, description: e.target.value })}
                 />
               </div>
+
+              <ExamModeSettings
+                name="editor-exam-mode"
+                value={editExamForm.examMode}
+                counts={countTypes(exam.questions)}
+                onChange={(examMode) => setEditExamForm({ ...editExamForm, examMode })}
+              />
 
               <AiRoadmapSettings
                 idPrefix="editor-ai-roadmap"
